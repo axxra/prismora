@@ -126,9 +126,6 @@
  "chart.css": {
   "transition": {
    "own value": 1
-  },
-  "font-size": {
-   "keeps its rule": 1
   }
  },
  "chat.css": {
@@ -350,6 +347,9 @@
   },
   "cursor": {
    "keeps its rule": 1
+  },
+  "border-radius": {
+   "keeps its rule": 1
   }
  },
  "kbd.css": {
@@ -485,6 +485,11 @@
   },
   "box-shadow": {
    "own value": 1
+  }
+ },
+ "scroll-area.css": {
+  "border-radius": {
+   "keeps its rule": 1
   }
  },
  "search-trigger.css": {

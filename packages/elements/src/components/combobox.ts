@@ -1,4 +1,4 @@
-import { composing } from '../composing';
+import { composing, held } from '../composing';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defaultMessage, msg } from '../messages';
@@ -453,7 +453,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   }
 
   #onKey(e: KeyboardEvent) {
-    if (composing(e)) return;
+    if (composing(e) || held(e)) return;
     if (this.clearable && !this.multiple && this.#shown.length && this._typing && !this._query.trim() && (e.key === 'Enter' || e.key === 'Tab')) {
       if (e.key === 'Enter') e.preventDefault();
       this.#close();

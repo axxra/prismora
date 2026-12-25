@@ -15,7 +15,7 @@ export class PmSkeleton extends PmElement {
   static override styles = [...PmElement.styles, skeletonCss, css`:host { display: block; } :host(:not([shape="circle"])) { flex: 1 1 auto; min-inline-size: 4rem; } :host(:not([shape="circle"]))::before { content: ""; display: block; inline-size: 8rem; max-inline-size: 100%; } :host([shape="circle"]) { flex: none; }`];
   static override properties: PropertyDeclarations = { shape: { reflect: true }, lines: { type: Number }, width: {}, height: {} };
   declare shape?: 'rect' | 'text' | 'circle' | undefined;
-  /** Number of text lines to imitate. */
+  /** Number of text lines to imitate (at most 100). */
   declare lines: number;
   /** Width as a CSS length, e.g. "12rem" or "60%". */
   declare width?: string | undefined;
@@ -26,10 +26,12 @@ export class PmSkeleton extends PmElement {
     this.lines = 1;
   }
   override render() {
+    // A number that no page means (the count of what loads, by mistake) is not to draw for ever.
+    const lines = this.lines >= 0 ? Math.min(100, this.lines) : 1;
     const style = `${this.width ? `inline-size:${this.width};` : ''}${this.height ? `block-size:${this.height};` : ''}`;
     return html`<div aria-hidden="true">
-      ${Array.from({ length: this.lines }, (_, i) => html`<span part="base" class="pm-skeleton" data-shape=${ifDefined(this.shape)}
-        style=${this.shape === 'text' && i === this.lines - 1 && this.lines > 1 ? 'inline-size:60%' : style}></span>`)}
+      ${Array.from({ length: lines }, (_, i) => html`<span part="base" class="pm-skeleton" data-shape=${ifDefined(this.shape)}
+        style=${this.shape === 'text' && i === lines - 1 && lines > 1 ? 'inline-size:60%' : style}></span>`)}
     </div>`;
   }
 }

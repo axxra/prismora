@@ -17,7 +17,8 @@
   }
   :where(.pm-zoom-bar) {
     position: absolute; inset-block-end: var(--pm-space-2); inset-inline-end: var(--pm-space-2); z-index: 1;
-    display: flex; align-items: center; gap: var(--pm-space-0-5); padding: calc(var(--pm-space-1) * 0.75);
+    /* One row, however low the view: with large text its buttons give up width. */
+    display: flex; align-items: center; max-inline-size: calc(100% - 2 * var(--pm-space-2)); gap: var(--pm-space-0-5); padding: calc(var(--pm-space-1) * 0.75);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
  font-variant-numeric: tabular-nums;

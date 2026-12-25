@@ -3,6 +3,12 @@ import { enableSheetDrag } from './sheet';
 
 type Picker = HTMLElement & { renderRoot: ParentNode; open: boolean; hide(focus: boolean): void };
 
+/** Escape closes the popup, and nothing around it, from the popup and from the field: a press in the field leaves it open. */
+export const closeOnEscape = (host: Picker) => (e: KeyboardEvent) => {
+  if (e.key !== 'Escape' || !host.open) return;
+  e.preventDefault(); e.stopPropagation(); host.hide(true);
+};
+
 /** A date or time picker can be reparented while open. Its position belongs to the current connection. */
 export class PickerPopup {
   #detach?: VoidFunction | undefined;

@@ -53,9 +53,11 @@
      results of a search, a row of small tiles); a card that holds a title, text and actions keeps the default. */
   :where(.pm-card[data-size="sm"]) { --_pad: calc(var(--pm-space-4) * var(--pm-density, 1)); }
   /* A card that is a link, or holds one that opens it, lifts under the pointer (and gives a little when pressed). Its
-     shadow is the step above the highest that a surface has at rest (glass: the third). */
+     shadow is the step above the highest that a surface has at rest (glass: the third); in a box that clips, which has
+     room for the shadow it has at rest, that one stays: such a box says `--_held: ;`, empty, so `var(--_held)` is
+     something in it and nothing elsewhere. */
   :where(.pm-card[data-interactive]) {
-    @media (hover: hover) { &:hover { translate: 0 var(--pm-hover-lift); box-shadow: var(--pm-sf-lift-4); } }
+    @media (hover: hover) { &:hover { translate: 0 var(--pm-hover-lift); --_kept: var(--_held) var(--pm-sf-shadow); box-shadow: var(--_kept, var(--pm-sf-lift-4)); } }
   }
   /* A card that is itself a link reads as a card: its text keeps its colours and is not underlined. */
   :where(a.pm-card) { color: inherit; text-decoration: none; }

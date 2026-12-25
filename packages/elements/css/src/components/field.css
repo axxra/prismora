@@ -37,7 +37,7 @@
   /* A group of choices: the fieldset is the field and its legend the label. It is no grid: Safari's engine counts the
      legend of one among its rows or not, whatever it laid out before, and the choices jump by the gap. */
   :where(fieldset.pm-field) { display: flex; flex-direction: column; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
-  :where(fieldset.pm-field) > :where(legend) { padding: 0; margin-block-end: var(--pm-space-1-5); font-weight: var(--pm-font-weight-medium); }
+  :where(fieldset.pm-field) > :where(legend) { max-inline-size: 100%; padding: 0; margin-block-end: var(--pm-space-1-5); font-weight: var(--pm-font-weight-medium); }
   :where(.pm-label[data-required])::after,
   :where(.pm-field:has(:required) > label)::after { content: " *" / ""; color: var(--pm-color-danger-text); }
 }

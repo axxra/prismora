@@ -29,7 +29,7 @@
 
   /* ---------- Countdown ---------- */
   :where(.pm-countdown) {
-    display: inline-flex; gap: var(--pm-space-3); font-variant-numeric: tabular-nums;
+    display: inline-flex; flex-wrap: wrap; gap: var(--pm-space-3); font-variant-numeric: tabular-nums;
     & :where(.pm-countdown-unit) { display: grid; justify-items: center; gap: var(--pm-space-0-5); min-inline-size: 3ch; }
     & :where(.pm-countdown-value) { font-family: var(--pm-font-display); font-weight: var(--pm-font-weight-bold); line-height: 1; }
     & :where(.pm-countdown-label) { color: var(--pm-color-fg-muted); text-transform: uppercase; letter-spacing: var(--pm-tracking-wide); }
@@ -71,7 +71,7 @@
   }
 
   /* A choice with a second line (description): the lines stack, in a list and in a card. */
-  :where(.pm-check-text) { display: grid; gap: var(--pm-space-0-5); min-inline-size: 0; }
+  :where(.pm-check-text) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-0-5); min-inline-size: 0; }
   :where(.pm-check-desc) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular); }
 
   /* ---------- Choice cards: radios and checkboxes as selectable cards ---------- */
@@ -110,6 +110,7 @@
 
   /* ---------- Form error summary ---------- */
   :where(.pm-form-summary) {
+    overflow-wrap: anywhere;
     padding: var(--pm-space-3) var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-color-danger-border);
     background: var(--pm-color-danger-soft); color: var(--pm-color-fg);
     & :where(strong) { color: var(--pm-color-danger-text-strong, var(--pm-color-danger-text)); }

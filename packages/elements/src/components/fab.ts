@@ -1,3 +1,4 @@
+import { held } from '../composing';
 import { appUrl } from '../safe-url';
 import { msg as translate } from '../messages';
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -90,7 +91,8 @@ export class PmFab extends PmElement<PmFabEvents> {
   #outside = (e: Event) => { if (this.open && !e.composedPath().includes(this)) this.#set(false); };
 
   protected override updated(changed: PropertyValues<this>) {
-    if (changed.has('open') && changed.get('open') !== undefined) {
+    // Opened and closed again before it was drawn, nothing opened.
+    if (changed.get('open') === !this.open) {
       if (this.open) requestAnimationFrame(() => this.#actions().at(-1)?.focus());
       this.emit(this.open ? 'pm-open' : 'pm-close');
     }
@@ -99,7 +101,7 @@ export class PmFab extends PmElement<PmFabEvents> {
   #main() { return this.renderRoot.querySelector<HTMLElement>('.pm-fab-main'); }
   #click = () => { if (this._dial) this.#set(!this.open); };
   #keydown = (e: KeyboardEvent) => {
-    if (!this._dial) return;
+    if (!this._dial || held(e)) return;
     if (e.key === 'Escape' && this.open) { e.preventDefault(); e.stopPropagation(); this.#set(false); this.#main()?.focus(); return; }
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== 'Home' && e.key !== 'End') return;
     e.preventDefault();

@@ -1,4 +1,4 @@
-import { drawnMarks, takenBack } from '../drawn-marks';
+import { drawnMarks, dropUnseen, endedMarks } from '../drawn-marks';
 import { safeUrl } from '../safe-url';
 import type { Points } from '../selection';
 import { trustedHtml } from '../trusted-html';
@@ -37,14 +37,49 @@ function wrapLoose(box: HTMLElement): void {
   }
 }
 
+/** What the elements around a text of another page say of it. */
+interface Look {
+  /** The marks it is still to get, and all it has with them. */
+  marks: string[];
+  has: string[];
+}
+/** The tags that are a mark, and those that need none inside: a heading is bold already, and a link has its line. */
+const MARKS: Record<string, string> = { B: 'STRONG', STRONG: 'STRONG', I: 'EM', EM: 'EM', U: 'U', S: 'S' };
+const GIVES: Record<string, string> = { ...MARKS, H2: 'STRONG', H3: 'STRONG', A: 'U' };
+
+/** The look of the text in an element. */
+function lookOf(el: Element, around: Look): Look {
+  if (!(el instanceof HTMLElement) || !el.hasAttribute('style')) return around;
+  const ended = endedMarks(el);
+  const goesOn = (mark: string) => !ended.includes(mark);
+  const has = around.has.filter(goesOn);
+  const drawn = drawnMarks(el).filter((mark) => ALLOWED.has(mark) && !has.includes(mark));
+  return { marks: [...around.marks.filter(goesOn), ...drawn], has: [...has, ...drawn] };
+}
+
+/** Something inside an element ends this mark. */
+const endsIn = (el: Element, mark: string) => [...el.querySelectorAll('[style]')].some((part) => endedMarks(part).includes(mark));
+
+/** Where the next text goes at the end of `to`: into its marks. Those of the text before it go on, and a space opens none. */
+function markedEnd(to: HTMLElement, marks: string[], blank: boolean): HTMLElement {
+  let at = to;
+  for (const mark of marks) {
+    const last = at.lastChild;
+    if (last instanceof HTMLElement && last.tagName === mark && !BLOCK_NAMES.has(last.firstElementChild?.tagName ?? '')) at = last;
+    else if (blank) break;
+    else at = at.appendChild(document.createElement(mark));
+  }
+  return at;
+}
+
 /** A table row as one line, its cells kept apart. A row that lays out a page, with whole paragraphs in a cell, is no line. */
-function rowLine(row: Element, outside: boolean): HTMLElement | undefined {
+function rowLine(row: Element, look?: Look): HTMLElement | undefined {
   const cells = [...row.children];
   if (cells.length < 2 || cells.some((cell) => cell.querySelectorAll(`${BLOCKS}, ${FOREIGN}`).length > 1)) return undefined;
   const line = document.createElement('p');
   for (const cell of cells) {
     const box = document.createElement('div');
-    clean(cell, box, outside);
+    clean(cell, box, look && lookOf(cell, look));
     for (const block of box.querySelectorAll(BLOCKS)) block.replaceWith(...block.childNodes);
     if (cell !== cells[0]) line.append(' | ');
     line.append(...box.childNodes);
@@ -53,16 +88,17 @@ function rowLine(row: Element, outside: boolean): HTMLElement | undefined {
 }
 
 /**
- * Copy the allowed part of `from` into `to`. In text from `outside` what a style draws is formatting. In the editor's own
- * text it is what a browser leaves of a line that was joined with another one, and goes.
+ * Copy the allowed part of `from` into `to`. In text from outside (it has a look) what a style draws is formatting. In
+ * the editor's own text it is what a browser leaves of a line that was joined with another one, and goes.
  */
-function clean(from: Node, to: HTMLElement, outside: boolean): void {
+function clean(from: Node, to: HTMLElement, around?: Look): void {
   for (const el of from.childNodes) {
     if (el instanceof Text) {
+      const blank = !el.data.trim();
       // A line break right after <pre> is left out by whoever reads the HTML: an empty first line is a <br>, which stays.
       const empty = to.tagName === 'PRE' && !to.firstChild && el.data.startsWith('\n');
       if (empty) to.append(document.createElement('br'));
-      to.append(empty ? el.data.slice(1) : el.data);
+      markedEnd(to, around?.marks ?? [], blank).append(empty ? el.data.slice(1) : el.data);
       continue;
     }
     if (!(el instanceof Element)) continue;
@@ -71,42 +107,52 @@ function clean(from: Node, to: HTMLElement, outside: boolean): void {
     if (DROP.has(tag) || (tag === 'BR' && el.className === 'Apple-interchange-newline')) continue;
     // Common equivalents from other editors and browsers.
     const name = tag === 'H1' ? 'H2' : /^H[4-6]$/.test(tag) ? 'H3' : tag === 'STRIKE' || tag === 'DEL' ? 'S' : tag;
-    if (ALLOWED.has(name) && !takenBack(el)) {
+    const look = around && lookOf(el, around);
+    const mark = MARKS[name], gives = GIVES[name];
+    // Its style takes back what its tag says, as in Google Docs, where a <b> that is not bold is around everything.
+    const taken = mark && endedMarks(el).includes(mark);
+    // Bold that ends somewhere inside goes around the parts that are bold, and bold in a bold line is a part of it.
+    const parted = look && mark && !taken && (look.marks.includes(mark) || endsIn(el, mark));
+    if (ALLOWED.has(name) && !taken && !parted) {
       const copy = document.createElement(name.toLowerCase());
       if (name === 'A') {
         const href = (el.getAttribute('href') ?? '').trim();
-        if (!safeUrl(href)) { clean(el, to, outside); continue; }
+        if (!safeUrl(href)) { clean(el, to, look); continue; }
         copy.setAttribute('href', href);
         if (/^https?:/i.test(href)) copy.setAttribute('rel', 'noopener noreferrer');
       }
-      clean(el, copy, outside);
-      to.append(copy);
+      if (!look) { clean(el, copy); to.append(copy); continue; }
+      const marks = look.marks.filter((other) => other !== gives);
+      // Marks go around formatting and a link, so that a line has few of them, but never around a block.
+      const outer = !marks.length || BLOCK_NAMES.has(name) || el.querySelector(`${BLOCKS}, ${FOREIGN}`) ? [] : marks.filter((other) => !endsIn(el, other));
+      clean(el, copy, { marks: marks.filter((other) => !outer.includes(other)), has: gives ? [...look.has, gives] : look.has });
+      const blank = !copy.textContent?.trim();
+      markedEnd(to, outer, blank).append(copy);
     } else if (el.matches(FOREIGN)) {
-      const line = tag === 'TR' ? rowLine(el, outside) : undefined;
+      const line = tag === 'TR' ? rowLine(el, look) : undefined;
       const box = document.createElement('div');
-      if (line) box.append(line); else { clean(el, box, outside); wrapLoose(box); }
+      if (line) box.append(line); else { clean(el, box, look); wrapLoose(box); }
       // An empty one still parts what is before it from what is after it.
       if (!box.firstElementChild) box.append(document.createElement('p'));
       to.append(...box.childNodes);
-    } else {
-      let at = to;
-      if (outside && el.textContent?.trim()) for (const mark of drawnMarks(el)) if (ALLOWED.has(mark) && !at.closest(mark)) at = at.appendChild(document.createElement(mark.toLowerCase()));
-      clean(el, at, outside);
-    }
+    } else clean(el, to, parted && !look.has.includes(mark) ? { marks: [...look.marks, mark], has: [...look.has, mark] } : look);
   }
 }
 
 function cleaned(input: string, outside = false): HTMLElement {
   const box = document.createElement('div');
   // Without a doctype a browser reads a table into the paragraph before it, as very old pages expect.
-  clean(new DOMParser().parseFromString(trustedHtml(`<!doctype html><body>${input}</body>`), 'text/html').body, box, outside);
+  const { body } = new DOMParser().parseFromString(trustedHtml(`<!doctype html><body>${input}</body>`), 'text/html');
+  if (outside) dropUnseen(body);
+  clean(body, box, outside ? { marks: [], has: [] } : undefined);
   return box;
 }
 
 /**
  * Reduce HTML to the editor's small set of formatting tags. Everything else is unwrapped (its text is kept, on a line
  * of its own where it had one), dangerous elements are removed with their content, and every attribute is dropped
- * except safe link targets. Bold, italic and a line through or under the text that stand in a style become tags.
+ * except safe link targets. Bold, italic and a line through or under the text that stand in a style become tags, and text
+ * that its page hides (`display: none`, `visibility: hidden`, `hidden`, a font size of 0) is left out.
  */
 export const sanitizeRichText = (input: string): string => cleaned(input, true).innerHTML;
 
@@ -154,7 +200,12 @@ export function savedForm(input: string): string {
 /** What copied or dropped data adds to a document: its HTML, or its plain text when that holds none. */
 export function contentOf(data: DataTransfer): string {
   const rich = cleaned(data.getData('text/html'), true);
-  if (rich.textContent?.trim()) return rich.innerHTML;
+  if (rich.textContent?.trim()) {
+    // The space beside a block is the layout of the source. Browsers would make lines of it.
+    rich.normalize();
+    for (const node of [...rich.childNodes]) if (isBlank(node) && [node.previousSibling, node.nextSibling].some((beside) => beside && isBlock(beside))) node.remove();
+    return rich.innerHTML;
+  }
   return data.getData('text/plain').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\r?\n/g, '<br>');
 }
 

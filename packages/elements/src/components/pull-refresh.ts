@@ -123,7 +123,7 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
   }
 
   override render() {
-    const progress = Math.min(1, this._pull / this.threshold);
+    const progress = Math.min(1, this._pull / this.threshold || 0);
     const shown = this.refreshing ? this.threshold * 0.75 : this._pull;
     return html`<div class="pm-pull" part="base" ?data-pulling=${this._pull > 0} ?data-ready=${progress >= 1} ?data-refreshing=${this.refreshing}
         style="--_pull: ${shown}px; --_progress: ${progress}">

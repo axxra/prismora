@@ -454,7 +454,11 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   /** Escape closes it as everything else does: with its exit, and the events around it. */
   #onCancel = (e: Event) => { e.preventDefault(); this.#ask('escape'); };
 
+  /** Firefox and Safari make the dialog itself a stop of the Tab key: what is typed there would go nowhere. */
+  #toField = () => { this.renderRoot.querySelector('input')?.focus(); };
   #onClose = () => {
+    // Opened again before this close was heard: it is not closed.
+    if (this.#dialog?.open) return;
     this.#unwatch?.();
     this.open = false;
     // Given back before the app hears of the close, and not taken from where the app has put it.
@@ -463,7 +467,8 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   };
 
   #choose(item: CommandItem) {
-    if (item.disabled) return;
+    // Pressed again while it closes, it has been chosen already.
+    if (item.disabled || !this.open) return;
     const ok = this.emit('pm-select', { value: item.value, item }, { cancelable: true });
     this.hide();
     if (ok && item.href) followLink(item.href);
@@ -521,7 +526,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     const status = pending ? translate(this, 'Searching…') : failed ? translate(this, "Couldn't load results.")
       : !flat.length ? defaultMessage(this, 'empty-text', this.emptyText, 'No results', this._query.trim() ? 'No results' : 'Nothing here') : this._query.trim() ? translate(this, 'Results: {count}', { count: flat.length }) : '';
     return html`<dialog class="pm-surface pm-dialog pm-command" part="dialog" aria-label=${defaultMessage(this, 'label', this.label, 'Command palette')} data-transition=${this.transition ?? nothing} @close=${this.#onClose}
-        @cancel=${this.#onCancel} @pointerdown=${this.#outside.down} @pointerup=${this.#outside.up}>
+        @cancel=${this.#onCancel} @focus=${this.#toField} @pointerdown=${this.#outside.down} @click=${this.#outside.click}>
       <div class="pm-command-search">
         ${lineIcon(SEARCH)}
         <input part="input" name="search" type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"

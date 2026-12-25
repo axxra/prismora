@@ -178,6 +178,9 @@ export function collect(roles: Record<Role, string>): { parts: Part[]; tokens: T
       seen.add(el);
       const cs = getComputedStyle(el);
       const allowed = role === 'inner' ? [] : [radiusAt(el, role)];
+      // A box that cuts what passes its edge ends its corner before the text in it: at three times its padding.
+      if (role === 'surface') allowed.push(...['--pm-space-12', '--pm-space-10'].map((space) => Math.min(allowed[0]!, size(space))));
+      if (role === 'chip' && el.matches('.pm-scheduler-event')) allowed.push(Math.min(allowed[0]!, size('--pm-space-4')));
       const part: Part = { role, where: name(el), value: corner(cs), allowed };
       if (role === 'inner') {
         // The box it is drawn in, along the flat tree (a slotted segment's box is in its group's shadow root).

@@ -139,7 +139,7 @@
      below it moves when it gets one. It holds the field's box instead: the label (its text, from the label attribute,
      at the label's size) above the control's height, and the hint under it. An error message or an inline panel are not
      held. */
-  :where(pm-input, pm-select, pm-combobox, pm-color-picker:not([inline]), pm-date-picker, pm-time-picker, pm-number-input, pm-phone-input):not(:defined, [data-pm-ssr]) {
+  :not(:defined, [data-pm-ssr]):where(pm-input, pm-number-input, pm-phone-input, pm-select, pm-combobox, pm-color-picker:not([inline]), pm-date-picker, pm-time-picker) {
     --_h: var(--pm-control-height-md); --_w: 7rem;
     display: grid; gap: var(--pm-space-1-5); align-content: start; min-inline-size: min(100%, var(--_w));
     /* The box of the control. In a row or a cell that is as wide as what is in it, it counts with a usual width. */
@@ -243,7 +243,9 @@
      every rule of an app. */
   :where(pm-divider) { margin-block: var(--pm-divider-space, var(--pm-space-4)); }
   :where(pm-divider[orientation="vertical"]) { margin-block: 0; margin-inline: var(--pm-divider-space, var(--pm-space-3)); }
-  :where(pm-avatar-group) > :where(:not(:first-child)) { margin-inline-start: calc(var(--_overlap, 0.5rem) * -1); }
+  /* The first avatar too: the group draws the room for it, and has it itself until then. */
+  :where(pm-avatar-group) > :where(*) { margin-inline-start: calc(var(--_overlap, 0.5rem) * -1); }
+  :not(:defined, [data-pm-ssr]):where(pm-avatar-group) { padding-inline-start: var(--_overlap, 0.5rem); }
   :where(pm-button[data-group]:not([data-group="first"])) { margin-inline-start: -1px; }
   :where(pm-list[divided]) > :where(pm-list-item:not(:nth-last-child(1 of pm-list-item:not([hidden])))) { border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); }
   :where(pm-command) > :where(pm-command-item) { padding-block: var(--pm-space-1-5); }

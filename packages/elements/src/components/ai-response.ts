@@ -5,12 +5,12 @@ import type { UiPolicy } from '../ai/catalog';
 import type { MdBlock } from '../ai/markdown';
 import { parseMarkdown } from '../ai/markdown';
 import { need } from '../ai/load';
-import { type UiActionDetail, type UiRenderOptions, drawBlock, standing, watchActions } from '../ai/render';
+import { type Notes, type UiActionDetail, type UiRenderOptions, drawBlock, noted, standing, watchActions } from '../ai/render';
 import { writesChildren } from '../own-children';
 import aiCss from '../styles/ai-response';
 import answerCss from '../styles/answer';
 
-interface Part { key: string; text: string; node: HTMLElement; prose: boolean; built: Map<string, HTMLElement>; problems: string[] }
+interface Part { key: string; text: string; node: HTMLElement; prose: boolean; built: Map<string, HTMLElement>; notes: Notes }
 
 // The detail of `pm-action`. Passed on from this module so the declarations of the wrappers can name it.
 export type { UiActionDetail, UiPolicy };
@@ -65,7 +65,7 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
   #stop?: (() => void) | undefined;
 
   /** What was left out of the answer and why (an unknown component, a prop of the wrong kind, an address that is not allowed). */
-  get problems(): string[] { return this.#parts.flatMap((p) => p.problems); }
+  get problems(): string[] { return this.#parts.flatMap((p) => noted(p.notes)); }
 
   /** Add text to the answer, as it streams in. */
   write(text: string) { this.value = `${this.value ?? ''}${text}`; }
@@ -120,6 +120,9 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
     return new Promise<void>((go) => { setTimeout(go, wait); }).then(() => super.scheduleUpdate());
   }
 
+  /** A copy of one that is drawn (`cloneNode`) holds its drawing, and would show the answer twice. What stands beside text of the author is the author's. */
+  protected override firstUpdated() { if (this.#text === undefined && (this.value || this.ui)) this.replaceChildren(); }
+
   protected override updated(changed: PropertyValues<this>) {
     const from = performance.now();
     this.toggleAttribute('aria-busy', !!this.streaming);
@@ -158,13 +161,13 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
     if (grows) { this.#clear(same + 1); this.#parts.pop(); } else this.#clear(same);
     for (const [n, { block, text, key }] of next.slice(same).entries()) {
       const built: Part['built'] = new Map();
-      const problems: string[] = [];
+      const notes: Notes = [];
       const options: UiRenderOptions = {
-        need, types: this.types, actions: this.actions, images: this.images !== 'off', built, problems,
+        need, types: this.types, actions: this.actions, images: this.images !== 'off', built,
         ...(this.headingLevel ? { headingLevel: this.headingLevel } : {}), ...(this.allowUrl ? { allowUrl: this.allowUrl } : {}), ...(n === 0 && first ? { reuse: first.built } : {}),
       };
       const old = n === 0 ? grows : undefined;
-      const part: Part = { key, text, node: drawBlock(block, options, this, old), prose: block.t !== 'ui', built, problems };
+      const part: Part = { key, text, node: drawBlock(block, options, this, notes, old), prose: block.t !== 'ui', built, notes };
       if (part.prose && !old) {
         // Text blocks share a section with the prose styles; components sit between sections at full width.
         let section = this.lastElementChild;

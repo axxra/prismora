@@ -23,7 +23,7 @@ export const UNSEEN: [reason: string, attributes: string][] = [
     '*.keep-open'],
   ['How the element answers a key, a pointer or typing: nothing looks different until someone does that.',
     `tabs.activation cascader.any-level rating.clearable combobox.filter toggle-group.multiple toggle-group.required accordion.single range-slider.min-gap file-upload.max-files
-     signature.line-width context-menu.disabled sortable.disabled pull-refresh.disabled back-to-top.threshold calendar.range list-item.open popover.trigger
+     signature.line-width context-menu.disabled sortable.disabled pull-refresh.disabled pull-refresh.threshold back-to-top.threshold calendar.range list-item.open popover.trigger
      tree-select.expand-all slider.required zoom.step zoom.wheel toc.offset`],
   ['What a click on the button does: submit or reset a form, run a command on another element, open a popover.',
     'button.type button.form button.command button.commandfor'],

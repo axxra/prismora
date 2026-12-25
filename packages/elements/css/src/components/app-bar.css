@@ -43,6 +43,8 @@
     /* A title that appears once the page heading has scrolled away. */
     &:where([data-collapsing]) { opacity: 0; translate: 0 0.375rem; }
     &:where([data-collapsing][data-shown]) { opacity: 1; translate: 0 0; }
+    /* On a phone, what has no room beside at least this much of the title goes to a row of its own. */
+    @media (width < 30rem) { flex: 9999 1 4rem; max-inline-size: max-content; }
     @media (prefers-reduced-motion: no-preference) { transition: opacity var(--pm-duration-fast) var(--pm-ease-standard), translate var(--pm-duration-move-fast) var(--pm-ease-standard); }
   }
   :where(.pm-app-bar-search) { display: flex; flex: 0 1 22rem; min-inline-size: 0; }
@@ -62,7 +64,9 @@
   /* The search field gets its own row on native phones, and on any phone-width screen, so it is never squeezed. */
   :where(.pm-app-bar[data-stack]) :where(.pm-app-bar-search) { order: 1; flex: 1 1 100%; padding-block: var(--pm-space-1) var(--pm-space-2); }
   @media (width < 30rem) {
-    :where(.pm-app-bar:has(> .pm-app-bar-search:not([hidden]))) { flex-wrap: wrap; }
+    :where(.pm-app-bar) { flex-wrap: wrap; }
+    /* Room around a second row; a bar of one row is as high as before. */
+    :where(.pm-app-bar:not(:has(> .pm-app-bar-search:not([hidden])))) { row-gap: var(--pm-space-1); padding-block: calc(var(--pm-safe-top, 0px) + var(--pm-space-1)) var(--pm-space-1); }
     :where(.pm-app-bar) > :where(.pm-app-bar-search) { order: 1; flex: 1 1 100%; padding-block: var(--pm-space-1) var(--pm-space-2); }
   }
 }

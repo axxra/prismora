@@ -8,10 +8,11 @@
     inset-block-end: calc(var(--pm-fab-offset, var(--pm-space-6)) + max(env(safe-area-inset-bottom, 0px), var(--pm-bottom-inset, 0px)));
     inset-inline-end: max(var(--pm-fab-offset, var(--pm-space-6)), var(--pm-safe-x, 0px));
   }
+  :where(pm-fab) { inline-size: max-content; max-inline-size: calc(100% - 2 * var(--pm-fab-offset, var(--pm-space-6))); }
   :where(pm-fab[position="start"]) { inset-inline: max(var(--pm-fab-offset, var(--pm-space-6)), var(--pm-safe-x, 0px)) auto; }
   :where(pm-fab[position="center"]) { inset-inline: 50% auto; translate: -50% 0; }
   :where(pm-fab[position="center"]:dir(rtl)) { translate: 50% 0; }
-  :where(pm-fab[inline]) { position: relative; inset: auto; z-index: auto; translate: none; display: inline-block; }
+  :where(pm-fab[inline]) { position: relative; inset: auto; z-index: auto; translate: none; display: inline-block; max-inline-size: 100%; }
   /* Sits above a native tab bar. */
   @media (width < 40rem) {
     :where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])) :where(pm-fab:not([inline])) {
@@ -22,10 +23,10 @@
 
   /* Inside the element. */
   :where(.pm-fab-dial) {
-    position: relative; display: grid; justify-items: end;
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end;
     & :where(.pm-fab-main) {
       min-inline-size: var(--pm-control-height-xl); min-block-size: var(--pm-control-height-xl); padding-inline: var(--pm-space-4);
-      gap: var(--pm-space-2); font-weight: var(--pm-font-weight-semibold);
+      gap: var(--pm-space-2); max-inline-size: 100%; font-weight: var(--pm-font-weight-semibold); white-space: normal; overflow-wrap: anywhere;
     }
     &:where([data-size="sm"]) :where(.pm-fab-main) { min-inline-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding-inline: var(--pm-space-3); }
     & :where(.pm-fab-icon) { display: inline-grid; place-items: center; font-size: var(--pm-font-size-xl); transition: rotate var(--pm-duration-move) var(--pm-ease-standard); }
@@ -34,7 +35,7 @@
     &:where([data-open]) :where(.pm-fab-icon[data-turn]) { rotate: 45deg; }
     & :where(.pm-fab-actions) {
       position: absolute; inset-block-end: calc(100% + var(--pm-space-3)); inset-inline-end: 0;
-      display: grid; justify-items: end; gap: var(--pm-space-2);
+      display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; gap: var(--pm-space-2);
       inline-size: max-content; max-inline-size: calc(100vw - 2rem);
       visibility: hidden; opacity: 0; translate: 0 0.5rem;
       @media (prefers-reduced-motion: no-preference) {

@@ -10,7 +10,7 @@ import '#element/skeleton';
 export interface SkeletonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Outline shape. */
   shape?: 'rect' | 'text' | 'circle';
-  /** Number of text lines to imitate. */
+  /** Number of text lines to imitate (at most 100). */
   lines?: number;
   /** Width as a CSS length, e.g. "12rem" or "60%". */
   width?: string;

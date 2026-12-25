@@ -4101,6 +4101,32 @@ describe('components', () => {
     expect(out).toEqual({ 'pm-theme-switch': expected, 'pm-theme-settings': expected });
   });
 
+  test('menu: a submenu that the pointer opened stays when its item is clicked, and one that a click opened closes with the next', async () => {
+    const open = () => page.evaluate(() => document.getElementById('m2-sub')!.matches(':popover-open'));
+    await page.locator('#m2-btn').click();
+    await page.locator('#m2-a').hover();
+    await page.locator('#m2-sub-btn').hover();
+    await eventually(async () => expect(await open()).toBe(true));
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+    expect(await open()).toBe(true);
+    // The keys go on in the submenu, as after a click that opens it.
+    expect(await page.evaluate(() => document.activeElement?.closest('pm-menu')?.id)).toBe('m2-sub');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await eventually(async () => expect(await page.evaluate(() => document.getElementById('m2')!.matches(':popover-open'))).toBe(false));
+    await page.mouse.move(0, 0);
+    // Without a pointer that hovers (a finger, a screen reader) a click opens it, and the next one closes it.
+    await page.locator('#m2-btn').click();
+    for (const now of [true, false]) {
+      await page.evaluate(() => { document.getElementById('m2-sub-btn')!.click(); });
+      await eventually(async () => expect(await open()).toBe(now));
+    }
+    await page.keyboard.press('Escape');
+    await page.mouse.move(0, 0);
+  });
+
   test('menu: submenu opens with Arrow Right, closes with Arrow Left, selecting closes the chain; checkbox and radio items', async () => {
     const open = (id: string) => page.evaluate((i) => document.getElementById(i)!.matches(':popover-open'), id);
     // Focus moves when the menu has opened or closed, a moment after the key.
@@ -4170,7 +4196,9 @@ describe('components', () => {
     await eventually(async () => expect(await open()).toBe(true));
     const above = await page.evaluate(() => document.getElementById('hc')!.getBoundingClientRect().bottom <= document.getElementById('hc-a')!.getBoundingClientRect().top + 2);
     expect(above).toBe(true);
-    await page.locator('#hc-link').hover();
+    // Straight there: hover() may scroll the page first, and then the pointer is over the card no more.
+    const link = await page.evaluate(() => { const r = document.getElementById('hc-link')!.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] as const; });
+    await page.mouse.move(...link);
     // A fixed wait, on purpose: this shows that the card does NOT close while the pointer is over it.
     await page.waitForTimeout(350);
     expect(await open()).toBe(true);
@@ -4260,6 +4288,37 @@ describe('components', () => {
     // What says its own direction has it.
     expect(await page.locator('#code-rtl').evaluate((el) => { el.innerHTML = '<pre dir="rtl"></pre>'; return getComputedStyle(el.firstElementChild!).direction; })).toBe('rtl');
     await page.locator('#code-rtl').evaluate((el) => { el.remove(); });
+  });
+
+  test('code block: far from the screen it has the height it is drawn with, whatever its bar holds', async () => {
+    const long = 'A Solidity contract checking an ML-DSA signature through the precompile';
+    const moved = await page.evaluate(async (long) => {
+      const code = 'address constant A = address(0x0100);\naddress constant B = address(0x0200);';
+      const pre = `<pre>${code}</pre>`;
+      const versions = (names: string[]) => names.map((name) => `<pre data-variant="${name}">${code}</pre>`).join('');
+      const inside = { text: code, pre, two: versions(['npm', 'bun']), many: versions(['TypeScript', 'JavaScript', 'Python', 'Rust']), actions: `<button slot="actions">Open in the playground</button>${pre}` };
+      const box = document.body.appendChild(document.createElement('div'));
+      box.id = 'code-heights';
+      box.innerHTML = '<div style="block-size: 9000px"></div>' + ['ltr', 'rtl'].map((dir) => [320, 390, 600, 1280].map((width) => ['Short', long].map((label) =>
+        Object.entries(inside).map(([kind, html]) => `<div dir="${dir}" style="inline-size: ${width}px"><pm-code-block data-kind="${kind} ${dir} ${width} ${label.length}" label="${label}">${html}</pm-code-block></div>`).join('')).join('')).join('')).join('');
+      const blocks = [...box.querySelectorAll('pm-code-block')];
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const before = blocks.map((el) => ({ el, waited: el.matches(':state(undrawn)'), height: el.getBoundingClientRect().height }));
+      for (const el of blocks) await el.updateComplete;
+      const out = before.map(({ el, waited, height }) => ({ kind: el.dataset['kind']!, waited, by: Math.round((el.getBoundingClientRect().height - height) * 10) / 10 }));
+      const label = blocks.at(-4)!.shadowRoot!.querySelector<HTMLElement>('.pm-code-label')!;
+      // A short one in a right-to-left page: its own direction, and the side of its bar.
+      const short = [...box.querySelectorAll('[dir="rtl"] [label="Short"]')].at(-1)!.shadowRoot!.querySelector<HTMLElement>('.pm-code-label')!;
+      const cut = [getComputedStyle(short).direction, (() => { const text = document.createRange(); text.selectNodeContents(short); return Math.round(short.parentElement!.getBoundingClientRect().right - text.getBoundingClientRect().right) < 20; })()];
+      box.remove();
+      return { cut, moved: out.filter((one) => one.by), waited: out.filter((one) => one.waited).map((one) => one.kind), title: label.title };
+    }, long);
+    expect(moved.moved).toEqual([]);
+    // A label alone never keeps a block from waiting.
+    expect(moved.waited.filter((kind) => /^(?:text|pre) /.test(kind))).toHaveLength(32);
+    expect(moved.title).toBe(long);
+    // An English label in a right-to-left page is cut at its end, and stands at the page's side.
+    expect(moved.cut).toEqual(['ltr', true]);
   });
 
   test('code block: reads and dedents its text, colours tokens, numbers lines, collapses and copies', async () => {
@@ -5486,6 +5545,33 @@ describe('components', () => {
     await page.locator('#typed').evaluate((el) => { el.remove(); });
   });
 
+  test('typewriter: a heading, a link and a region are named by its words, not by its Pause button, which stays in reach', async () => {
+    const names = [['heading', 'Apps that are quick, fair today'], ['region', 'Apps that are quick, fair today'], ['link', 'Be quick, fair']] as const;
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', `<section id="named" aria-labelledby="named-by"><h2 id="named-by">Apps that are <pm-typewriter words="quick|fair"></pm-typewriter> today</h2>
+        <a href="#named">Be <pm-typewriter words="quick|fair"></pm-typewriter></a></section>`);
+      document.getElementById('named')!.scrollIntoView({ block: 'center' });
+    });
+    const named = page.locator('#named');
+    const pause = named.getByRole('button', { name: 'Pause', exact: true });
+    expect(await pause.count()).toBe(2);
+    for (const [role, name] of names) expect([role, await page.getByRole(role, { name, exact: true }).count()]).toEqual([role, 1]);
+    // What the browser itself says. (Firefox 162 and WebKit 27 say the same, measured by hand: no test can ask them.)
+    if (BROWSER === 'chromium') {
+      const cdp = await page.context().newCDPSession(page);
+      const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+      const has = (role: string, name: string) => nodes.filter((node) => !node.ignored && node.role?.value === role && node.name?.value === name).length;
+      expect([...names.map(([role, name]) => has(role, name)), has('group', 'quick, fair')]).toEqual([1, 1, 1, 2]);
+      expect(has('button', 'Pause')).toBeGreaterThanOrEqual(2);
+      await cdp.detach();
+    }
+    // The keyboard gets to it.
+    await named.evaluate((el) => { el.tabIndex = -1; el.focus(); });
+    await page.keyboard.press('Tab');
+    expect(await pause.first().evaluate((el) => (el.getRootNode() as ShadowRoot).activeElement === el)).toBe(true);
+    await named.evaluate((el) => { el.remove(); });
+  });
+
   test('typewriter: its Pause button stays in the page at the end of a line, in both directions', async () => {
     // The button is seen by somebody who uses the keyboard.
     await page.keyboard.press('Tab');
@@ -5613,10 +5699,10 @@ describe('components', () => {
   test('collapsible: a preview goes by the text it has now', async () => {
     await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<pm-collapsible id="col-late" preview-size="4rem" style="inline-size: 12rem">Loading</pm-collapsible>'));
     const text = async (words: number) => { await page.locator('#col-late').evaluate((el, words) => { el.textContent = 'word '.repeat(words); }, words); };
-    /** The button's text ('' where there is none), and whether more than the preview of 64 px is seen. */
+    /** The button's text ('' where there is none), and whether more than the preview of 64 px is seen (above it is the room for a ring or a shadow). */
     const look = () => page.locator('#col-late').evaluate((el) => {
       const [button, inner] = ['.pm-collapsible-trigger', '.pm-collapsible-inner'].map((part) => el.shadowRoot?.querySelector<HTMLElement>(part));
-      return [button?.offsetHeight ? button.textContent?.trim() : '', (inner?.offsetHeight ?? 0) > 64];
+      return [button?.offsetHeight ? button.textContent?.trim() : '', !!inner && inner.offsetHeight - parseFloat(getComputedStyle(inner).paddingBlockStart) > 64];
     });
     const now = (...state: [button: string, whole: boolean]) => eventually(async () => expect(await look()).toEqual(state));
     await now('', false);

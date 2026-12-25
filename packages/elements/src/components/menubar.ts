@@ -5,6 +5,7 @@ import { transitionSheet } from '../transition-sheet';
 import popoverCss from '../styles/popover';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { afterTask } from '../look';
+import { nameHost } from '../named-host';
 
 /**
  * Menu bar (role="menubar"): a row of buttons that each open a `<pm-menu>`, as in desktop applications.
@@ -37,7 +38,7 @@ export class PmMenubar extends SafeHTMLElement {
     this.removeEventListener('focusin', this.#onFocus);
   }
   attributeChangedCallback() { this.#label(); }
-  #label() { const l = this.getAttribute('label'); if (l) this.setAttribute('aria-label', l); }
+  #label() { nameHost(this, this.getAttribute('label')); }
 
   get #all() { return [...this.querySelectorAll<HTMLButtonElement>(':scope > button')]; }
   /** The bar's own buttons that can be used: shown, and not disabled. */

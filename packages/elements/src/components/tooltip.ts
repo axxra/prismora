@@ -1,6 +1,6 @@
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
-import { byId } from '../id-ref';
+import { byId, watchIds } from '../id-ref';
 import { fallbackPosition } from '../position';
 import { transitionSheet } from '../transition-sheet';
 import overlayCss from '../styles/overlay';
@@ -36,6 +36,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
   declare readonly $events: PmTooltipEvents;
   #trigger: HTMLElement | null = null;
   #unfollow?: (() => void) | undefined;
+  #unwatch?: (() => void) | undefined;
   #showTimer = 0;
   #hideTimer = 0;
   static get observedAttributes() { return ['for']; }
@@ -61,29 +62,47 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
     clearTimeout(this.#showTimer);
     clearTimeout(this.#hideTimer);
     this.#unwire();
+    this.#unwatch?.();
+    this.#unwatch = undefined;
     this.#unfollow?.();
     this.#unfollow = undefined;
   }
   attributeChangedCallback() { if (this.isConnected) { this.#unwire(); this.#wire(); } }
 
+  /** Its trigger came later, or another element has its place. The one before it stays when something comes between them. */
+  #seek = () => {
+    const id = this.getAttribute('for');
+    if (id ? byId(this, id) === this.#trigger : this.#trigger?.isConnected) return;
+    this.#unwire();
+    this.#hide();
+    this.#wire();
+  };
   #wire() {
+    // Taken out again before its turn came.
+    if (!this.isConnected) return;
+    this.#unwatch ??= watchIds(this, this.#seek);
     // Not later: for an element that stands in the page already, `for` is read before it is connected.
     this.id ||= nextId('tip');
     const id = this.getAttribute('for');
     this.#trigger = id ? byId(this, id) : (this.previousElementSibling as HTMLElement | null);
     const t = this.#trigger;
     if (!t) return;
+    this.#describe(t);
+    t.addEventListener('pointerenter', this.#scheduleShow);
+    t.addEventListener('pointerleave', this.#scheduleHide);
+    t.addEventListener('focusin', this.#showNow);
+    t.addEventListener('focusout', this.#scheduleHide);
+    t.addEventListener('keydown', this.#onKey);
+  }
+  /** What a screen reader hears of it: the name of a trigger that has none, else what it says besides the name. Its words, and the name, can be other ones each time it shows. */
+  #describe(t: HTMLElement) {
     // An element names its control by its `label`.
     const label: unknown = Reflect.get(t, 'label') ?? t.getAttribute('label');
     const name = (t.getAttribute('aria-label') ?? (label ? String(label) : t.textContent) ?? '').trim();
     const text = (this.textContent ?? '').trim();
     if (!name && (t.getAttribute('aria-labelledby') ?? this.id) === this.id) t.setAttribute('aria-labelledby', this.id);
     else if (name !== text && !t.hasAttribute('aria-describedby')) t.setAttribute('aria-describedby', this.id);
-    t.addEventListener('pointerenter', this.#scheduleShow);
-    t.addEventListener('pointerleave', this.#scheduleHide);
-    t.addEventListener('focusin', this.#showNow);
-    t.addEventListener('focusout', this.#scheduleHide);
-    t.addEventListener('keydown', this.#onKey);
+    else if (name === text && t.getAttribute('aria-describedby') === this.id) t.removeAttribute('aria-describedby');
   }
   #unwire() {
     const t = this.#trigger;
@@ -106,6 +125,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
   #showNow = () => {
     clearTimeout(this.#hideTimer);
     if (!this.isConnected || !this.#trigger?.isConnected || this.matches(':popover-open')) return;
+    this.#describe(this.#trigger);
     try {
       (this as HTMLElement & { showPopover(o?: { source?: Element | undefined }): void }).showPopover({ source: this.#trigger });
     } catch (e) {

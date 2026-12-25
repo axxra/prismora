@@ -10,7 +10,7 @@
     max-inline-size: 100%;
     /* Room for the items' shadows inside the clip (raised pieces on neumorphic), without moving the items: the
        padding is given back with a negative margin. Across the run only; along it the items scroll off anyway. */
-    --_room: var(--pm-marquee-room, var(--pm-space-4));
+    --_room: var(--pm-marquee-room, max(var(--pm-space-4), var(--pm-sf-room, 0px)));
     padding-block: var(--_room);
     margin-block: calc(-1 * var(--_room));
     &:focus-visible { z-index: 1; } /* its ring lies in that room, where what comes next lies too */

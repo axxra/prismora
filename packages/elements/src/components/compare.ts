@@ -1,5 +1,7 @@
+import { endless } from '../attribute-properties';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { live } from 'lit/directives/live.js';
 import { PmElement, defineElement } from '../base';
 import compareCss from '../styles/compare';
 
@@ -27,7 +29,7 @@ export class PmCompare extends PmElement<PmCompareEvents> {
   static override componentName = 'compare';
   static override styles = [...PmElement.styles, compareCss, css`:host { display: block; } ::slotted(*) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }`];
   static override properties: PropertyDeclarations = {
-    value: { type: Number, reflect: true }, label: {}, step: { type: Number },
+    value: { type: Number, converter: endless, reflect: true }, label: {}, step: { type: Number },
     beforeLabel: { attribute: 'before-label' }, afterLabel: { attribute: 'after-label' },
   };
   /** How much of the first picture is shown, 0 to 100 (default 50). */
@@ -61,7 +63,7 @@ export class PmCompare extends PmElement<PmCompareEvents> {
       <div class="pm-compare-line"><span class="pm-compare-handle" part="handle">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" /></svg>
       </span></div>
-      <input class="pm-compare-range" type="range" min="0" max="100" step=${this.step} .value=${String(value)}
+      <input class="pm-compare-range" type="range" min="0" max="100" step=${this.step} .value=${live(String(value))}
         aria-label=${this.label ?? translate(this, 'Compare')} aria-valuetext=${translate(this, '{value}% {label}', { value: Math.round(value), label: this.beforeLabel ?? translate(this, 'before') })}
         @input=${(e: Event) => this.#set(e, false)} @change=${(e: Event) => this.#set(e, true)} />
     </div>`;

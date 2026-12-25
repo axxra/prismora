@@ -7,7 +7,7 @@
   /* The current link is marked the theme's way (theme/current.ts): a track along the list with a bar on it, the bar
      alone, a soft fill or a raised pill. The track is the list's own line, one piece from the first link to the last. */
   :where(.pm-toc) {
-    display: grid; gap: var(--pm-space-2);
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-2);
     border-inline-start: var(--pm-current-track-width, 1px) solid var(--pm-color-border);
     & :where(a) {
       position: relative;
@@ -60,9 +60,9 @@
     padding-inline: var(--pm-space-3);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     background: var(--pm-sf-control-bg); color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); text-align: start;
-    & > :where(svg) { margin-inline-start: auto; }
+    & > :where(svg) { flex: none; margin-inline-start: auto; }
   }
-  :where(.pm-toc-toggle-label) { flex: none; font-weight: var(--pm-font-weight-semibold); }
+  :where(.pm-toc-toggle-label) { min-inline-size: 0; overflow-wrap: anywhere; font-weight: var(--pm-font-weight-semibold); }
   /* The section being read takes the row's room and is cut with an ellipsis: it never widens the row (contained, its
      min-content is nothing), so a long heading cannot push the page wider than a phone. */
   :where(.pm-toc-toggle-current) {

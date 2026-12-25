@@ -1,3 +1,4 @@
+import { endless } from '../attribute-properties';
 import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
@@ -35,7 +36,7 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
   static override componentName = 'virtual-list';
   static override styles = [...PmElement.styles, extrasCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
-    items: { type: Array }, itemHeight: { type: Number, attribute: 'item-height' }, height: {}, label: {}, overscan: { type: Number },
+    items: { type: Array }, itemHeight: { type: Number, attribute: 'item-height' }, height: {}, label: {}, overscan: { type: Number, converter: endless },
     emptyText: { attribute: 'empty-text' }, renderItem: { attribute: false }, _top: { state: true }, _view: { state: true },
   };
   /** The rows: strings, numbers or objects (objects need `renderItem`, or have a `label`). */

@@ -4,6 +4,7 @@ import { PmElement, type Size, defineElement } from '../base';
 import { HeldValue, textOf } from '../choices';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
+import { nameHost } from '../named-host';
 import fieldCss from '../styles/field';
 import segmentedCss from '../styles/segmented';
 import { NO_OVERFLOW, overflowOf, overflowRowCss, revealInRow, rowArrow, sameOverflow, stepRow, type Overflow } from '../overflow-row';
@@ -204,8 +205,6 @@ export class PmSegment extends PmElement {
   declare checked: boolean;
   declare groupDisabled: boolean;
   declare groupReadonly: boolean;
-  /** The `aria-label` on the host came from `label` (one the page wrote is not touched). */
-  #named = false;
   constructor() { super(); this.value = ''; this.disabled = false; this.checked = false; this.groupDisabled = false; this.groupReadonly = false; }
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'radio'); }
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -215,8 +214,7 @@ export class PmSegment extends PmElement {
   }
   protected override updated() {
     this.setAttribute('aria-checked', String(this.checked));
-    if (this.label) { this.setAttribute('aria-label', this.label); this.#named = true; }
-    else if (this.#named) { this.removeAttribute('aria-label'); this.#named = false; }
+    nameHost(this, this.label);
     if (this.disabled || this.groupDisabled) this.setAttribute('aria-disabled', 'true');
     else this.removeAttribute('aria-disabled');
   }

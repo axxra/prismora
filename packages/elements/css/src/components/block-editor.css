@@ -231,7 +231,7 @@
     &:where(:not(:popover-open)) { display: none; }
   }
   :where(.pm-be-menu) {
-    min-inline-size: 14rem;
+    min-inline-size: min(14rem, 100vw - 1rem);
     max-inline-size: min(20rem, 100vw - 1rem);
     & :where(.pm-listbox) { --_lb-max: var(--pm-listbox-max, 22rem); }
     & :where(.pm-option-lead) { display: grid; place-items: center; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); background: var(--pm-sf-subtle); color: var(--pm-color-fg-muted); }

@@ -3,6 +3,63 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.19.0 (2026-12-25)
+
+Repairs in every group of elements: shadows that were cut off, late changes, double clicks, odd values, narrow screens, pasted text and drawing speed. The [upgrade guide](https://www.prismora.design/docs/upgrading#v0-19) has every step.
+
+### Fixed
+- `pm-composer` keeps the message that was being written when a person comes back to the page. After a reload it does where the browser keeps its own text boxes, as Firefox does. A form sends nothing of it, as before.
+- `pm-composer` in a disabled `<fieldset>` is off, as every control in it.
+- A submenu that opened under the pointer stays open when its item is clicked.
+- `pm-signature` drops a line whose pointer the browser takes away (a hand that rests beside the pen, a gesture of the system).
+- `pm-ai-response`: `problems` names every refused link and image once, however the answer was streamed, and no longer names one that has gone from the answer. A part that fails to draw later is named too.
+- `pm-typewriter`: the Pause button is no longer part of the name of the heading, link or region around it. Keyboard and screen readers still reach it.
+- `pm-code-block`: a long label ends in an ellipsis, and the whole of it is its tooltip. It sent the buttons to a second row, so a block in a narrow page grew when it was drawn and moved what is below it.
+- Pages draw faster: the styles that hold an element's place before its script runs no longer slow down every other element. A page with 200 elements shows its first frame in about two thirds of the time.
+- Many fields with a `<label for>` draw up to four times as fast: they find their labels with one look at the page.
+- `pm-data-table`: fitting a column to its content takes about half the time in a large table. The width is the same.
+- `pm-data-table`: typing in a number filter is two to three times as fast with many rows.
+- The booking template opens on a day with a free time. When the next working day was full, it opened with "No free time on this day".
+- `<template data-cell>` and `<template data-header>` of the tables check the address a `{{field}}` gives as every other element does: a file named `javascript-guide.html` keeps its link. A value in a `srcdoc` is text, and a `<script>` in the template gets no values ([guide](https://www.prismora.design/docs/upgrading#v0-19-templates)).
+- `pm-editor` and `pm-block-editor` leave out pasted, dropped and assigned content that is hidden where it comes from: `display: none`, `visibility: hidden`, the `hidden` attribute, hidden text of Word, a font size of 0. `sanitizeRichText()` and `sanitizeBlocks()` do the same.
+- `pm-editor` and `pm-block-editor` keep bold, italic, underline and strikethrough that a style gives to a paragraph, a list item, a table cell, a link or other formatting. A part of a bold or italic text that its style sets to normal stays normal.
+- `pm-editor` makes no empty line of the white space between pasted blocks.
+- `pm-editor`: Bold, Italic and the other text tools pressed at the end of a link are for the text beside the link in Firefox, as in other browsers.
+- Long labels and long words stay inside their element on a narrow screen: buttons, alerts, banners, breadcrumbs, cards of a board, menus, lists, steps, toasts and others break the line where they were cut or made the page scroll sideways.
+- Panels, menus and the command palette stay on a small or low screen, also with large text, and `pm-inline-edit` no longer makes a phone page wider.
+- The colour-mode choice in `pm-theme-settings` no longer prints its labels over each other on a touch screen with large text.
+- On a phone a crowded `pm-app-bar` puts what has no room on a second row, and long labels of a `pm-slider` stay on the page. With large text the buttons of `pm-tour` and `pm-zoom` stay inside their card and view.
+- Firefox and Safari: the focus ring of `pm-drawer`, `pm-scheduler`, `pm-kanban` and the toolbar of `pm-block-editor` is seen whole, and the Tab key no longer takes the focus away from the search of `pm-command`.
+- Chrome: arrows, thumbs and marks stand on the right side in a right-to-left block that an app makes from a `<template>`.
+- A nav in one row (`layout="top"`) keeps room for the shadow of the link under the mouse, and a card that lifts inside something that scrolls keeps the shadow that has room there. Both were cut off in a line.
+- A number setting that gets something that is no number (`NaN`, a text) uses its start value on every element, and the console says so once. "NaN" is never shown, and very large numbers no longer freeze a page (pin input, skeleton, pagination). `Infinity` still means no limit, or the last there is, where a number can mean that.
+- A double click on the close button of a banner fires `pm-dismiss` once.
+- A double click counts once where a second press did harm: a command, a day of another month in the calendar, Next in a wizard (it could submit the form) or a tour, and the button that opens a dialog or drawer. On the button of a toast it is not for the next toast.
+- Enter or Space that is held acts once: the key that opens a menu, a dialog or the command palette no longer chooses the first item or presses the first button there, walks through a tour, closes toast after toast, or turns a choice on and off. In a text field it repeats as before.
+- Escape ends a `pm-tour` after a press beside its card too; what is open on the page closes first.
+- On a phone the sheet of `pm-cascader` is as wide as the screen, as the other sheets are.
+- Escape in the field of a date, time or colour picker closes its popup, and not the dialog around it.
+- `pm-dialog` and `pm-drawer` stay closed when the app closes them in `pm-open`, and `pm-command` stays open when it is opened again in `pm-close-end`.
+- `pm-data-table` shows the search text, page, columns and selection that the app puts back in the event.
+- The sliders of `pm-theme-settings` never show "NaN".
+- A collapsible and a floating button that are opened and closed again before they are drawn no longer fire `pm-close` without a `pm-open`.
+- Tooltips and hover popovers find a trigger that is added later or replaced, and new tooltip text is announced.
+- A dialog or drawer that is opened again while it closes stays open.
+- Removing `label` also removes the accessible name (toolbar, menu bar, tree, toggle).
+- The ink of a signature follows the theme and `line-width`, a carousel that is moved keeps its slide, and a copy of a drawn AI answer shows it once.
+- Input, tabs, zoom and cookie consent follow what changes after the first draw.
+- A `pm-avatar-group` with more avatars than fit goes on in a second row and no longer makes a phone's page scroll sideways.
+- The ring numbers of a radar `pm-chart` are drawn over the data, so no line crosses them.
+- With a very large `--pm-radius`, tables, code blocks, lists, menus and panels no longer cut the text in their corners.
+- Shadows are no longer cut off in a straight line by what is around them: slides of `pm-carousel`, what stands in `pm-scroll-area`, `pm-marquee`, a preview of `pm-collapsible`, `.pm-scroll-x`, `.pm-pane-body` and `data-narrow="scroll"`, cards of `pm-kanban` and a badge in a `pm-tree` label. It showed most on the neumorphic and glass surfaces, and under the mouse. `--pm-sf-room` is how far a container's shadow reaches; write saved theme files again to get it.
+- `pm-banner` has the theme's round corners where it is narrower than the screen. Across the screen, and over the page of a `pm-app`, it is a straight bar as before.
+- `pm-scroll-area` with `edges="shadow"`: the shadow is at the very edge and fades out at its ends, where it was a grey block beside it.
+- `pm-list` with `divided`: a row on the neumorphic surface no longer rises as a square block under the mouse.
+
+### Changed
+- **Migration** `pm-scroll-area` fires `pm-scroll-end` again when there is more content than before and its end is still in view, so endless loading goes on until the box is full. Content that is replaced, or taken out and put back, does not count as more, nor do a spinner, a skeleton, an alert, or what has the role `status` or `alert`. A cleared list that is filled again fires only once it has more than it had. Ignore the event while you load ([guide](https://www.prismora.design/docs/upgrading#v0-19-scroll)).
+- **Migration** `pm-form` reads a `Response` with an error status given to `waitUntil()`: its JSON `errors` go to their fields, and without them the save counts as failed (`pm-error`). Until now a resolved one counted as saved. If your app shows such a failure itself, cancel `pm-error` ([guide](https://www.prismora.design/docs/upgrading#v0-19-answers)).
+
 ## 0.18.0 (2026-12-24)
 
 Repairs in every group of elements, and a few new props that the repairs needed. The [upgrade guide](https://www.prismora.design/docs/upgrading#v0-18) has every step.

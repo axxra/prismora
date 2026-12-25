@@ -32,6 +32,16 @@ test('only the document stylesheets include the server switch selection', () => 
   expect(sheet('src/styles/segmented.ts')).not.toContain('data-pm-mode');
 });
 
+test('the rules for all elements that are not defined yet ask that first, so every other element of a page is out with one answer', () => {
+  for (const name of ['prismora', 'core', 'base', 'foundation', 'foundation-core']) {
+    const sheet = readFileSync(join(import.meta.dir, '../../css/dist', name + '.css'), 'utf8');
+    expect(sheet).toMatch(/:not\(:defined,\s*\[data-pm-ssr\]\):where\(pm-accordion,/);
+    // Not what stands in one of them (`> [slot]`): that is asked first.
+    const late = [...sheet.matchAll(/:where\(((?:[^()]|\([^()]*\))*)\):not\(:defined(?:,\s*\[data-pm-ssr\])?\)(?!\s*>)/g)].map(([, list = '']) => list.replace(/\([^()]*\)/g, '')).filter((list) => list.split(',').length > 12);
+    expect([name, late]).toEqual([name, []]);
+  }
+});
+
 test('minification keeps scroll timelines separate from animation shorthands', () => {
   for (const name of ['core', 'layout', 'components/scroll-area', 'components/editor', 'components/toolbar', 'components/meter', 'components/block-editor']) {
     const sheet = readFileSync(join(import.meta.dir, '../../css/dist', name + '.css'), 'utf8');

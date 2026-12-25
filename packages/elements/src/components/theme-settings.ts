@@ -66,7 +66,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     :host { display: block; }
     [part='base'] { display: grid; gap: var(--pm-space-4); }
     .pm-segment { position: relative; } .pm-segment input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
-    .pm-segmented { inline-size: 100%; } .pm-segment { flex: 1; justify-content: center; }
+    .pm-segmented { inline-size: 100%; } .pm-segment { flex: 1; min-inline-size: auto; justify-content: center; }
     .pm-segment svg { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); flex: none; }
     .tune-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--pm-space-2); }
     .tune-head output { font-size: var(--pm-font-size-sm); font-variant-numeric: tabular-nums; }
@@ -233,8 +233,9 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
       ${GROUPS.slice(0, 1).map((g) => select(g.key, g.label, THEME_SETTINGS[g.key], 'Theme default'))}
       ${THEME_TUNES.map((t, i) => {
         const id = `ts-${t.token.slice(5)}`;
-        const raw = this._s.tune?.[t.token];
-        const value = raw === undefined ? this._page[i] ?? t.default : Number.parseFloat(raw);
+        // A page that has rewritten its style has no value of its own.
+        const own = Number.parseFloat(this._s.tune?.[t.token] ?? '');
+        const value = Number.isNaN(own) ? this._page[i] ?? t.default : own;
         return html`<div class="pm-field">
           <div class="tune-head"><label class="pm-label" for=${id}>${translate(this, t.label)}</label><output class="pm-muted" for=${id}>${t.unit === 'px' ? `${value} px` : `${value}×`}</output></div>
           <input id=${id} class="pm-slider" type="range" part=${`slider ${t.token.slice(5)}`} min=${t.min} max=${t.max} step=${t.step} .value=${String(value)}

@@ -28,7 +28,8 @@ export interface FormSubmitDetail {
    * Keep the form busy until the promise settles (all of them, when it is called more than once). Resolve or reject
    * with `{ errors: { field: 'message' } }` to show server errors: each goes on its field only while the field still
    * holds what was sent (not after an edit, a reset, or another record in the form). A message can be a list of texts,
-   * and `errors` a list of messages about the whole form. Any other rejection is a save that failed: the form says so
+   * and `errors` a list of messages about the whole form. A `Response` with an error status, as `fetch` gives it, is
+   * read for its `errors` (JSON). One without them, and any other rejection, is a save that failed: the form says so
    * (see `pm-error`), but for one that your app has called off (an `AbortError`).
    */
   waitUntil(promise: Promise<unknown>): void;
@@ -66,7 +67,7 @@ interface Problem { el?: Field; name: string; label: string; message: string }
  * @attr {string} summary-title - Heading of the error summary (default "Please fix 2 fields", with the number of fields that have a problem).
  * @fires pm-submit - The form is valid and was submitted. Cancel it to keep the browser from sending it to its `action`.
  * @fires pm-invalid - Submit was blocked. `detail.fields` lists the fields with a problem.
- * @fires pm-error - A save given to `waitUntil` failed without `errors` (the network is down): `detail.error` is the reason. The form says that nothing was saved, and the reason goes to the page's error reports. Cancel it to say so yourself.
+ * @fires pm-error - A save given to `waitUntil` failed without `errors` (the network is down, or a `Response` with an error status): `detail.error` is the reason. The form says that nothing was saved, and the reason goes to the page's error reports. Cancel it to say so yourself.
  * @example <pm-form><form><pm-input label="Email" name="email" type="email" required></pm-input><pm-button type="submit">Subscribe</pm-button></form></pm-form>
  */
 export class PmForm extends SafeHTMLElement<PmFormEvents> {
@@ -259,7 +260,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
   /** A save failed and its answer names no field. */
   #failed(error: unknown): boolean {
     if (!this.dispatchEvent(new CustomEvent<PmFormEvents['pm-error']>('pm-error', { bubbles: true, composed: true, cancelable: true, detail: { error } }))) return false;
-    reportError(error);
+    reportError(refused(error) ? new Error(`${error.status} ${error.statusText}`.trim(), { cause: error }) : error);
     return true;
   }
 
@@ -309,7 +310,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     const values: FormSubmitDetail['values'] = {};
     for (const key of new Set(data.keys())) { const all = data.getAll(key); values[key] = all.length > 1 ? all : all[0]!; }
     const pending: Promise<unknown>[] = [];
-    const ev = new CustomEvent<PmFormEvents['pm-submit']>('pm-submit', { bubbles: true, composed: true, cancelable: true, detail: { form, data, values, waitUntil: (p) => { pending.push(Promise.resolve(p)); } } });
+    const ev = new CustomEvent<PmFormEvents['pm-submit']>('pm-submit', { bubbles: true, composed: true, cancelable: true, detail: { form, data, values, waitUntil: (p) => { pending.push(Promise.resolve(p).then(answered, (reason) => { if (refused(reason)) return answered(reason); throw reason; })); } } });
     const go = this.dispatchEvent(ev);
     if (!go || pending.length || !form.hasAttribute('action')) e.preventDefault();
     if (!pending.length) return;
@@ -354,6 +355,21 @@ function errorsOf(answer: unknown): [name: string, message: string][] {
   if (!errors || answer instanceof Error && Array.isArray(errors)) return [];
   const all: [string, unknown][] = typeof errors === 'object' ? Object.entries(errors) : [['', errors]];
   return all.flatMap(([name, said]) => { const message = textOf(said); return message ? [[name, message]] : []; });
+}
+
+/**
+ * An answer of `fetch` that says no: that is no rejection by itself. By its status, not by `ok`: an answer that the page
+ * may not look into (`no-cors`, `redirect: 'manual'`) is not `ok` either, and nobody knows that it failed.
+ */
+const refused = (answer: unknown): answer is Response => answer instanceof Response && answer.status >= 400;
+/** What was answered: of a response that says no the errors in its JSON, and without them it is a save that failed. */
+async function answered(answer: unknown): Promise<unknown> {
+  if (!refused(answer)) return answer;
+  let said: unknown;
+  // Not JSON, or the app reads it itself: then only the status speaks. A save that the app calls off meanwhile is none that failed.
+  try { said = await answer.clone().json(); } catch (reason) { if (isAbort(reason)) throw reason; }
+  if (errorsOf(said).length) return said;
+  throw answer;
 }
 
 /** What the form sends, with the entry of the button that submitted it when it has a name. */

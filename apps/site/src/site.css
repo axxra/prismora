@@ -133,7 +133,9 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .site-prose :is(h2, h3)[id] { scroll-margin-block-start: 5.5rem; }
 @media (width >= 80rem) {
   .site-doc-shell:has(.site-doc-toc) { grid-template-columns: 15rem minmax(0, 1fr) 13rem; gap: var(--pm-space-8); }
-  .site-doc-toc { position: sticky; inset-block-start: var(--pm-space-20); align-self: start; display: grid; max-block-size: calc(100dvh - 7rem); overflow-y: auto; }
+  .site-doc-toc { position: sticky; inset-block-start: var(--pm-space-20); align-self: start; display: grid; max-block-size: calc(100dvh - 7rem); overflow-y: auto;
+    /* It scrolls, so it clips: room for the ring and the shadow of the link under the mouse. */
+    --_edge: max(var(--pm-ring-room), var(--pm-sf-raise-reach, 0px)); padding: var(--_edge); margin: calc(0px - var(--_edge)); }
   .site-doc-toc .pm-nav-link { min-block-size: 1.875rem; font-size: var(--pm-font-size-sm); }
 }
 /* Beside the page (wide screens) it stays in view while the page scrolls. */

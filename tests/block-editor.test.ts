@@ -875,6 +875,42 @@ describe('content from elsewhere', () => {
     expect(now).toBe('<p>Start Plain <strong>bold</strong><em> slanted</em></p><ul data-checklist=""><li data-checked="true">Task</li></ul>');
   });
 
+  /** What a paste of this into an empty document makes of it. */
+  const pasted = async (html: string) => {
+    await open('<p></p>');
+    await caret('p');
+    await paste({ html, text: 'x' });
+    return (await value()).replaceAll('&nbsp;', ' ');
+  };
+
+  test('pasted: text that its page hides stays away, and what is shown inside of it comes', async () => {
+    for (const [what, html, result] of [
+      ['a style', '<p>Seen<span style="display:none"> gone</span></p><p style="display:none">gone</p><p>end</p>', '<p>Seen</p><p>end</p>'],
+      ['the attribute', '<div hidden>gone</div><ul><li>One</li><li hidden>gone</li></ul><p hidden style="display:block">Seen</p>', '<ul><li>One</li></ul><p>Seen</p>'],
+      ['hidden text of Word', "<p class=MsoNormal>Seen<span style='display:none;mso-hide:all'> gone</span></p><p class=MsoNormal><span style='mso-hide:all'>gone</span></p><p>end</p>", '<p>Seen</p><p>end</p>'],
+      ['invisible', '<p style="visibility:hidden">gone</p><p style="visibility:hidden">gone <b>gone</b><span style="visibility:visible">Seen</span></p><p>end</p>', '<p>Seen</p><p>end</p>'],
+      ['no size', '<div style="font-size:0"><span style="font-size:14px">Seen</span> <span style="font-size:80%">gone</span><span style="font-size:1rem">too</span></div><p>end</p>', '<p>Seen too</p><p>end</p>'],
+      ['a hidden column and an invisible cell', '<table><tr><td>One</td><td style="display:none">gone</td><td style="visibility:hidden">gone</td></tr></table>', '<table><tbody><tr><td>One</td><td><br></td></tr></tbody></table>'],
+      ['a line beside it', '<div><span hidden>gone</span><hr></div><p>end</p>', '<hr><p>end</p>'],
+      ['code', '<pre>one<span hidden>gone</span>\n  two</pre>', '<pre><code>one\n  two</code></pre>'],
+      ['a checklist with boxes of its own', '<ul><li><input type="checkbox" hidden checked> Done</li></ul>', '<ul data-checklist=""><li data-checked="true">Done</li></ul>'],
+    ] as const) expect([what, await pasted(html)]).toEqual([what, result]);
+  });
+
+  test('pasted: a style makes text bold or slanted on every element, and ends it inside of one', async () => {
+    for (const [what, html, result] of [
+      ['formatting and a link', '<p><i style="font-weight:700">both</i> <a href="https://example.com" style="font-weight:bold;text-decoration:underline">link</a></p>', '<p><em><strong>both</strong></em> <a href="https://example.com" rel="noopener noreferrer"><strong>link</strong></a></p>'],
+      ['a paragraph', '<p style="font-weight:600">Bold <i>and</i> more</p><p>end</p>', '<p><strong>Bold <em>and</em> more</strong></p><p>end</p>'],
+      ['a wrapper around a heading and a picture', '<div style="font-weight:700"><h2>Title</h2><img src="/a.png" alt="A"><p>Text</p></div>', '<h2>Title</h2><figure><img src="/a.png" alt="A"></figure><p><strong>Text</strong></p>'],
+      ['items', '<ul style="font-weight:700"><li>One<ul style="font-style:italic"><li>Two</li></ul></li><li style="font-weight:400">Three</li></ul>', '<ul><li><strong>One</strong><ul><li><strong><em>Two</em></strong></li></ul></li><li>Three</li></ul>'],
+      ['cells', '<table><thead style="font-weight:700"><tr><th>Name</th></tr></thead><tbody><tr style="font-style:italic"><td style="font-weight:700">Total</td></tr></tbody></table>', '<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td><em><strong>Total</strong></em></td></tr></tbody></table>'],
+      ['a part that is not bold', '<p><strong>Bold <span style="font-weight:normal">not</span> bold</strong></p>', '<p><strong>Bold </strong>not<strong> bold</strong></p>'],
+      ['a part of other formatting that is not bold', '<p><b><i>a<span style="font-weight:400">b</span></i></b></p>', '<p><strong><em>a</em></strong><em>b</em></p>'],
+      ['a line that is not slanted', '<em>a<p style="font-style:normal">b</p></em>', '<p><em>a</em></p><p>b</p>'],
+      ['a picture beside its text', '<p>a <img src="/a.png" alt="A" style="vertical-align:sub"></p>', '<p>a <img src="/a.png" alt="A"></p>'],
+    ] as const) expect([what, await pasted(html)]).toEqual([what, result]);
+  });
+
   test('what is pasted keeps its kind, the words around it stay apart from it, and typing goes on after it', async () => {
     const P = '<p>left right</p>';
     const CASES: [where: string, selector: string, html: string, expected: string][] = [

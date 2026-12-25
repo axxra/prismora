@@ -86,11 +86,14 @@ export function placeBelow(popup: HTMLElement, anchor: Element, opts: { matchWid
   popup.style.left = `${Math.round(Math.max(EDGE, Math.min(left, vw - w - EDGE)))}px`;
 }
 
+/** The popups that move as their element said when they opened last. */
+const told = new WeakSet<Element>();
 /** A popup in an element's shadow root moves as the element's `transition` says (data-transition, transition.css). */
 export function takeTransition(el: HTMLElement) {
   const root = el.getRootNode();
   const chosen = root instanceof ShadowRoot && root.host.getAttribute('transition');
-  if (chosen) el.dataset['transition'] = chosen;
+  if (chosen) { el.dataset['transition'] = chosen; told.add(el); }
+  else if (told.delete(el)) delete el.dataset['transition'];
 }
 /** showPopover/hidePopover that tolerate unsupported browsers and repeated calls, in the element's transition. */
 export function showPopup(el: HTMLElement) {

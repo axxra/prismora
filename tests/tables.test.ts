@@ -1631,6 +1631,23 @@ describe('what a data table shows', () => {
     expect(await seen()).toBe(`${left}b${right}`);
   });
 
+  test('a cell template takes a value as text, also in an address, a srcdoc and a script', async () => {
+    // The picture is hidden and lazy, so nothing asks for the addresses.
+    await mount('<pm-table label="Files"><template data-cell="act"><a href="{{to}}">Open</a><p hidden><img loading="lazy" src="{{to}}" alt=""></p><iframe srcdoc="<b>{{name}}</b>"></iframe><script type="text/plain">{{name}}</script></template></pm-table>');
+    const cell = (to: string) => page.evaluate(async (to) => {
+      const table = document.querySelector<HTMLElement & { columns: object[]; rows: object[]; updateComplete: Promise<boolean> }>('pm-table')!;
+      Object.assign(table, { columns: [{ key: 'act', label: 'Do' }], rows: [{ to, name: '<i>"a" & b</i>' }] });
+      await table.updateComplete;
+      const get = (tag: string) => (table.shadowRoot ?? table).querySelector(`td ${tag}`) ?? table.querySelector(`td ${tag}`)!;
+      return [get('a').getAttribute('href'), get('img').getAttribute('src'), get('iframe').getAttribute('srcdoc'), get('script').textContent];
+    }, to);
+    const rest = ['<b>&lt;i>&quot;a&quot; &amp; b&lt;/i></b>', '{{name}}'];
+    for (const to of ['/files/1', 'javascript-guide.html', 'https://example.com/?a=1&b=2', 'mailto:ann@example.com', '#top']) expect(await cell(to)).toEqual([to, to, ...rest]);
+    const picture = 'data:image/svg+xml,%3Csvg%3E%3C/svg%3E';
+    expect(await cell(picture)).toEqual([null, picture, ...rest]);
+    expect(await cell('java\tscript:void 0')).toEqual([null, null, ...rest]);
+  });
+
   test.each(['pm-data-table', 'pm-table'])('what a cell template of %s made stays while it says the same: the focus, what is typed, an open part', async (tag) => {
     await mount(`<${tag} label="Bills"><template data-cell="act"><button id="pay-{{id}}">Pay {{amount}}</button><input aria-label="Note for {{id}}"></template><template data-header="act"><button id="help">?</button></template></${tag}>`);
     const change = (what: string) => page.evaluate(({ tag, what }) => {
@@ -1684,6 +1701,48 @@ describe('what a data table shows', () => {
     await updated(page);
     expect(await width('id')).toBeLessThan(130);
     expect((await sent()).map((line) => line.split(' ')[0])).toEqual(['note', 'note', 'note', 'note', 'id']);
+  });
+
+  test('a fitted column is as wide as in a table that takes all the room it wants, and few cells are laid out for it', async () => {
+    const people = ['Ada', 'Grace Brewster Murray Hopper of the United States Navy', 'Alan'];
+    const rows = Array.from({ length: 60 }, (_, id) => ({ id, name: `${people[id % 3]} ${id}`, note: id % 7 ? '' : 'Two words', amount: id * 1234.5, team: id < 30 ? 'Core' : 'Web', tag: `T${id}` }));
+    const columns = [
+      { key: 'id', label: 'A long name for a number' }, { key: 'name', label: 'Name', sortable: true, filter: 'text' }, { key: 'note', label: 'Note', cellClass: 'pm-badge' },
+      { key: 'amount', label: 'Amount', type: 'currency', sortable: true, filter: 'number', aggregate: 'sum' }, { key: 'team', label: 'Team', merge: true }, { key: 'tag', label: 'Tag', type: 'badge', width: '20rem' },
+    ];
+    const cases: [name: string, props: Record<string, unknown>, attrs: string, most: number][] = [
+      ['plain', {}, '', 8], ['with boxes, pins and pinned rows', { pinnedRows: ['1'], state: { pins: { name: 'start', tag: 'end' }, sorts: [{ key: 'name', direction: 'desc' }] } }, 'selectable expandable column-menu', 8],
+      ['widths given before', { state: { widths: { id: 60, name: 80, note: 400, amount: 60, team: 300, tag: 60 } } }, 'column-menu', 8],
+      ['groups', { groupBy: 'team' }, '', 100], ['a head over two', { columns: columns.map((c, i) => (i < 2 ? { ...c, group: 'A head that is a good deal longer than what stands under it' } : c)) }, '', 100],
+    ];
+    for (const [name, props, attrs, most] of cases) for (const dir of ['ltr', 'rtl']) {
+      await grid({ columns, rows, pageSize: 0, ...props }, `${attrs} dir="${dir}"`);
+      for (const { key } of columns) {
+        const got = await page.evaluate(async ({ key, all }) => {
+          const el = document.querySelector('pm-data-table')!;
+          const root = el.shadowRoot!;
+          const [table, head] = [root.querySelector('table')!, root.querySelector<HTMLElement>(`thead th[data-col="${key}"]`)!];
+          // The whole table, laid out as wide as it wants.
+          const col = [...root.querySelectorAll('col')].at(all.indexOf(key) - all.length);
+          const were = [table, head, ...(col ? [col] : [])].map((part) => [part, part.style.cssText] as const);
+          for (const [part] of were) part.style.cssText = part === table ? 'inline-size: max-content' : '';
+          const wanted = Math.min(640, Math.max(56, Math.ceil(head.getBoundingClientRect().width)));
+          for (const [part, was] of were) part.style.cssText = was;
+          // What the element changes to find out: its own draw comes after this step.
+          const seen = new MutationObserver(() => {});
+          seen.observe(root, { attributes: true, subtree: true });
+          let fits = 0;
+          el.addEventListener('pm-column-resize', ({ detail }) => { fits = detail.width ?? 0; }, { once: true });
+          head.querySelector('.pm-dt-resizer')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+          const touched = new Set(seen.takeRecords().map(({ target }) => target)).size;
+          await el.updateComplete;
+          return { fits, wanted, touched, left: root.querySelectorAll('td[style*="block"], th[style*="block"]').length };
+        }, { key, all: columns.map((c) => c.key) });
+        expect([name, dir, key, got.fits, got.left]).toEqual([name, dir, key, got.wanted, 0]);
+        // The cells with a class of the app or an element in them each say it themselves.
+        if (key !== 'note' && key !== 'tag') expect([name, key, got.touched <= most ? most : got.touched]).toEqual([name, key, most]);
+      }
+    }
   });
 
   test('a screen reader is told what a search found, which row a box ticks and which column a head names', async () => {
@@ -1846,6 +1905,7 @@ describe('what a data table shows', () => {
       const saved: unknown[] = [];
       Object.assign(window, { saved });
       const table = document.querySelector('pm-data-table');
+      Object.assign(window, { table });
       Object.assign(table ?? {}, { columns: [{ key: 'n', label: 'Order', editable: true }], rows: [{ id: 'a', n: 'One' }] });
       table?.addEventListener('pm-cell-edit', (e) => saved.push(e.detail.value));
       document.getElementById('close')?.addEventListener('pointerdown', () => document.getElementById('view')?.replaceChildren());
@@ -1856,7 +1916,14 @@ describe('what a data table shows', () => {
     await page.locator('#close').click();
     await updated(page);
     expect(await page.locator('pm-data-table').count()).toBe(0);
-    expect(await page.evaluate(() => (window as unknown as { saved: unknown[] }).saved)).toEqual([]);
+    const saved = () => page.evaluate(() => (window as unknown as { saved: unknown[] }).saved);
+    expect(await saved()).toEqual([]);
+    // Put back, the table shows the row as it was, and the edit is over.
+    await page.evaluate(() => { document.getElementById('view')?.append((window as unknown as { table: Element }).table); });
+    await updated(page);
+    expect(await page.locator('pm-data-table .pm-dt-editor').count()).toBe(0);
+    expect((await page.locator('pm-data-table td[data-col="n"]').innerText()).trim()).toBe('One');
+    expect(await saved()).toEqual([]);
   });
 });
 
@@ -2169,6 +2236,179 @@ describe('the end of a list, where more is loaded', () => {
     expect(await told()).toEqual([]);
     await end();
     expect(await told()).toEqual([0]);
+  });
+
+  describe('a scroll area says again that its end is in view', () => {
+    type Area = HTMLElementTagNameMap['pm-scroll-area'];
+    /** An area with a list in it. `told` has how many lines the list had each time. */
+    const area = async (attrs = '', before = '', after = '') => {
+      await mount(`<pm-scroll-area id="area" label="Log" ${attrs}>${before}<div id="lines" class="pm-cluster"><b>1</b></div>${after}</pm-scroll-area>`);
+      await page.evaluate(() => {
+        const lines = document.getElementById('lines');
+        const told: number[] = [];
+        Object.assign(window, { told, add: (count: number, text = 'Line') => { for (let i = 0; i < count; i++) lines?.append(Object.assign(document.createElement('b'), { textContent: `${text} ${lines.childElementCount + 1}` })); } });
+        document.getElementById('area')?.addEventListener('pm-scroll-end', (e) => { if (e.target === e.currentTarget) told.push(lines?.childElementCount ?? 0); });
+      });
+      await updated(page);
+      await told();
+    };
+    /** Does something in the page, and gives how many lines there were each time the end was told of after it. */
+    const after = async (does: (lines: HTMLElement, area: Area) => void) => {
+      await page.evaluate((does) => { (0, eval)(`(${does})`)(document.getElementById('lines'), document.getElementById('area')); }, does.toString());
+      await updated(page);
+      await updated(page);
+      return told();
+    };
+    const add = async (count: number) => { await page.evaluate((count) => (window as unknown as { add(count: number): void }).add(count), count); await updated(page); await updated(page); return told(); };
+
+    test.each(['', 'orientation="horizontal"', 'orientation="horizontal" dir="rtl"', 'orientation="both"'])('for lines that were added and fit too, once each time (%s)', async (attrs) => {
+      await area(attrs);
+      expect(await add(1)).toEqual([2]);
+      expect(await add(2)).toEqual([4]);
+      // More than fit: only when the reader comes to the end.
+      expect(await add(400)).toEqual([]);
+      expect(await after((_, area) => { area.scrollToEnd(false); })).toEqual([404]);
+      // Fewer, whose end is in view, is no more, nor is one added to them, until there are more than there were.
+      expect(await after((lines) => { while (lines.childElementCount > 3) lines.lastElementChild?.remove(); })).toEqual([]);
+      expect(await add(1)).toEqual([]);
+    });
+
+    test('until the box is full, for an app that adds a page each time', async () => {
+      await area('style="--pm-scroll-height: 200px"');
+      const count = await page.evaluate(async () => {
+        const [area, lines] = [document.getElementById('area'), document.getElementById('lines')];
+        if (lines) lines.style.display = 'block';
+        const more = () => { for (let i = 0; i < 2; i++) lines?.append(Object.assign(document.createElement('div'), { textContent: `Row ${lines.childElementCount}` })); };
+        area?.addEventListener('pm-scroll-end', more);
+        more();
+        for (let i = 0; i < 40; i++) await new Promise((drawn) => requestAnimationFrame(drawn));
+        area?.removeEventListener('pm-scroll-end', more);
+        const box = area?.shadowRoot?.querySelector('.pm-scroll-area');
+        return [(box?.scrollHeight ?? 0) > (box?.clientHeight ?? 0), lines?.childElementCount ?? 0] as const;
+      });
+      expect(count[0]).toBe(true);
+      expect(count[1]).toBeLessThan(20);
+    });
+
+    test('not for what is no new content', async () => {
+      await area('', '<p id="state"></p>', '<button id="more"><i class="plus">+</i></button>');
+      expect(await add(3)).toEqual([4]);
+      // Moved, drawn again as it was, taller than it was, a comment, an empty text, and an attribute.
+      expect(await after((lines) => { lines.append(lines.firstElementChild!); })).toEqual([]);
+      expect(await after((lines) => { lines.innerHTML = String(lines.innerHTML); })).toEqual([]);
+      expect(await after((lines) => { (lines.firstElementChild as HTMLElement).style.cssText = 'display: block; height: 40px'; })).toEqual([]);
+      expect(await after((lines) => { lines.append(document.createComment('row'), ' '); })).toEqual([]);
+      // A text that changes, as a clock does.
+      expect(await after((lines) => { lines.lastElementChild!.textContent = '12:01'; })).toEqual([]);
+      // That it loads, or did not.
+      expect(await after((lines) => { lines.append(document.createElement('pm-spinner'), document.createElement('pm-skeleton')); })).toEqual([]);
+      expect(await after((lines) => { lines.querySelectorAll('pm-spinner, pm-skeleton').forEach((el) => { el.remove(); }); lines.insertAdjacentHTML('beforeend', '<p role="alert">Not loaded.</p>'); })).toEqual([]);
+      // Also in a box of its own.
+      expect(await after((lines) => { lines.insertAdjacentHTML('beforeend', '<div><div> <pm-spinner></pm-spinner> </div></div>'); })).toEqual([]);
+      // A box that says something of its own is content.
+      expect(await after((lines) => { lines.insertAdjacentHTML('beforeend', '<div>Line <pm-spinner></pm-spinner></div>'); })).toHaveLength(1);
+    });
+
+    // What an app does each time that it is asked for more, and finds none. `again` is how often it may be asked after the first time.
+    test.each([
+      { what: 'hides "No results" while it looks', lines: '<p>No results</p>', begin: "lines.replaceChildren()", end: "lines.innerHTML = '<p>No results</p>'", again: 0 },
+      { what: 'hides its button while it looks', lines: '<p>Row</p><button>Load more</button>', begin: 'lines.lastElementChild.remove()', end: "lines.insertAdjacentHTML('beforeend', '<button>Load more</button>')", again: 0 },
+      { what: 'hides its error while it tries again', lines: '<p>Row</p>', begin: "lines.querySelector('.error')?.remove()", end: `lines.insertAdjacentHTML('beforeend', '<p class="error">Not loaded.</p>')`, again: 1 },
+      { what: 'puts a spinner in a box', lines: '<p>Row</p>', begin: "lines.insertAdjacentHTML('beforeend', '<div><pm-spinner></pm-spinner></div>')", end: 'lines.lastElementChild.remove()', again: 0 },
+      { what: 'says when it looked', lines: '<p>Row</p><div></div>', begin: '', end: "lines.lastElementChild.innerHTML = '<small>Checked ' + asked + '</small>'", again: 1 },
+      { what: 'draws its lines again with another text', lines: '<p>Row</p>', begin: '', end: "lines.innerHTML = '<p>Row, ' + asked + ' s ago</p>'", again: 0 },
+      { what: 'turns the sign of its button and says that there is no more', lines: '<p>Row</p><button><i>+</i></button><p></p>', begin: "lines.children[1].innerHTML = '<i>…</i>'; lines.children[2].textContent = ''", end: "lines.children[1].innerHTML = '<i>+</i>'; lines.children[2].textContent = 'No more.'", again: 0 },
+    ])('not for ever, for an app that $what', async ({ lines, begin, end, again }) => {
+      await mount('<div id="host"></div>');
+      const asked = await page.evaluate(async ({ html, begin, end }) => {
+        const area = document.createElement('pm-scroll-area');
+        area.innerHTML = `<div>${html}</div>`;
+        const lines = area.firstElementChild;
+        const [first, then] = [begin, end].map((code) => new Function('lines', 'asked', code));
+        let asked = 0;
+        let busy = false;
+        area.addEventListener('pm-scroll-end', async () => {
+          asked++;
+          if (busy) return;
+          busy = true;
+          first?.(lines, asked);
+          await new Promise((done) => setTimeout(done, 40));
+          then?.(lines, asked);
+          busy = false;
+        });
+        document.getElementById('host')?.append(area);
+        await new Promise((done) => setTimeout(done, 1000));
+        area.remove();
+        return asked;
+      }, { html: lines, begin, end });
+      expect(asked).toBeGreaterThanOrEqual(1);
+      expect(asked).toBeLessThanOrEqual(1 + again);
+    });
+
+    test('not for ever, for an app that adds a line that it loads each time, also while it does', async () => {
+      await area();
+      const asked = await page.evaluate(async () => {
+        const [area, lines] = [document.getElementById('area'), document.getElementById('lines')];
+        let asked = 0;
+        const load = async () => {
+          asked++;
+          const line = Object.assign(document.createElement('p'), { textContent: 'Loading' });
+          lines?.append(line);
+          await new Promise((done) => setTimeout(done, 100));
+          line.remove();
+        };
+        area?.addEventListener('pm-scroll-end', load);
+        (window as unknown as { add(count: number): void }).add(1);
+        await new Promise((done) => setTimeout(done, 600));
+        const before = asked;
+        await new Promise((done) => setTimeout(done, 600));
+        area?.removeEventListener('pm-scroll-end', load);
+        return [before > 0, asked - before] as const;
+      });
+      // Asked for every line it adds, until the first of them goes.
+      expect(asked).toEqual([true, 0]);
+    });
+
+    test('not for lines in the place of others, or the same ones when they come back, only for more than there were', async () => {
+      await area();
+      expect(await add(3)).toEqual([4]);
+      const put = (...numbers: number[]) => after(new Function('lines', `lines.replaceChildren(...${JSON.stringify(numbers)}.map((n) => Object.assign(document.createElement('b'), { textContent: 'Line ' + n })))`) as (lines: HTMLElement) => void);
+      expect(await put(5, 6, 7, 8)).toEqual([]);
+      expect(await put()).toEqual([]);
+      expect(await put(5, 6)).toEqual([]);
+      expect(await put(5, 6, 7, 8)).toEqual([]);
+      expect(await put(5, 6, 7, 8, 9)).toEqual([5]);
+    });
+
+    test('for what was added while the area was out of the page', async () => {
+      await area();
+      expect(await after((lines, area) => { const place = area.parentElement; area.remove(); lines.append(document.createElement('b')); place?.append(area); })).toEqual([2]);
+    });
+
+    test('without keeping the texts of its content, or reading them', async () => {
+      await area('', '<p id="clock">0</p>');
+      const [kept, read] = await page.evaluate(async () => {
+        const kept = new Set<unknown>();
+        let read = 0;
+        const add = Set.prototype.add;
+        const outer = Object.getOwnPropertyDescriptor(Element.prototype, 'outerHTML')!;
+        Set.prototype.add = function (value) { if (typeof value === 'string' && value.includes('Tick')) add.call(kept, value); return add.call(this, value); };
+        Object.defineProperty(Element.prototype, 'outerHTML', { ...outer, get() { read++; return outer.get?.call(this); } });
+        for (let i = 0; i < 50; i++) { document.getElementById('clock')!.innerHTML = `<i>Tick ${i}</i>`; await Promise.resolve(); }
+        await new Promise((done) => setTimeout(done, 100));
+        Set.prototype.add = add;
+        Object.defineProperty(Element.prototype, 'outerHTML', outer);
+        return [kept.size, read] as const;
+      });
+      expect([kept, read]).toEqual([0, 0]);
+    });
+
+    test('for its own content, not for that of an area inside it', async () => {
+      await area('', '<pm-scroll-area id="inner" orientation="horizontal" label="Row"><div id="row"><b>1</b></div></pm-scroll-area>');
+      await page.evaluate(() => { document.getElementById('inner')?.addEventListener('pm-scroll-end', (e) => { if (e.target === e.currentTarget) (window as unknown as { told: number[] }).told.push(-1); }); });
+      expect(await after(() => { document.getElementById('row')?.append(Object.assign(document.createElement('b'), { textContent: '2' })); })).toEqual([-1]);
+      expect(await add(1)).toEqual([2]);
+    });
   });
 });
 

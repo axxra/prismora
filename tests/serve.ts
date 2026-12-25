@@ -74,8 +74,10 @@ export async function settle(page: Page): Promise<void> {
     const running = () => {
       const roots: (Document | ShadowRoot)[] = [document];
       for (const el of document.querySelectorAll('*')) if (el.shadowRoot) roots.push(el.shadowRoot);
-      // Not the ones that run for ever, and not the ones that follow scrolling: those are "running" and never end.
-      return roots.flatMap((root) => root.getAnimations()).filter((a) => a.playState === 'running' && a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity);
+      // Not the ones that run for ever, that follow scrolling, or that are in a part the browser does not draw yet
+      // (`content-visibility: auto`): those are "running" and never end.
+      const drawn = (a: Animation) => !(a.effect instanceof KeyframeEffect) || a.effect.target?.checkVisibility({ contentVisibilityAuto: true }) !== false;
+      return roots.flatMap((root) => root.getAnimations()).filter((a) => a.playState === 'running' && a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity && drawn(a));
     };
     for (let quiet = 0, tries = 0; quiet < 2 && tries < 60; tries++) {
       const now = running();

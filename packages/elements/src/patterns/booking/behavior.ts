@@ -16,7 +16,7 @@ import type { PmInput } from '../../components/input';
 import type { PmEmptyState } from '../../components/empty-state';
 import type { PmButton } from '../../components/button';
 import { downloadFile } from '../../utils/download';
-import { type BookingData, book, isWeekend, longDate, nextWorkday, slotsFor } from './data';
+import { type BookingData, book, firstFree, isWeekend, longDate, nextWorkday, slotsFor } from './data';
 import { closestTarget, keepFocus, refs } from '../../utils/dom';
 import { optionOf } from '../../utils/collection';
 import { request } from '../../utils/request';
@@ -120,7 +120,7 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
     const first = nextWorkday();
     calendar.isDateDisabled = (iso) => isWeekend(new Date(`${iso}T12:00:00`));
     calendar.min = first;
-    if (calendar.value < first) calendar.value = first;
+    if (calendar.value < first) calendar.value = firstFree(first, chosen().minutes);
     showSlots();
   });
 

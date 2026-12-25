@@ -8,15 +8,38 @@ const watching = new WeakMap<Element, MutationObserver>();
 const words = (node: Node, field: Node): string =>
   node === field ? '' : node.nodeType === Node.TEXT_NODE ? node.nodeValue ?? '' : [...node.childNodes].map((child) => words(child, field)).join('');
 
+/** The page or shadow tree that was looked at, until this step is over or the tree changes, and its labels by their field. */
+let tree: Node | undefined;
+let labels: Map<Element, Node[]>;
+let changes: MutationObserver | undefined;
+const over = () => { tree = undefined; changes?.disconnect(); };
+
+/**
+ * The `<label>` elements for a field. The `labels` of a field are a live list: a browser goes through the whole page to
+ * fill each one, and tells every one there is of every change in the page. So one look finds the labels of all fields
+ * that draw together.
+ */
+function labelsOf(el: Element): Node[] {
+  const root = el.getRootNode() as Document | ShadowRoot;
+  if (changes?.takeRecords()[0] || tree !== root) {
+    over();
+    labels = new Map();
+    for (const label of root.querySelectorAll('label')) if (label.control) labels.set(label.control, [...labels.get(label.control) ?? [], label]);
+    changes ??= new MutationObserver(over);
+    changes.observe(tree = root, { childList: true, subtree: true, attributeFilter: ['for', 'id'] });
+    queueMicrotask(over);
+  }
+  return labels.get(el) ?? [];
+}
+
 /**
  * What the page calls a field, in the order of a native one: by `aria-labelledby`, by `aria-label`, else by its `<label>`
- * elements (with `for`, or around it). `seen` gets each element that has the words. The labels are asked for last: a
- * browser goes through the whole page to find them.
+ * elements (with `for`, or around it). `seen` gets each element that has the words.
  */
-export function pageName(el: Element & { readonly labels?: Iterable<Node> | null }, seen?: (node: Node) => void): string {
+export function pageName(el: Element, seen?: (node: Node) => void): string {
   const read = (nodes: Iterable<Node>) => [...nodes].map((node) => { seen?.(node); return words(node, el).trim(); }).join(' ');
   const ids = el.getAttribute('aria-labelledby');
-  return (ids && read(ids.split(/\s+/).flatMap((id) => byId(el, id) ?? []))) || el.getAttribute('aria-label') || read(el.labels ?? []);
+  return (ids && read(ids.split(/\s+/).flatMap((id) => byId(el, id) ?? []))) || el.getAttribute('aria-label') || read(labelsOf(el));
 }
 
 /**
@@ -24,7 +47,7 @@ export function pageName(el: Element & { readonly labels?: Iterable<Node> | null
  * is drawn again when the words change. A `<label>` that comes later, or goes, is no change of the field: it is read when
  * the focus comes to the field. A server (`blind`) knows only what is on the element itself.
  */
-export function pageLabel(el: ReactiveElement & { readonly labels: Iterable<Node> }, blind: boolean): string {
+export function pageLabel(el: ReactiveElement, blind: boolean): string {
   if (blind) return el.getAttribute('aria-label') ?? '';
   let watch = watching.get(el);
   if (!watch) {

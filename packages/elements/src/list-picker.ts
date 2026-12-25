@@ -1,4 +1,4 @@
-import { composing } from './composing';
+import { composing, held } from './composing';
 import { html, nothing, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from 'lit';
 import { msg } from './messages';
 import { fold, type OptionText } from './option-text';
@@ -168,7 +168,7 @@ export class ListPicker implements ReactiveController {
 
   /** Keys of the trigger (and of the search field). */
   onKey = (e: KeyboardEvent, anchor?: HTMLElement) => {
-    if (composing(e)) return;
+    if (composing(e) || held(e)) return;
     const inSearch = (e.target as HTMLElement).localName === 'input';
     const typing = !inSearch && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
     if (!this.open) {

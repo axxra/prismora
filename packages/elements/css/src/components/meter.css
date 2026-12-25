@@ -5,6 +5,7 @@
   :where(.pm-meter) {
     --_h: 0.5rem;
     display: grid; gap: var(--pm-space-1-5); min-inline-size: 0;
+    & > * { min-inline-size: 0; }
     &:where([data-size="sm"]) { --_h: 0.25rem; }
     &:where([data-size="lg"]) { --_h: 0.75rem; }
     & :where(.pm-meter-track) { position: relative; block-size: max(var(--_h), var(--pm-sf-track-min)); background: var(--pm-sf-active); overflow: hidden; }

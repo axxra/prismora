@@ -151,6 +151,60 @@ describe('a field without a `label` is called what the page calls it', () => {
     }
   });
 
+  test('the labels are the ones that the browser gives the field, also when they change while the fields draw', async () => {
+    await mount(`<label for="a">One</label><label for="a">Two</label><pm-input id="a"></pm-input><label>Around <pm-checkbox id="b"></pm-checkbox><pm-input id="c"></pm-input></label>
+      <label for="d">First of two</label><pm-input id="d" class="d"></pm-input><pm-input id="d" class="d2"></pm-input><label for="b">Also</label><pm-input id="e"></pm-input>
+      <label for="gone">None <pm-input id="f"></pm-input></label><div id="host"></div>`);
+    const read = () => page.evaluate(() => {
+      const root = document.getElementById('host')!.shadowRoot;
+      return [...document.querySelectorAll('#stage :is(pm-input, pm-checkbox)'), ...root?.querySelectorAll('pm-input') ?? []].map((el) => {
+        const own = (node: Node): string => (node === el ? '' : node.nodeType === Node.TEXT_NODE ? node.nodeValue ?? '' : [...node.childNodes].map(own).join(''));
+        const inside = el.shadowRoot!.querySelector('[aria-label]')?.getAttribute('aria-label') ?? el.shadowRoot!.querySelector('label')?.textContent ?? '';
+        return { is: inside.trim(), native: [...(el as Field & { labels: NodeList }).labels].map((node) => own(node).trim()).join(' ') };
+      });
+    });
+    const same = async (names: string[]) => { const got = await read(); expect(got.map(({ is }) => is)).toEqual(names); expect(got.map(({ native }) => native)).toEqual(names); };
+    await same(['One Two', 'Around Also', '', 'First of two', '', '', '']);
+    // All in one step: fields in the page and in a shadow root, and between their draws the page moves the labels on.
+    await page.evaluate(async () => {
+      const [stage, host] = [document.getElementById('stage')!, document.getElementById('host')!];
+      host.attachShadow({ mode: 'open' }).innerHTML = '<label for="a">In the shadow</label><pm-input id="a"></pm-input>';
+      const first = document.createElement('pm-input');
+      first.id = 'g';
+      stage.prepend(first);
+      void first.updateComplete.then(() => { stage.querySelector('label')!.htmlFor = 'h'; stage.insertAdjacentHTML('beforeend', '<label for="h">New</label>'); });
+      const last = document.createElement('pm-input');
+      last.id = 'h';
+      stage.append(last);
+      await last.updateComplete;
+      last.requestUpdate();
+      await last.updateComplete;
+      const a = stage.querySelector<Field & HTMLElementTagNameMap['pm-input']>('#a')!;
+      a.requestUpdate();
+      await a.updateComplete;
+    });
+    await same(['', 'Two', 'Around Also', '', 'First of two', '', '', '', 'One New', 'In the shadow']);
+  });
+
+  test('one look at the page finds the labels of all fields that draw together', async () => {
+    await mount('');
+    expect(await page.evaluate(async () => {
+      let looks = 0, lists = 0;
+      const look = Document.prototype.querySelectorAll;
+      const labels = Object.getOwnPropertyDescriptor(ElementInternals.prototype, 'labels')!;
+      Document.prototype.querySelectorAll = function (this: Document, selector: string) { if (selector === 'label') looks++; return look.call(this, selector); };
+      Object.defineProperty(ElementInternals.prototype, 'labels', { ...labels, get(this: ElementInternals) { lists++; return labels.get!.call(this) as NodeList; } });
+      const stage = document.getElementById('stage')!;
+      stage.innerHTML = Array.from({ length: 100 }, (_, i) => `<label for="f${i}">Field ${i}</label><pm-input id="f${i}"></pm-input>`).join('');
+      const fields = [...stage.querySelectorAll('pm-input')];
+      await Promise.all(fields.map((field) => field.updateComplete));
+      const named = fields.filter((field, i) => field.shadowRoot!.querySelector('label')?.textContent?.trim() === `Field ${i}`).length;
+      Document.prototype.querySelectorAll = look;
+      Object.defineProperty(ElementInternals.prototype, 'labels', labels);
+      return { named, looks, lists };
+    })).toEqual({ named: 100, looks: 1, lists: 0 });
+  });
+
   test('a <label> that comes later is read when the focus comes to the field', async () => {
     await mount('<pm-input id="x"></pm-input>');
     await page.evaluate(() => { const label = document.createElement('label'); label.htmlFor = 'x'; label.textContent = 'Street'; document.getElementById('stage')!.append(label); });
@@ -162,12 +216,15 @@ describe('a field without a `label` is called what the page calls it', () => {
     await mount('<pm-checkbox id="a" aria-label="Row 1"></pm-checkbox><pm-input id="b" label="Name"></pm-input><pm-rating id="c" aria-label="Stars"></pm-rating><pm-input id="d"></pm-input>');
     const asked = await page.evaluate(async () => {
       const seen: string[] = [];
+      const look = Document.prototype.querySelectorAll;
+      let drawn = '';
+      Document.prototype.querySelectorAll = function (this: Document, selector: string) { if (selector === 'label') seen.push(drawn); return look.call(this, selector); };
       for (const el of document.querySelectorAll<Field & { updateComplete: Promise<unknown>; requestUpdate(): void }>('#stage > *')) {
-        const { labels } = el as unknown as { labels: NodeList };
-        Object.defineProperty(el, 'labels', { get: () => { seen.push(el.id); return labels; } });
+        drawn = el.id;
         el.requestUpdate();
         await el.updateComplete;
       }
+      Document.prototype.querySelectorAll = look;
       return seen;
     });
     expect([...new Set(asked)]).toEqual(['d']);
@@ -636,6 +693,67 @@ describe('pm-form: what no field can say', () => {
     expect(await said({ mail: null })).toBe(null);
     expect(await said({ mail: [], card: '' })).toBe(null);
     for (const errors of [['Your card was declined.'], [{ message: 'Your card was declined.', path: ['mail'] }], 'Your card was declined.', { payment: { card: 'Your card was declined.' } }]) expect([errors, await said(errors)]).toEqual([errors, 'Your card was declined.']);
+  });
+
+  test('a response that says no is read for its errors, and is a failure without them', async () => {
+    const said = async (how: 'gives' | 'throws', status: number, body: string, read = false) => {
+      await mount(FORM());
+      await page.evaluate(({ how, status, body, read }) => {
+        const { heard } = window as unknown as { heard: string[] };
+        const pf = document.getElementById('pf')!;
+        pf.addEventListener('pm-error', (e) => { heard.push(`pm-error ${(e as CustomEvent<{ error: Response }>).detail.error.status}`); });
+        addEventListener('error', (e: ErrorEvent) => { e.preventDefault(); heard.push(String(e.error)); }, { once: true });
+        pf.addEventListener('pm-submit', (e) => {
+          const response = new Response(body, { status, statusText: status === 503 ? 'Service Unavailable' : '' });
+          if (read) void response.text();
+          (e as CustomEvent<{ waitUntil(save: unknown): void }>).detail.waitUntil(how === 'gives' ? Promise.resolve(response) : Promise.reject(response));
+        });
+      }, { how, status, body, read });
+      await save();
+      return [(await summary())?.text ?? null, ...(await heard()).filter((what) => what !== 'submit')];
+    };
+    const taken = JSON.stringify({ errors: { mail: ['Address in use'] } });
+    for (const how of ['gives', 'throws'] as const) {
+      expect(await said(how, 422, taken)).toEqual(['Please fix 1 field E-mail: Address in use']);
+      expect(await said(how, 503, '<h1>Down</h1>')).toEqual(['Your changes were not saved. Try again.', 'pm-error 503', 'Error: 503 Service Unavailable']);
+      expect(await said(how, 422, taken, true)).toEqual(['Your changes were not saved. Try again.', 'pm-error 422', 'Error: 422']);
+    }
+    expect(await said('gives', 200, taken)).toEqual([null]);
+  });
+
+  test('an answer that the page may not look into is no failure, and one that the app reads itself is one by its status', async () => {
+    // Another site, which sends half of what it has to say about a wrong field.
+    const cors = { 'access-control-allow-origin': '*' };
+    using site = Bun.serve({ port: 0, fetch: (request) => {
+      const { pathname } = new URL(request.url);
+      if (pathname === '/moved') return new Response(null, { status: 303, headers: { ...cors, location: '/' } });
+      if (pathname === '/half') return new Response(new ReadableStream({ start(to) { to.enqueue(new TextEncoder().encode('{"errors":')); } }), { status: 422, headers: cors });
+      return new Response('ok');
+    } });
+    const said = async (path: string, init: { mode?: 'no-cors'; redirect?: 'manual' }, then?: 'reads' | 'calls off') => {
+      await mount(FORM());
+      await page.evaluate(({ to, init, then }) => {
+        const { heard } = window as unknown as { heard: string[] };
+        const pf = document.getElementById('pf')!;
+        pf.addEventListener('pm-error', (e) => { e.preventDefault(); const { error } = (e as CustomEvent<{ error: unknown }>).detail; heard.push(error instanceof Response ? `pm-error ${error.status}` : String(error)); });
+        pf.addEventListener('pm-submit', (e) => {
+          const call = new AbortController();
+          const save = fetch(to, { ...init, method: 'POST', signal: call.signal }).then((response) => {
+            heard.push(`${response.type} ${response.status}`);
+            if (then === 'reads') response.body!.getReader();
+            if (then === 'calls off') setTimeout(() => call.abort(), 50);
+            return response;
+          });
+          (e as CustomEvent<{ waitUntil(save: unknown): void }>).detail.waitUntil(save);
+        });
+      }, { to: new URL(path, site.url).href, init, then });
+      await save();
+      return [(await summary())?.text ?? null, ...(await heard()).filter((what) => what !== 'submit')];
+    };
+    expect(await said('/save', { mode: 'no-cors' })).toEqual([null, 'opaque 0']);
+    expect(await said('/moved', { redirect: 'manual' })).toEqual([null, 'opaqueredirect 0']);
+    expect(await said('/half', {}, 'reads')).toEqual([null, 'cors 422', 'pm-error 422']);
+    expect(await said('/half', {}, 'calls off')).toEqual([null, 'cors 422']);
   });
 
   test('a save that the app calls off is no failure', async () => {

@@ -130,7 +130,8 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     // In the next frame: in a popover the room for the buttons makes the field wider, and a size that changes in the
     // frame it was reported in is a "ResizeObserver loop" error, which error monitors record.
     this.#ro = new ResizeObserver(() => requestAnimationFrame(() => this.#measure()?.()));
-    this.#ro.observe(this.renderRoot.querySelector('.pm-input-group')!);
+    // What stands beside the text too: a unit or a counter changes its words.
+    for (const box of this.renderRoot.querySelectorAll('.pm-input-group, [data-slot]')) this.#ro.observe(box);
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); }
   protected override updated(changed: PropertyValues<this>): void {

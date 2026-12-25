@@ -1,6 +1,7 @@
 /* Data table — advanced layer on top of table.css: toolbar, frozen columns, pinned rows, resize, menus, filters,
    groups, detail rows, merged cells, editing, footer aggregates. */
 @layer pm.components {
+  :where(.pm-data-table) { --_cut: var(--pm-space-12); } /* the corner of the box: its bars are higher than a table's head */
   :where(.pm-data-table) :where(.pm-table) {
     & :where(th, td) { background-clip: padding-box; }
     /* Utility columns keep a fixed, comfortable width whether or not they are frozen. */
@@ -266,7 +267,7 @@
     position: fixed;
     inset: auto;
     margin: 0;
-    min-inline-size: 12rem;
+    min-inline-size: min(12rem, 100vw - 1rem);
     max-block-size: min(24rem, var(--_room, 80dvh));
     overflow: auto;
     padding: var(--pm-space-1);
@@ -284,7 +285,7 @@
     color: inherit;
     &[aria-current="true"] { color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold); }
   }
-  :where(.pm-dt-picker) { display: grid; gap: var(--pm-space-0-5); margin: 0; padding: 0; border: 0; }
+  :where(.pm-dt-picker) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-0-5); margin: 0; padding: 0; border: 0; }
 
   @media (forced-colors: active) {
     :where(.pm-data-table) :where([data-pin], tfoot td, tbody.pm-dt-pinned td) { background: Canvas; }

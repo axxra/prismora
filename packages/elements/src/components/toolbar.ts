@@ -5,6 +5,7 @@ import { attributeProperties, type AttributeProps } from '../attribute-propertie
 import { composing } from '../composing';
 import { builtIn, parentScope } from '../locale';
 import { afterTask } from '../look';
+import { nameHost } from '../named-host';
 import { fromLayer } from '../top-layer';
 
 /** Native controls, and Prismora's buttons by name: they may be defined after the bar. */
@@ -74,8 +75,7 @@ export class PmToolbar extends SafeHTMLElement {
     this.removeEventListener('focusin', this.#onFocus);
   }
   attributeChangedCallback() {
-    const l = this.getAttribute('label');
-    if (l) this.setAttribute('aria-label', l);
+    nameHost(this, this.getAttribute('label'));
     this.setAttribute('aria-orientation', this.getAttribute('orientation') === 'vertical' ? 'vertical' : 'horizontal');
   }
   /** The bar's own controls in order: not in something that opens from it, nor inside another control. */

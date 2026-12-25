@@ -19,14 +19,22 @@
     &::-moz-range-progress { block-size: var(--_tr); }
   }
   /* Its value, beside it. */
-  :where(.pm-slider-value) { min-inline-size: 3ch; text-align: end; }
+  :where(.pm-slider-value) { min-inline-size: 3ch; max-inline-size: 50%; overflow-wrap: anywhere; text-align: end; }
   /* The marks stand where the middle of the thumb can be. */
-  :where(.pm-slider-marks) { position: relative; block-size: 1.25rem; margin-inline: calc(var(--_s) / 2); color: var(--pm-color-fg-muted); }
-  /* A mark under the track: pressed, it sets its value. */
+  :where(.pm-slider-marks) {
+    container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-block-size: 1.25rem;
+    margin-inline: calc(var(--_s) / 2); color: var(--pm-color-fg-muted);
+  }
+  /* A mark under the track: pressed, it sets its value. Its middle is at the value (--_at, 0 to 1), but a long label at an
+     end goes no further past the track than the gutter of a page (--_mid is that point of the label), and has its share of
+     the width (--_n labels) before it breaks. */
   :where(.pm-slider-mark) {
-    position: absolute; inset-inline-start: var(--_at); translate: -50% 0; padding: 0 var(--pm-space-0-5); border: 0; background: none; color: inherit; font: inherit; white-space: nowrap;
-    &:dir(rtl) { translate: 50% 0; }
-    &::before { content: ""; position: absolute; inset-block-start: calc(-1 * var(--pm-space-1-5)); inset-inline-start: 50%; inline-size: var(--pm-space-px); block-size: var(--pm-space-1); background: currentColor; opacity: 0.6; }
+    --_mid: clamp(100% - 100cqi * (1 - var(--_at)) - var(--pm-space-4), 50%, 100cqi * var(--_at) + var(--pm-space-4));
+    position: relative; grid-area: 1 / 1; justify-self: start; inset-inline-start: calc(100cqi * var(--_at)); translate: calc(-1 * var(--_mid)) 0;
+    max-inline-size: max(100cqi / var(--_n), var(--pm-space-10)); overflow-wrap: break-word;
+    padding: 0 var(--pm-space-0-5); border: 0; background: none; color: inherit; font: inherit;
+    &:dir(rtl) { translate: var(--_mid) 0; }
+    &::before { content: ""; position: absolute; inset-block-start: calc(-1 * var(--pm-space-1-5)); inset-inline-start: var(--_mid); inline-size: var(--pm-space-px); block-size: var(--pm-space-1); background: currentColor; opacity: 0.6; }
     &::after { content: ""; position: absolute; inset: min(-1 * var(--pm-space-1), (var(--pm-space-5) - var(--pm-touch-min-sm, 24px)) / 2) calc(-1 * var(--pm-space-1)); }
     &:where([data-on]) { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold); }
   }

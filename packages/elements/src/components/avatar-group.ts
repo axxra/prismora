@@ -12,17 +12,18 @@ import avatarCss from '../styles/avatar';
 export class PmAvatarGroup extends PmElement {
   static override componentName = 'avatar-group';
   // On neumorphic the stack rises as one piece; each avatar keeps only its ring, so none shades the next.
-  // The overlap follows the size, so initials are never covered by the next avatar.
+  // The overlap follows the size, so initials are never covered by the next avatar. Every avatar goes back by it, the
+  // first of a row too: the start has room for it.
   static override styles = [...PmElement.styles, avatarCss, css`
-    :host { display: inline-flex; vertical-align: middle; }
-    [part='base'] { display: inline-flex; align-items: center; border-radius: var(--pm-radius-control); box-shadow: var(--pm-sf-line-raise); }
+    :host { display: inline-flex; max-inline-size: 100%; vertical-align: middle; }
+    [part='base'] { display: inline-flex; flex-wrap: wrap; row-gap: var(--pm-space-1); padding-inline-start: var(--_overlap); align-items: center; border-radius: var(--pm-radius-control); box-shadow: var(--pm-sf-line-raise); }
     ::slotted(*) { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); border-radius: 50%; corner-shape: round; --pm-sf-line-raise: 0 0 0 transparent; }
     :host { --_overlap: 0.5rem; }
     :host([size='xs']) { --_overlap: 0.25rem; }
     :host([size='sm']) { --_overlap: 0.375rem; }
     :host([size='lg']) { --_overlap: 0.625rem; }
     :host([size='xl']) { --_overlap: 0.875rem; }
-    ::slotted(:not(:first-child)), .pm-avatar { margin-inline-start: calc(var(--_overlap) * -1); }
+    ::slotted(*), .pm-avatar { margin-inline-start: calc(var(--_overlap) * -1); }
     .pm-avatar { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); font-size: 0.8em; }
   `];
   static override properties: PropertyDeclarations = { max: { type: Number }, size: { reflect: true }, label: {}, _extra: { state: true } };

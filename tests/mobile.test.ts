@@ -493,8 +493,10 @@ describe('pictures, slides and code on a touch screen', () => {
         // Two taps go to the smallest size from any other: here that is the size it has.
         await screen.locator('pm-zoom').evaluate((el) => { el.setAttribute('min', '1'); });
         await screen.evaluate(() => { document.addEventListener('dblclick', () => { document.documentElement.dataset['twice'] = ''; }, { capture: true }); });
-        await Promise.all([touch('touchStart', 300), touch('touchEnd'), touch('touchStart', 300), touch('touchEnd')]);
-        await screen.waitForFunction(() => 'twice' in document.documentElement.dataset);
+        // On a slow machine the two taps can come too far apart to be a double one: then a person taps again.
+        const heard = () => screen.waitForFunction(() => 'twice' in document.documentElement.dataset, undefined, { timeout: 1000 }).then(() => true, () => false);
+        do await Promise.all([touch('touchStart', 300), touch('touchEnd'), touch('touchStart', 300), touch('touchEnd')]);
+        while (!(await heard()));
         await cdp.detach();
       } else await screen.locator('pm-zoom').evaluate((el) => { (el as HTMLElement & { zoomIn(): void }).zoomIn(); });
       await settle(screen);

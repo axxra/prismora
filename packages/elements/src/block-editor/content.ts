@@ -1,4 +1,4 @@
-import { drawnMarks, takenBack } from '../drawn-marks';
+import { drawnMarks, dropUnseen, endedMarks } from '../drawn-marks';
 import { safeUrl } from '../safe-url';
 import { trustedHtml } from '../trusted-html';
 import { codeText } from './code';
@@ -41,11 +41,11 @@ const videoIn = (el: Element) => (el.nodeName === 'IFRAME' ? embedUrl(attr(el, '
 /** How many rows or columns a cell covers, when it is more than one. HTML stops at 1000 columns. */
 const spanOf = (cell: Element, name: string) => { const n = Number(attr(cell, name)); return Number.isInteger(n) && n > 1 && n <= 1000 ? String(n) : undefined; };
 
-/** The marks an element puts on its text: its own, or what its style draws. */
-function marksOf(el: Element): string[] {
+/** The marks an element puts on its text: its own, if its style does not take it back, and what its style draws. */
+function marksOf(el: Element, ended: string[]): string[] {
   const tag = tagOf(el);
-  if (tag === 'A') return safeUrl(attr(el, 'href')) ? [tag] : [];
-  return !MARKS.has(tag) ? drawnMarks(el) : takenBack(el) ? [] : [tag];
+  const own = MARKS.has(tag) && !ended.includes(tag) && (tag !== 'A' || safeUrl(attr(el, 'href')));
+  return [...new Set([...(own ? [tag] : []), ...drawnMarks(el)])];
 }
 
 /** Whether an item is ticked, if it has a box: the editor's own, a checkbox (Markdown, WordPress) or the role (Google Docs). */
@@ -71,8 +71,8 @@ class Writer {
   /** What was left out: its kind, and what to call it. */
   readonly lost = new Map<string, string>();
   #doc: Document;
-  /** The marks around the text at hand, each with the element it was last opened as. */
-  #marks: { tag: string; make: () => HTMLElement; at?: HTMLElement }[] = [];
+  /** The marks around the text at hand, each with the element it was last opened as. `block`: a block draws it on its lines. */
+  #marks: { tag: string; make: () => HTMLElement; block: boolean; at?: HTMLElement }[] = [];
   /** The block being written. Between the blocks of the document there is none, or a paragraph for loose text. */
   #block: HTMLElement | undefined;
   #inside = false;
@@ -138,7 +138,24 @@ class Writer {
     return to;
   }
 
-  #element(el: Element) {
+  /** Write an element in the marks around it and its own. A heading and the head of a column are bold already. */
+  #within(el: Element, write: VoidFunction) {
+    if (!el.firstChild) { write(); return; }
+    const outer = this.#marks;
+    const ended = endedMarks(el), block = isBlock(el);
+    const goesOn = this.#marks.filter(({ tag }) => !ended.includes(tag));
+    const href = attr(el, 'href');
+    const link = { href, rel: /^https?:/i.test(href) ? 'noopener noreferrer' : undefined };
+    const own = marksOf(el, ended).filter((mark) => !goesOn.some(({ tag }) => tag === mark));
+    this.#marks = [...goesOn, ...own.map((tag) => ({ tag, block, make: () => this.#make(tag, tag === 'A' ? link : {}) }))];
+    if (/^(?:H\d|TH)$/.test(el.tagName)) this.#marks = this.#marks.filter((mark) => !mark.block || mark.tag !== 'STRONG');
+    write();
+    this.#marks = outer;
+  }
+
+  #element(el: Element) { this.#within(el, () => this.#write(el)); }
+
+  #write(el: Element) {
     const name = el.nodeName.toUpperCase();
     const tag = tagOf(el);
     if (UNSEEN.has(name)) return;
@@ -148,14 +165,8 @@ class Writer {
       if (el.className !== 'Apple-interchange-newline') this.#put(this.#make('br'));
     } else if (tag === 'IMG') this.#picture(el);
     else if (tag === 'IFRAME') this.#video(el);
-    else if (!isBlock(el)) {
-      const own = marksOf(el).filter((mark) => !this.#marks.some((m) => m.tag === mark));
-      const href = attr(el, 'href');
-      const link = { href, rel: /^https?:/i.test(href) ? 'noopener noreferrer' : undefined };
-      for (const mark of own) this.#marks.push({ tag: mark, make: () => this.#make(mark, mark === 'A' ? link : {}) });
-      this.walk(el.childNodes);
-      this.#marks.length -= own.length;
-    } else if (tag === 'HR') { if (this.#inside) this.#edge(); else this.#place(this.#make('hr')); }
+    else if (!isBlock(el)) this.walk(el.childNodes);
+    else if (tag === 'HR') { if (this.#inside) this.#edge(); else this.#place(this.#make('hr')); }
     else if (tag === 'UL' || tag === 'OL') { const list = this.#list(el); if (list.firstChild) this.#place(list); }
     else if (tag === 'PRE') {
       const lang = attr(el, 'data-lang') || (/\blang(?:uage)?-([\w+-]+)/.exec(`${el.className} ${el.querySelector('code')?.className}`)?.[1] ?? '');
@@ -204,11 +215,13 @@ class Writer {
     for (const child of el.childNodes) {
       if (child instanceof Element && /^[UO]L$/.test(tagOf(child))) {
         // A list straight in a list (Google Docs, older editors) belongs to the item before it.
-        (list.lastElementChild ?? list.appendChild(this.#make('li'))).append(this.#list(child));
+        const item = list.lastElementChild ?? list.appendChild(this.#make('li'));
+        this.#within(child, () => item.append(this.#list(child)));
         continue;
       }
       const item = child instanceof Element && child.nodeName === 'LI' ? child : undefined;
-      const li = this.into(this.#make('li', { 'data-checked': ticks && item && tickOf(item) ? 'true' : undefined }, item), item?.childNodes ?? [child]);
+      const li = this.#make('li', { 'data-checked': ticks && item && tickOf(item) ? 'true' : undefined }, item);
+      if (item) this.#within(item, () => this.into(li, item.childNodes)); else this.into(li, [child]);
       const first = li.firstChild;
       if (!first && !item) continue;
       // The space between a checkbox and its text.
@@ -224,12 +237,17 @@ class Writer {
     for (const part of [el.tHead, ...el.tBodies, el.tFoot]) {
       if (!part?.rows.length) continue;
       const rows = table.appendChild(this.#make(part === el.tHead ? 'thead' : 'tbody'));
-      for (const row of part.rows) {
-        const tr = rows.appendChild(this.#make('tr'));
-        for (const cell of row.cells) tr.append(this.into(this.#make(cell.tagName, { colspan: spanOf(cell, 'colspan'), rowspan: spanOf(cell, 'rowspan') }, cell), cell.childNodes));
-      }
+      this.#within(part, () => { for (const row of part.rows) this.#within(row, () => this.#row(row, rows)); });
     }
     if (table.firstChild) this.#place(table);
+  }
+
+  #row(row: HTMLTableRowElement, rows: HTMLElement) {
+    const tr = rows.appendChild(this.#make('tr'));
+    for (const cell of row.cells) {
+      const made = tr.appendChild(this.#make(cell.tagName, { colspan: spanOf(cell, 'colspan'), rowspan: spanOf(cell, 'rowspan') }, cell));
+      this.#within(cell, () => this.into(made, cell.childNodes));
+    }
   }
 
   #picture(el: Element) {
@@ -240,7 +258,7 @@ class Writer {
     if (!src) { if (from) this.lost.set('IMG', `img (${from.slice(0, 60)})`); return; }
     const img = this.#make('img', { src, alt: attr(el, 'alt') });
     // A picture on its own between two blocks is a block; in a line it stays there.
-    if (this.#block || this.#marks.length) { this.#put(img); return; }
+    if (this.#block || this.#marks.some((mark) => !mark.block)) { this.#put(img); return; }
     const figure = this.#make('figure');
     figure.append(img);
     this.#place(figure);
@@ -265,6 +283,7 @@ const named = new Set<string>();
 
 function write(input: string, how: (writer: Writer, nodes: Iterable<Node>) => void): Writer {
   const body = parse(input);
+  dropUnseen(body);
   const writer = new Writer(body.ownerDocument);
   how(writer, body.childNodes);
   const lost = [...writer.lost].filter(([kind]) => !named.has(kind));

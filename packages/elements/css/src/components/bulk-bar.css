@@ -16,7 +16,7 @@
     }
   }
   :where(.pm-bulk-count) { flex: 1 1 auto; font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; color: var(--pm-tone-text); white-space: nowrap; }
-  :where(.pm-bulk-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
+  :where(.pm-bulk-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); min-inline-size: 0; }
   /* Sticky: rows scroll under it, so it paints the opaque layer under its own fill (glass and outline included). */
   :where(.pm-bulk-bar[data-sticky]) { position: sticky; inset-block-end: calc(var(--pm-space-4) + max(var(--pm-bottom-inset, 0px), var(--pm-keyboard-inset, 0px))); z-index: 2; background-color: var(--pm-sf-opaque); background-image: linear-gradient(var(--pm-sf-float-bg), var(--pm-sf-float-bg)); }
   /* A phone: the actions take the row under the count, from the start. */

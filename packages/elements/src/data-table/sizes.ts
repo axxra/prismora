@@ -1,6 +1,6 @@
 import { fitShortOverflow } from '../scrolling';
 
-const boxOf = (el: Element | null | undefined) => el?.getBoundingClientRect() ?? { width: 0, height: 0 };
+const boxOf = (el: Element | Range | null | undefined) => el?.getBoundingClientRect() ?? { width: 0, height: 0 };
 /** Where each of these parts begins, one after the other, and where the last one ends. */
 const places = (sizes: number[]) => sizes.reduce<number[]>((at, size) => [...at, (at.at(-1) ?? 0) + size], [0]);
 
@@ -53,4 +53,31 @@ export function readSizes(table: HTMLTableElement, start: string[], end: string[
       for (const { tr, height } of stuck) if (height % 1) tr.style.blockSize = `${Math.ceil(height)}px`; else if (!tr.getAttribute('style')) tr.removeAttribute('style');
     } : undefined,
   };
+}
+
+/** How wide a column is in a table that takes all the room it wants. `at`: its place, from the end (the last one is -1). */
+export function fitWidth(table: HTMLTableElement, head: HTMLElement, at: number): number {
+  // A cell over several columns wants something of each, and cards have no columns: the whole table is laid out for it.
+  const whole = table.querySelector('[colspan]') || getComputedStyle(head).display !== 'table-cell';
+  // Else each cell of the column says how wide it wants to be by itself, and nothing else moves. Of those with text alone
+  // the longest is enough: the width of a text on one line is known as it stands, cut off or not. To lay out every cell
+  // takes as long as the whole table.
+  const text = document.createRange();
+  let longest = head;
+  let most = 0;
+  const cells = whole ? [head] : [...table.rows].flatMap((row) => [...row.cells].at(at) ?? []).filter((cell) => {
+    if (cell.hasAttribute('data-merged')) return false;
+    text.selectNodeContents(cell);
+    const { width, height } = boxOf(text);
+    if (cell.childElementCount || cell.className || height > (text.getClientRects()[0]?.height ?? 0)) return true;
+    if (width > most) { most = width; longest = cell; }
+    return false;
+  });
+  if (!whole) cells.push(longest);
+  const sized = whole ? [table, head, [...table.querySelectorAll('col')].at(at) ?? head] : cells;
+  const were = sized.map((el) => el.style.cssText);
+  for (const el of sized) el.style.cssText = whole ? el === table ? 'inline-size:max-content' : '' : 'display:block;inline-size:max-content';
+  const width = Math.ceil(cells.reduce((widest, cell) => Math.max(widest, boxOf(cell).width), 0));
+  sized.forEach((el, i) => { el.style.cssText = were[i] ?? ''; });
+  return width;
 }

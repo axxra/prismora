@@ -6,7 +6,7 @@
     padding: 0;
     &:is(:popover-open, .\:popover-open) { display: flex; flex-direction: column; }
     & > :where(header) {
-      display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-2);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-2);
       margin: 0; padding: var(--pm-space-2) var(--pm-space-2) var(--pm-space-2) var(--pm-space-4);
       border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit);
     }
@@ -20,7 +20,7 @@
   /* Beside its bell: as wide as a phone's column, opening towards the page (a bell sits at the end of a bar). */
   :where(.pm-notify:not([data-sheet])) { --_t-origin: top right; inline-size: min(24rem, 100vw - 1rem); max-inline-size: min(24rem, 100vw - 1rem); max-block-size: min(34rem, 100dvh - 2rem); }
   @supports (position-area: block-end) {
-    :where(.pm-notify:not([data-sheet])) { position-area: block-end span-inline-start; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
+    :where(.pm-notify:not([data-sheet])) { position-area: block-end span-inline-start; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, span-all; }
   }
   :where(.pm-notify-title) { margin: 0; font-weight: var(--pm-font-weight-heading); }
   :where(.pm-notify-day) { margin: var(--pm-space-3) var(--pm-space-2) var(--pm-space-1); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }

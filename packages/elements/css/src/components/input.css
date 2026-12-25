@@ -37,13 +37,16 @@
     & > :where([data-slot="start"], [data-slot="end"]) {
       position: absolute;
       display: grid;
-      place-items: center;
+      place-items: center safe center;
       box-sizing: border-box;
       color: var(--pm-color-fg-muted);
       pointer-events: none;
       min-inline-size: var(--_h);
       padding-inline: var(--_px);
       white-space: nowrap;
+      /* A long one is cut: there is room left to type in, and the field stays in its place. Only along the line: a button
+         in it keeps its ring and its shadow above and below. */
+      max-inline-size: 45%; grid-template-columns: minmax(0, auto); overflow-x: clip;
     }
     /* Inside the field's line, where the text of a field without them is. */
     & > :where([data-slot="start"]) { inset-inline-start: var(--pm-border-width, 1px); }

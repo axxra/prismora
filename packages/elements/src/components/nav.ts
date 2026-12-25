@@ -7,7 +7,7 @@ import { childrenState, slotState } from '../slot';
 import { transitionSheet } from '../transition-sheet';
 import navCss from '../styles/nav';
 import sheetCss from '../styles/sheet';
-import { inheritedBoolean } from '../attribute-properties';
+import { endless, inheritedBoolean } from '../attribute-properties';
 import { COMPACT_QUERY, enableSheetDrag, isMobile, onMobileChange } from '../sheet';
 import { countLabel, formatCount } from '../count';
 import { focusGoesBack } from '../focused';
@@ -64,7 +64,7 @@ export class PmNav extends PmElement {
   static override properties: PropertyDeclarations = {
     label: {}, collapsed: { type: Boolean, reflect: true }, autoCurrent: { type: Boolean, attribute: 'auto-current' },
     mobile: { reflect: true, converter: inheritedBoolean }, mobileVariant: { attribute: 'mobile-variant', reflect: true }, _bar: { state: true },
-    presentation: { reflect: true }, maxTabs: { type: Number, attribute: 'max-tabs' }, moreLabel: { attribute: 'more-label' }, _items: { state: true },
+    presentation: { reflect: true }, maxTabs: { type: Number, converter: endless, attribute: 'max-tabs' }, moreLabel: { attribute: 'more-label' }, _items: { state: true },
   };
   /** Draw the nav this way whatever the screen (`list`, `icons`, `rail`, `top`, `bar`). Unset: sidebar, or the tab bar on native phones. */
   declare presentation?: NavPresentation | undefined;
@@ -267,7 +267,7 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
   static override properties: PropertyDeclarations = { icon: { reflect: true },
     // A pm-nav-filter around the nav reads them, also where a framework set the properties.
     href: { reflect: true }, label: { reflect: true }, current: { type: Boolean, reflect: true }, expanded: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
-    count: { type: Number, reflect: true }, max: { type: Number }, countLabel: { attribute: 'count-label' }, dot: { type: Boolean, reflect: true },
+    count: { type: Number, reflect: true }, max: { type: Number, converter: endless }, countLabel: { attribute: 'count-label' }, dot: { type: Boolean, reflect: true },
   };
   /** Count shown on the item (unread, pending); hidden at 0. */
   declare count?: number | undefined;

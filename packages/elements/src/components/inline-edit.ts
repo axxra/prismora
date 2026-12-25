@@ -33,7 +33,7 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
     .view:hover .pencil, .pencil:focus-visible { opacity: 1; }
     @media (hover: none) { .pencil { opacity: 1; } }
     .edit { display: inline-flex; align-items: center; gap: var(--pm-space-1); max-inline-size: 100%; }
-    .edit .pm-input { inline-size: var(--pm-inline-edit-width, 16rem); max-inline-size: 100%; font: inherit; }
+    .edit .pm-input { inline-size: var(--pm-inline-edit-width, 16rem); min-inline-size: 0; font: inherit; }
     .err { color: var(--pm-color-danger-text); font-size: var(--pm-font-size-xs); }
   `];
   static override properties: PropertyDeclarations = {

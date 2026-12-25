@@ -1,11 +1,13 @@
+import { endless } from '../attribute-properties';
 import { say } from '../announce';
-import { composing } from '../composing';
+import { composing, held } from '../composing';
 import { controlOf } from '../control-of';
 import { placeBelow } from '../floating';
 import { focusGoesBack } from '../focused';
 import { localDay } from '../local-date';
 import { msg as translate } from '../messages';
 import { css, html, noChange, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { beforePaint } from '../look';
 import { EndOfList, OuterScrollController, markScrolling } from '../scrolling';
@@ -24,8 +26,8 @@ import {
   type Row, type SortDirection, type SortState,
 } from '../table-core';
 import { ICON } from '../data-table/icons';
-import { aggregateValue, groupItems, isPlainQuery, numberQuery, numberTest, mergeSpans, queryParams, queryText, toCsv } from '../data-table/logic';
-import { readSizes } from '../data-table/sizes';
+import { aggregateValue, apartOf, groupItems, isPlainQuery, numberQuery, numberTest, mergeSpans, queryParams, queryText, toCsv } from '../data-table/logic';
+import { fitWidth, readSizes } from '../data-table/sizes';
 import { RemoteRequest, buildUrl, fetchJson, pick, type Loader } from '../remote';
 import { DATA_TABLE_STRINGS, fillString, type DataTableStrings } from '../data-table/strings';
 import type { DataTableColumn, DataTableItem as Item, DataTableQuery, DataTableResult, DataTableState } from '../data-table/types';
@@ -145,7 +147,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     columns: { type: Array }, rows: { type: Array }, label: {}, rowKey: { attribute: 'row-key' }, stack: {},
     selectable: { type: Boolean }, selection: {}, selected: { attribute: false, noAccessor: true }, sorts: { type: Array, attribute: false }, sort: { attribute: false, noAccessor: true, state: true }, state: { attribute: false, noAccessor: true, state: true }, filter: {}, filters: { attribute: false },
-    pageSize: { type: Number, attribute: 'page-size' }, page: { type: Number, reflect: true }, total: { type: Number },
+    pageSize: { type: Number, attribute: 'page-size' }, page: { type: Number, converter: endless, reflect: true }, total: { type: Number },
     manual: { type: Boolean }, loading: { type: Boolean, reflect: true }, striped: { type: Boolean }, emptyText: { attribute: 'empty-text' },
     rowClickable: { type: Boolean, attribute: 'row-clickable' }, searchable: { type: Boolean }, columnPicker: { type: Boolean, attribute: 'column-picker' },
     exportable: { type: Boolean }, columnMenu: { attribute: 'column-menu', converter: { fromAttribute: (v: string | null) => v !== 'false' && v !== 'off' } },
@@ -410,7 +412,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (c.filter === 'select') return (r: R) => String(r[key] ?? '') === value;
     if (this.#byNumber(c)) {
       // A filter that the app sets as a person would type it ("25%") means the same.
-      const matches = numberTest(isPlainQuery(value) ? value : numberQuery(value, locale, c), c.format ? undefined : (n) => formatValue(n, c, undefined, locale));
+      const matches = numberTest(isPlainQuery(value) ? value : numberQuery(value, locale, c), c.format ? undefined : (n) => formatValue(n, c, undefined, locale), apartOf(c));
       return (r: R) => matches(r[key]);
     }
     const q = value.toLowerCase();
@@ -585,7 +587,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     // Counting groups sorts and filters the entire data set. The first page is always valid, and which is the last one is
     // known when the rows are there.
     if (this.page > 1 && (this.manual ? this.total !== undefined : this.rows.length && !this.loading)) this.page = Math.min(this.page, this.#pageCount);
-    if (this.page < 1) this.page = 1;
+    if (!(this.page >= 1)) this.page = 1;
   }
 
   /* ---------------- Sorting, filtering, paging ---------------- */
@@ -746,15 +748,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /** Fit a column to its widest cell, as far as 640 px: as wide as it is in a table that takes all the room it wants. */
   #autosize(c: DataTableColumn<R>) {
     this.#freezeWidths();
-    const table = this.renderRoot.querySelector<HTMLElement>('table.pm-table');
+    const table = this.renderRoot.querySelector<HTMLTableElement>('table.pm-table');
     const head = table?.querySelector<HTMLElement>(`thead th[data-col="${CSS.escape(c.key)}"]`);
     if (!table || !head) return;
-    const cols = [...table.querySelectorAll('col')];
-    const col = cols[cols.length - this.visibleColumns.length + this.visibleColumns.indexOf(c)];
-    const sized = [table, head, ...(col ? [col] : [])].map((el) => ({ el, was: el.style.cssText }));
-    for (const { el } of sized) el.style.cssText = el === table ? 'inline-size:max-content' : '';
-    const width = Math.ceil(head.getBoundingClientRect().width);
-    for (const { el, was } of sized) el.style.cssText = was;
+    const cols = this.visibleColumns;
+    const width = fitWidth(table, head, cols.indexOf(c) - cols.length);
     this.#widths.set(c.key, Math.max(c.minWidth ?? 56, Math.min(width, 640)));
     this.#resized(c);
   }
@@ -843,7 +841,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #onGridKey(e: KeyboardEvent) {
     const path = e.composedPath();
     const td = path.find((n): n is HTMLElement => n instanceof HTMLElement && n.matches('tbody td[data-c]'));
-    if (!td || this.#editing) return;
+    // Enter goes into the cell's control, or edits the cell: held, it would go on to press or commit there.
+    if (!td || this.#editing || held(e)) return;
     if (path[0] !== td) {
       // Out of the control to its cell, but first Escape closes what is open there (a row's menu).
       if (!e.defaultPrevented && (e.key === 'F2' || (e.key === 'Escape' && !escapeTaken(e, td)))) { e.preventDefault(); td.focus(); }
@@ -1265,7 +1264,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       @toggle=${(e: ToggleEvent) => { if (e.newState === 'open') this.#place(e.currentTarget as HTMLElement, this.renderRoot.querySelector('[popovertarget="col-picker"]')!); }}>
       <fieldset class="pm-dt-picker"><legend class="pm-visually-hidden">${this.#t('columns')}</legend>
         ${columns.map((c) => html`<label class="pm-dt-check">
-          <input type="checkbox" class="pm-checkbox" .checked=${this.#visible(c)} ?disabled=${c.hideable === false || (visible <= 1 && this.#visible(c))}
+          <input type="checkbox" class="pm-checkbox" .checked=${live(this.#visible(c))} ?disabled=${c.hideable === false || (visible <= 1 && this.#visible(c))}
             @change=${(e: Event) => this.setColumnVisible(c.key, (e.target as HTMLInputElement).checked)} />${c.label}</label>`)}
       </fieldset>
       <button type="button" class="pm-dt-btn" @click=${() => this.resetColumns()}>${this.#t('resetColumns')}</button>
@@ -1294,7 +1293,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       const p = this.#pinAttrs('__select');
       cells.push(html`<td class="pm-select-cell" data-c=${c0++} data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing} tabindex="-1"><label class="pm-dt-hit">
         <input type=${single ? 'radio' : 'checkbox'} class=${single ? 'pm-radio' : 'pm-checkbox'} name=${single ? 'pm-dt-row' : nothing} tabindex="-1"
-          aria-label=${this.#forRow('selectRow', r)} .checked=${on} @click=${(e: MouseEvent) => { e.stopPropagation(); this.#onSelect(k, i, e); }} /></label></td>`);
+          aria-label=${this.#forRow('selectRow', r)} .checked=${live(on)} @click=${(e: MouseEvent) => { e.stopPropagation(); this.#onSelect(k, i, e); }} /></label></td>`);
     }
     if (this.expandable) {
       const p = this.#pinAttrs('__expand');
@@ -1325,7 +1324,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   #editor(c: DataTableColumn<R>, r: R) {
     const keydown = (e: KeyboardEvent) => {
-      if (composing(e)) return;
+      if (composing(e) || held(e)) return;
       e.stopPropagation();
       const field = e.currentTarget as HTMLInputElement;
       if (e.key === 'Enter') {
@@ -1471,7 +1470,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       return html`<th class=${select ? 'pm-select-cell' : 'pm-dt-expand-cell'} scope="col" data-col=${k} data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing} rowspan=${grouped ? 2 : nothing}>
         ${select && this.selection !== 'single'
           ? html`<label class="pm-dt-hit"><input type="checkbox" class="pm-checkbox" aria-label=${this.#t('selectAll')}
-              .checked=${allOn} .indeterminate=${someOn} ?disabled=${!keys.length} @change=${() => this.#select(keys, !allOn)} /></label>`
+              .checked=${live(allOn)} .indeterminate=${live(someOn)} ?disabled=${!keys.length} @change=${() => this.#select(keys, !allOn)} /></label>`
           : html`<span class="pm-visually-hidden">${this.#t(select ? 'selectRow' : 'expand')}</span>`}
       </th>`;
     };
@@ -1530,7 +1529,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       ${toolbar ? html`<div class="pm-data-table-bar" part="toolbar" ?data-actions=${actions.value} ?data-cards=${!always}>
         <div class="pm-dt-bar-start">
           ${this.searchable ? html`<label class="pm-dt-search">${ICON.search}<input class="pm-dt-input" type="search" placeholder=${this.#t('search')} aria-label=${this.#t('search')}
-            .value=${this.filter ?? ''} @input=${(e: Event) => this.#setFilter(null, (e.target as HTMLInputElement).value)} /></label>` : nothing}
+            .value=${live(this.filter ?? '')} @input=${(e: Event) => this.#setFilter(null, (e.target as HTMLInputElement).value)} /></label>` : nothing}
           <slot name="toolbar" @slotchange=${actions.changed}></slot>
         </div>
         <div class="pm-dt-bar-end">
@@ -1582,7 +1581,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
             this.pageSizes.map((n) => ({ value: String(n), label: translate(this, '{n} / page', { n }) })),
             (x) => { this.pageSize = Number(x); this.#goTo(1); this.#changed(); },
             translate(this, '{n} / page', { n: this.pageSize })) : nothing}
-          ${totalItems > this.pageSize ? html`<pm-pagination .page=${this.page} .pages=${Math.ceil(totalItems / this.pageSize)} label=${this.#t('pages', { label: this.label ?? translate(this, 'Table') })}
+          ${totalItems > this.pageSize ? html`<pm-pagination .page=${live(this.page)} .pages=${Math.ceil(totalItems / this.pageSize)} label=${this.#t('pages', { label: this.label ?? translate(this, 'Table') })}
             @pm-change=${(e: CustomEvent<{ page: number }>) => { e.stopPropagation(); this.#goTo(e.detail.page); }}></pm-pagination>` : nothing}
         </div>
       </div>` : nothing}

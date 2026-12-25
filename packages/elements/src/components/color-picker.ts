@@ -5,6 +5,7 @@ import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
+import { closeOnEscape } from '../picker-popup';
 import { enableSheetDrag } from '../sheet';
 import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
@@ -155,6 +156,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     else if (!this._text.trim() && this.value) { this.value = ''; this._text = undefined; this.emit('pm-change', { value: '' }); }
   }
 
+  #escape = closeOnEscape(this);
   /** Open the popup. */
   show() { if (!this.off && !this.readonly && !this.inline) this.open = true; }
   /** Close the popup; `focus` moves focus back to the field. */
@@ -274,7 +276,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   }
 
   override render() {
-    const field = html`<div class="pm-input-group">
+    const field = html`<div class="pm-input-group" @keydown=${this.#escape}>
         <button type="button" class="pm-color-swatch swatch-btn" part="trigger"
           aria-label=${this.inline ? translate(this, 'Current colour') : translate(this, 'Open colour picker')} aria-haspopup=${this.inline ? nothing : 'dialog'} aria-expanded=${this.inline ? nothing : this.open ? 'true' : 'false'}
           ?disabled=${this.off || this.readonly} tabindex=${this.inline ? -1 : 0} @click=${() => this.toggle()}><span class="pm-color-preview" style=${`--_c: ${swatch(this.value)}`} aria-hidden="true"></span></button>
@@ -289,7 +291,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     if (this.inline) return this.field(html`${this.#panel()}${field}`);
     return this.field(html`${field}
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose colour')}
-        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
+        @keydown=${this.#escape}
         @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.hide(); }); }}>
         ${this.open ? this.#panel() : nothing}
       </div>`);

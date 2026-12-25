@@ -48,9 +48,11 @@
     display: inline-flex;
     align-items: center;
     gap: var(--pm-space-2);
+    max-inline-size: 100%;
+    & > :where(span) { min-inline-size: 0; } /* one long word breaks where the label is as wide as what holds it */
     /* The whole label is the target: as tall and at least as wide as the touch size on touch screens (a switch with
        its words elsewhere is a label of its own). */
-    min-block-size: var(--pm-touch-min-sm, auto); min-inline-size: var(--pm-touch-min-sm, auto);
+    min-block-size: var(--pm-touch-min-sm, auto); min-inline-size: var(--pm-touch-min-sm, 0px);
     &:has(:disabled) { color: var(--pm-color-fg-muted); }
   }
   /* Read-only: the choice shows and cannot be changed. */

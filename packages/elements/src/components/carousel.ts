@@ -1,6 +1,7 @@
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { beforePaint } from '../look';
 import { reducedMotion, watchMotion } from '../reduced-motion';
 import carouselCss from '../styles/carousel';
 import { lineIcon } from '../named-icon';
@@ -36,10 +37,9 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   static override componentName = 'carousel';
   static override styles = [...PmElement.styles, carouselCss, css`
     :host { display: block; }
-    .pm-carousel-track ::slotted(*) { scroll-snap-align: start; min-inline-size: 0; }
+    .pm-carousel-track ::slotted(*) { scroll-snap-align: start; min-inline-size: 0; pointer-events: auto; }
     .pm-carousel-track { position: relative; }
     .pm-carousel-slide { display: contents; }
-    .pm-carousel-track:focus-visible { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset, 2px); }
   `];
   static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     label: {}, perView: { type: Number, attribute: 'per-view' }, gap: {}, loop: { type: Boolean }, autoplay: { type: Number },
@@ -142,9 +142,16 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     });
     this.#ro = new ResizeObserver(this.#readShown);
     this.#ro.observe(this);
+    // Moved in the page, a row is at its start again, and says nothing of it. Until it is back, no place it is at counts.
+    if (this.hasUpdated) { this.#target = this._index; beforePaint(this, this.#back); }
   }
+  #back = () => {
+    const left = this.#leftOf(this._index);
+    return () => { this.#track?.scrollTo({ left, behavior: 'instant' }); this.#target = undefined; };
+  };
   override disconnectedCallback() {
     super.disconnectedCallback(); clearInterval(this.#timer); clearTimeout(this.#release);
+    this.#target = undefined;
     this.#ro?.disconnect();
     this.#unwatch?.();
   }
@@ -219,6 +226,11 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     if (changed.has('autoplay') || changed.has('paused') || changed.has('_still')) this.#schedule();
   }
 
+  /** Where the row stands with a slide at its start. The track is the offset parent: offsets are scroll-independent and share the sign of scrollLeft in RTL. */
+  #leftOf(index: number) {
+    const slides = this.#slides();
+    return (slides[index]?.offsetLeft ?? 0) - (slides[0]?.offsetLeft ?? 0);
+  }
   /** Scroll to a page (0-based). */
   goTo(index: number) {
     const pages = this.#pages;
@@ -226,13 +238,11 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     const slide = this.#slides()[i];
     const track = this.#track;
     if (!slide || !track) return;
-    const first = this.#slides()[0]!;
-    // Track is the offset parent: offsets are scroll-independent and share the sign of scrollLeft in RTL.
     // Until the scroll gets there, the slides it passes are not the current one (no flicker, one pm-change).
     this.#target = i;
     clearTimeout(this.#release);
     this.#release = setTimeout(() => { this.#target = undefined; this.#onScroll(); }, 1200);
-    track.scrollTo({ left: slide.offsetLeft - first.offsetLeft, behavior: reducedMotion(this) ? 'instant' : 'smooth' });
+    track.scrollTo({ left: this.#leftOf(i), behavior: reducedMotion(this) ? 'instant' : 'smooth' });
     this.#setIndex(i, true);
   }
   next(auto = false) { this.goTo(this._index + 1 >= this.#pages && !this.loop && auto ? 0 : this._index + 1); }

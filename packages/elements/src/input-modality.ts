@@ -12,6 +12,19 @@
 const KEY = 'pm-input';
 let watching = false;
 
+/** The menu, dialog or other layer that Enter was pressed in, and none for the page. */
+let layer: EventTarget | undefined;
+/**
+ * Enter that is held repeats, and acts only in the layer it was pressed in. The one that opens a menu or a dialog moves
+ * the focus into it: the next repeat would choose the first item there, or press the first button.
+ */
+function holdEnter(e: KeyboardEvent): void {
+  if (e.key !== 'Enter') return;
+  const now = e.composedPath().find((n) => n instanceof Element && n.matches('[popover], dialog'));
+  if (!e.repeat) layer = now;
+  else if (now !== layer) { e.preventDefault(); e.stopImmediatePropagation(); }
+}
+
 /** Starts following the input once per page; elements call it as they start. Nothing on a server. */
 export function watchInputModality(): void {
   if (watching || typeof document === 'undefined') return;
@@ -25,4 +38,5 @@ export function watchInputModality(): void {
   try { const saved = sessionStorage.getItem(KEY); if (saved === 'keyboard' || saved === 'pointer') root.dataset['pmInput'] = saved; } catch { /* storage off */ }
   document.addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && /^(Tab|Arrow|Enter$| $|Home$|End$|Page)/.test(e.key)) set('keyboard'); }, true);
   document.addEventListener('pointerdown', () => set('pointer'), true);
+  document.addEventListener('keydown', holdEnter, true);
 }

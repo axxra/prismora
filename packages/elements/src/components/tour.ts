@@ -1,3 +1,4 @@
+import { composing, held } from '../composing';
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
@@ -7,7 +8,7 @@ import { reducedMotion } from '../reduced-motion';
 import { adoptShared } from '../register';
 import buttonCss from '../styles/button';
 import extrasCss from '../styles/extras';
-import { followModal, topModal } from '../top-layer';
+import { escapeTaken, followModal, topModal } from '../top-layer';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 export interface TourStep {
@@ -107,14 +108,22 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     card.setAttribute('role', 'dialog');
     // The name of the tour (its aria-label), then the title of the step.
     card.setAttribute('aria-labelledby', 'pm-tour-card pm-tour-title');
-    card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); this.skip(); } });
+    card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); this.skip(); } else held(e); });
     card.addEventListener('click', (e) => {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
-      if (act === 'next') this.next(); else if (act === 'back') this.back(); else if (act === 'skip') this.skip();
+      // The second press of a double click would skip a step, or end the tour with the last one unread.
+      if (act === 'next') { if (e.detail < 2) this.next(); } else if (act === 'back') this.back(); else if (act === 'skip') this.skip();
     });
     this.#ring = ring; this.#card = card;
     for (const name of MOVES) addEventListener(name, this.#place, true);
+    document.addEventListener('keydown', this.#onKey);
   }
+  /** Escape when the focus has left the card, after a press beside it: what is open on the page closes first. */
+  #onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || composing(e) || !this.#card || escapeTaken(e, this.#card)) return;
+    e.preventDefault();
+    this.skip();
+  };
   /** Shown over all that is open, and in the modal dialog on top when there is one: beside it the card would be inert. */
   #put = (modal: Element | undefined) => {
     const card = this.#card, ring = this.#ring;
@@ -133,6 +142,7 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     this.#unfollow?.();
     this.#unfollow = undefined;
     for (const name of MOVES) removeEventListener(name, this.#place, true);
+    document.removeEventListener('keydown', this.#onKey);
     cancelAnimationFrame(this.#raf);
     try { this.#card.hidePopover(); } catch { /* not open */ }
     this.#card.remove(); this.#ring?.remove();

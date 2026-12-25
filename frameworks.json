@@ -21,7 +21,7 @@
           "edits": [
             { "file": "fyrqo.config.ts", "from": "from 'fyrqo/adapters/static'", "to": "from '@fyrqo/adapter-static'" },
             { "file": "fyrqo.config.ts", "from": "css: { split: true, shared: 1 },", "to": "" },
-            { "file": "fyrqo.config.ts", "from": "css: 24 }", "to": "css: 29 }" }
+            { "file": "fyrqo.config.ts", "from": "css: 24 }", "to": "css: 30.6 }" }
           ]
         },
         { "label": "latest", "deps": { "fyrqo": "latest" } }

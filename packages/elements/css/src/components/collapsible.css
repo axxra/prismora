@@ -1,7 +1,7 @@
 /* Collapsible: content that opens and closes under a button, or a long text cut short with "Show more". */
 @layer pm.components {
   :where(.pm-collapsible) {
-    display: grid;
+    display: grid; grid-template-columns: minmax(0, 1fr);
     overflow-wrap: anywhere;
     & :where(.pm-collapsible-trigger) {
       display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3);
@@ -11,7 +11,7 @@
     }
     /* Closed is a grid row of no height, so the content animates to its own height without measuring. */
     & :where(.pm-collapsible-body) {
-      display: grid; grid-template-rows: 0fr;
+      display: grid; grid-template: 0fr / minmax(0, 1fr);
       transition: grid-template-rows var(--_t-d-in, var(--pm-duration-move)) var(--pm-ease-standard); /* expand; at once where motion is reduced */
     }
     &:where([data-open]:not([data-closing])) :where(.pm-collapsible-body) { grid-template-rows: 1fr; }
@@ -31,7 +31,13 @@
     justify-items: start; gap: var(--pm-space-2);
     & :where(.pm-collapsible-body) { display: block; inline-size: 100%; }
     /* The limit stays while the content is shorter: longer content is cut again, and is seen to be. */
-    & :where(.pm-collapsible-inner) { visibility: visible; max-block-size: var(--_preview, 6rem); & > :where(slot) { display: flow-root; } }
+    & :where(.pm-collapsible-inner) {
+      visibility: visible; max-block-size: var(--_preview, 6rem); --_held: ;
+      /* Room for the focus ring and the shadow of what is at its edges, given back outside. */
+      --_edge: max(var(--pm-ring-room), min(var(--pm-space-4), var(--pm-sf-room, 0px)));
+      box-sizing: content-box; padding: var(--_edge) var(--_edge) 0; margin: calc(0px - var(--_edge)) calc(0px - var(--_edge)) 0;
+      & > :where(slot) { display: flow-root; }
+    }
     &:where(:not([data-open], [data-fits])) :where(.pm-collapsible-inner) { mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent); }
     &:where([data-open]) :where(.pm-collapsible-inner) { max-block-size: none; }
     & :where(.pm-collapsible-trigger) {

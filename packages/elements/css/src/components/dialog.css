@@ -19,7 +19,7 @@
     --_pad-end: max(var(--_pad), var(--_at-end, 0px));
     padding-block: var(--_pad);
     padding-inline: var(--_pad-start) var(--_pad-end);
-    & > :where(header) { display: grid; gap: var(--pm-space-1); margin-block-end: var(--pm-space-4); }
+    & > :where(header) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-1); margin-block-end: var(--pm-space-4); }
     /* The close button in the corner; in a sheet, level with the title under the grab handle. */
     & > :where(.pm-dialog-close) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-end: max(var(--pm-space-3), var(--_at-end, 0px)); }
     &:where([data-sheet]) > :where(.pm-dialog-close) { inset-block-start: calc(var(--pm-sheet-top, 1.75rem) - var(--pm-space-1)); }
@@ -49,7 +49,7 @@
       margin-inline: calc(var(--_pad-start) * -1) calc(var(--_pad-end) * -1);
       padding-block: var(--pm-space-3);
       padding-inline: var(--_pad-start) var(--_pad-end);
-      overflow-y: auto;
+      overflow-y: auto; --_held: ;
       overscroll-behavior: contain;
     }
   }

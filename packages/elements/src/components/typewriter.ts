@@ -28,8 +28,8 @@ export interface PmTypewriterEvents {
  * It is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text
  * (or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and
  * with reduced motion (the system setting, or `motion="none"` / `"reduced"`) it shows the first phrase and stays
- * still. Between phrases only the letters that differ are retyped. A "Pause" button appears on keyboard focus, and after
- * the last letter the cursor stops blinking.
+ * still. Between phrases only the letters that differ are retyped. A "Pause" button appears on keyboard focus (the name
+ * of a heading or a link around it stays its words), and after the last letter the cursor stops blinking.
  * @tag pm-typewriter
  * @fires pm-change - A phrase was typed in full.
  * @fires pm-finish - With `once`: the last phrase was typed.
@@ -157,10 +157,15 @@ export class PmTypewriter extends PmElement<PmTypewriterEvents> {
 
   override render() {
     const ends = this.words.length < 2 || this.#phase === 'done';
+    const words = this.label ?? this.words.join(', ');
+    const button = !ends && !this.#still;
+    // A heading, a link or a cell is named from what is in it, and the name of a button in it would be part of that. What
+    // has a name of its own gives that name and nothing of its content (accname 1.2, steps 2D and 2F): so the words
+    // are the name of a group, and the button stays what it is, in the heading and for everybody.
     // The same steady cursor while typing and while motion is suspended.
-    return html`<span class="pm-typewriter" ?data-busy=${this._busy || this.paused || !this.#active} ?data-ends=${ends}><span class="sr">${this.label ?? this.words.join(', ')}</span><span aria-hidden="true">${this._text}</span>${
+    return html`<span class="pm-typewriter" role=${button ? 'group' : nothing} aria-label=${button ? words : nothing} ?data-busy=${this._busy || this.paused || !this.#active} ?data-ends=${ends}><span class="sr">${words}</span><span aria-hidden="true">${this._text}</span>${
       this.noCursor ? nothing : html`<span class="pm-typewriter-cursor" part="cursor" aria-hidden="true"></span>`}${
-      ends || this.#still ? nothing : html`<button type="button" class="pm-typewriter-toggle" @focus=${this.#inside} @click=${() => { this.paused = !this.paused; }}>${translate(this, this.paused ? 'Play' : 'Pause')}</button>`}</span>`;
+      button ? html`<button type="button" class="pm-typewriter-toggle" @focus=${this.#inside} @click=${() => { this.paused = !this.paused; }}>${translate(this, this.paused ? 'Play' : 'Pause')}</button>` : nothing}</span>`;
   }
 }
 

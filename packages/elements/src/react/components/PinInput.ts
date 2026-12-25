@@ -10,7 +10,7 @@ import '#element/pin-input';
 
 /** PIN / one-time code input: one box per character, paste-aware, autofills SMS codes (`autocomplete="one-time-code"`). — `<pm-pin-input>` */
 export interface PinInputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
-  /** Number of characters. */
+  /** Number of characters (1 to 100). */
   length?: number;
   /** `numeric` (default) or `alphanumeric`. */
   type?: 'numeric' | 'alphanumeric';

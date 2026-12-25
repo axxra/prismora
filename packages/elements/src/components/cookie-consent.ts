@@ -119,7 +119,8 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
     // Another question starts over. The same list set again (an app that renders) does not touch what was switched.
     if (changed.has('storageKey') || changed.has('version')) this._draft = {};
     if ((changed.has('categories') || changed.has('storageKey') || changed.has('version')) && this.consent === null) this.open = true;
-    if (this.inline) this._custom = true;
+    if (this.inline) { this._custom = true; if (changed.has('inline')) this.open = true; }
+    else if (changed.get('inline')) this._custom = false;
   }
 
   #store(action: 'accept' | 'reject' | 'save') {

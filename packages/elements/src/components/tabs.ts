@@ -266,6 +266,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     const focus = this.activation === 'manual' ? tabs.find(tab => tab.matches(':focus') && !tab.hasAttribute('disabled')) : undefined;
     tabs.forEach((tab, i) => {
       tab.slot = 'tab';
+      // One that came later changes its width too.
+      this.#ro?.observe(tab);
       tab.setAttribute('role', 'tab');
       tab.id ||= nextId('tab');
       const on = i === this.selected;

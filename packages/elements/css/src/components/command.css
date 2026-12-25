@@ -6,7 +6,10 @@
     overflow: hidden;
     align-self: start;
     /* How far below the top of the screen it opens: --pm-command-top on the palette or a parent. */
-    margin-block-start: var(--pm-command-top, min(15vh, 8rem));
+    --_top: var(--pm-command-top, min(15vh, 8rem));
+    margin-block-start: var(--_top);
+    /* In a low window its foot stays on the screen, and the results scroll. */
+    max-block-size: min(100dvh - var(--_top) - var(--pm-space-2), 48rem);
   }
   :where(.pm-command-search) {
     display: flex;
@@ -30,7 +33,7 @@
   /* How tall the results may grow before they scroll: --pm-command-list-height on the palette (rows of two or three
      lines want more than one-line actions). */
   :where(.pm-command) :where(.pm-listbox) { --_lb-max: var(--pm-command-list-height, var(--pm-listbox-max, 22rem)); padding: var(--pm-space-2); }
-  :where(.pm-command) :where(.pm-option) { gap: var(--pm-space-3); }
+  :where(.pm-command) :where(.pm-option) { gap: var(--pm-space-3); overflow-wrap: anywhere; } /* an item's own markup breaks a long word too */
   /* An item with a description: the label over a muted line or two (a page's description in a docs search). */
   :where(.pm-command-text) {
     flex: 1;
@@ -101,7 +104,7 @@
       margin: 0;
       margin-block-start: 0;
       padding-block-start: var(--pm-safe-top, 0px);
-      border-radius: 0 0 var(--pm-radius-surface) var(--pm-radius-surface);
+      --_r: min(var(--pm-radius-surface), var(--pm-space-12)); border-radius: 0 0 var(--_r) var(--_r);
       max-block-size: 85dvh;
     }
     :where(.pm-command) :where(.pm-listbox) { --_lb-max: var(--pm-command-list-height, 60dvh); }

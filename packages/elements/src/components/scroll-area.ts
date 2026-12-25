@@ -8,6 +8,21 @@ import scrollAreaCss from '../styles/scroll-area';
 
 type Edge = 'top' | 'bottom' | 'start' | 'end';
 
+/** What says that more is on its way, or that it failed, is no content that was added. */
+const NEWS = 'pm-spinner, pm-skeleton, pm-alert, [role="status"], [role="alert"]';
+/** How many elements of content are in it. A box with nothing in it but news is news, and an area inside is one element: it tells of its own end. */
+const count = (parent: Element): number => {
+  let all = 0;
+  // By neighbour: some browsers take three times as long to go through `children`.
+  for (let el = parent.firstElementChild; el; el = el.nextElementSibling) {
+    if (el.matches(NEWS)) continue;
+    const area = el.localName === 'pm-scroll-area';
+    const inside = area ? 0 : count(el);
+    if (area || inside || !el.firstElementChild || Array.from(el.childNodes).some((node) => node instanceof Text && node.data.trim())) all += 1 + inside;
+  }
+  return all;
+};
+
 export interface PmScrollAreaEvents {
   'pm-scroll-end': void;
 }
@@ -35,7 +50,7 @@ export interface PmScrollAreaEvents {
  * @cssprop --pm-scroll-height - Highest the box grows before it scrolls (default 20rem).
  * @cssprop --pm-scroll-fade - Length of an edge fade (default 1.5rem).
  * @cssprop --pm-scroll-shadow - Depth of an edge shadow (default 0.75rem).
- * @fires pm-scroll-end - The end of the content is in view: once each time that the reader scrolls there, and at the start when all of it fits.
+ * @fires pm-scroll-end - The end of the content is in view: once each time that the reader scrolls there, at the start when all of it fits, and again when there is more content than before and the end is still in view. Content that is replaced, or taken out and put back, is not more, and a cleared list that is filled again is told of only once it has more than it had. An area that was empty or hidden starts anew. A spinner, a skeleton, an alert, what has the role `status` or `alert`, and a box with nothing else in it do not count.
  * @csspart arrow - The buttons at each side that move a row (with `arrows`).
  * @example <pm-scroll-area label="Activity" style="--pm-scroll-height: 10rem"><p>Ada signed in</p><p>Invoice 1042 paid</p><p>Grace joined the team</p></pm-scroll-area>
  */
@@ -67,6 +82,11 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
   #ro?: ResizeObserver | undefined;
   #mo?: MutationObserver | undefined;
   #atEnd = false;
+  /** How much content there is, and whether that has to be counted again. */
+  #count = 0;
+  #stale = true;
+  /** How much there was when the end was told of last. Only more than that is told of while the end stays in view. */
+  #told = 0;
 
   constructor() {
     super();
@@ -91,9 +111,10 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
     if (typeof ResizeObserver === 'function') this.#ro = new ResizeObserver(() => this.#measure());
     // Content that grows without changing the box's size (a row added at the end) is seen through the slot's nodes.
     if (typeof MutationObserver === 'function') {
-      this.#mo = new MutationObserver(() => this.#measure());
+      this.#mo = new MutationObserver(() => { this.#stale = true; this.#measure(); });
       this.#mo.observe(this, { childList: true, subtree: true, characterData: true });
     }
+    this.#stale = true;
     if (this.hasUpdated) { this.#watch(); this.#observe(); }
   }
   override disconnectedCallback() {
@@ -158,14 +179,20 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
     if (inline && b.scrollWidth - b.clientWidth - x > slack) more.push('end');
     const overflows = (block && b.scrollHeight - b.clientHeight > slack) || (inline && b.scrollWidth - b.clientWidth > slack);
     const shown = b.clientHeight > 0 && (overflows || this.childElementCount > 0);
+    // Content that fits has its end in view from the start.
+    const atEnd = shown && !more.includes(this.orientation === 'horizontal' ? 'end' : 'bottom');
+    if (atEnd && this.#stale) { this.#count = count(this); this.#stale = false; }
     return () => {
       this._more = more.join(' ');
       this._overflows = overflows;
-      // The end is reached: once, until the reader moves away from it again (or more content arrives). Content that fits
-      // has its end in view from the start.
-      const atEnd = shown && !more.includes(this.orientation === 'horizontal' ? 'end' : 'bottom');
-      if (atEnd && !this.#atEnd) this.emit('pm-scroll-end');
+      // The end is reached: once, until the reader moves away from it, or there is more content than there ever was
+      // since and it is still in view. What was hidden and comes back, or is drawn again, is never more: an app that
+      // takes something out while it loads is not asked for ever.
+      const tell = atEnd && (!this.#atEnd || this.#count > this.#told);
       this.#atEnd = atEnd;
+      if (!tell) return;
+      this.#told = this.#count;
+      this.emit('pm-scroll-end');
     };
   };
 

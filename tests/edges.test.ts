@@ -8,6 +8,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
+import { CATALOG } from '../packages/elements/src/catalog';
 import { PARAMS } from '../packages/elements/src/theme/params';
 import { DEMOS, openLooks, ring } from './looks';
 import { launch, serve, settle } from './serve';
@@ -30,6 +31,7 @@ const SQUARE: [part: RegExp, why: string][] = [
   [/^pm-data-table: .*>> td/, 'a cell of a table'],
   [/^pm-button-group: /, 'a button between two others'],
   [/^pm-list: .*pm-list-main/, 'a row between two lines'],
+  [/^pm-drawer: .*dialog\.pm-drawer/, 'a panel along an edge of the screen'],
 ];
 /** Goes on to what `key` focuses, and notes what is wrong with its ring: more than one, a side with a gap, or straight corners. */
 async function ringAt(page: Page, key: string, seen: Set<string>, wrong: string[]): Promise<boolean> {
@@ -148,6 +150,230 @@ describe('edge cases', () => {
     expect(errors).toEqual([]);
   });
 
+  /** The demos with every text of a person (words between tags, labels, titles, the words of data in JSON) replaced. */
+  const say = (page: Page, text: string) => page.evaluate(async ({ html, text }) => {
+    const words = /^(?:label|title|name|text|description|heading|hint|error|summary|caption|prefix)$/;
+    const walk = (v: unknown, key = ''): unknown => (typeof v === 'string' ? (words.test(key) ? text : v) : Array.isArray(v) ? v.map((x) => walk(x, key))
+      : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)])) : v);
+    const json = (value: string) => { try { return JSON.stringify(walk(JSON.parse(value))); } catch { return value; } };
+    const demos = document.createElement('template');
+    demos.innerHTML = html;
+    for (const el of demos.content.querySelectorAll('*')) {
+      for (const { name, value } of [...el.attributes]) {
+        if (/^\s*[[{]/.test(value)) el.setAttribute(name, json(value));
+        else if (value && (name === 'name' ? el.localName === 'pm-avatar' : words.test(name))) el.setAttribute(name, text);
+      }
+      for (const node of el.childNodes) if (node instanceof Text && /[a-z]{2}/i.test(node.data) && !el.matches('style, script')) node.data = text;
+    }
+    document.querySelector('#stage')?.replaceChildren(demos.content);
+    for (let k = 0; k < 4; k++) await new Promise(requestAnimationFrame);
+  }, { html: DEMOS, text });
+
+  /** Parts that may be wider than their demo: a scrolling row, what hangs off a corner, what lies under a row until it is swiped, and the page's own markup in a demo. */
+  const WIDER = /^(?:pm-(?:slider|kbd|command|divider|format-number|menu|popover|nav-filter|marquee|carousel|scroll-area|back-to-top|spinner|app|app-bar|pull-refresh|calendar|context-menu|description-list|code-block): |pm-indicator: .*pm-indicator-badge|pm-inline-edit: .*pm-input-text|pm-input: span|pm-list: (?:pm-button|pm-icon|span)|.*(?:pm-list-actions|pm-collapsible-inner))/;
+  for (const [what, text] of [
+    ['a label of 80 letters', 'A label much longer than anyone would plan for, to see what wraps and what is cut'],
+    ['one word of 60 letters', 'Donaudampfschifffahrtsgesellschaftskapitaensmuetzenabzeichen'],
+  ] as const) {
+    test(`${what} breaks inside its element on a phone, in every demo`, async () => {
+      const { page, errors } = await openLooks(browser, server.port, '', { viewport: { width: 320, height: 800 }, hasTouch: true });
+      await page.addStyleTag({ content: 'body { padding: 1rem !important; } #stage { display: block !important; } [data-demo] { margin-block-end: 2rem; }' });
+      await say(page, text);
+      const out = await page.evaluate(() => [...document.querySelectorAll('[data-demo]')].flatMap((demo) => {
+        const { up, inside, name } = window.looks;
+        return inside(demo).flatMap((el) => {
+          if (el === demo || el.closest('svg') || getComputedStyle(el).position === 'fixed') return [];
+          const { left, right, width } = el.getBoundingClientRect();
+          // The box that ends it: one that cuts what is in it, or the demo. In one that scrolls everything is reached.
+          let box = up(el);
+          for (; box && box !== demo; box = up(box)) if (getComputedStyle(box).overflowX !== 'visible') break;
+          if (!box || width <= 1) return [];
+          const { overflowX, textOverflow, clipPath } = getComputedStyle(box);
+          const edge = box.getBoundingClientRect();
+          if (edge.width <= 1 || /auto|scroll/.test(overflowX) || textOverflow === 'ellipsis' || clipPath !== 'none') return [];
+          return right > edge.right + 1.5 || left < edge.left - 1.5 ? [`${name(el)}: ${Math.round(left - edge.left)} to ${Math.round(right - edge.right)}`] : [];
+        });
+      }));
+      expect(out.filter((part) => !WIDER.test(part))).toEqual([]);
+      expect(errors).toEqual([]);
+      await page.context().close();
+    });
+  }
+
+  test('with text at twice its size on a phone, a menu and the bar of a zoomed picture are no wider than the screen or the picture', async () => {
+    const { page } = await openLooks(browser, server.port, `<button id="b" popovertarget="m">File</button><pm-menu id="m"><button role="menuitem">Open</button></pm-menu>
+      <pm-zoom label="Plan"><div style="block-size: 30rem">A plan</div></pm-zoom>`, { viewport: { width: 320, height: 640 } });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; document.body.style.padding = '1rem'; });
+    await page.locator('#b').click();
+    const [menu, view, bar] = await Promise.all(['#m', 'pm-zoom .pm-zoom', 'pm-zoom .pm-zoom-bar'].map((at) => page.locator(at).evaluate((el) => { const { left, right } = el.getBoundingClientRect(); return { left, right }; })));
+    expect(menu!.left).toBeGreaterThanOrEqual(0);
+    expect(menu!.right).toBeLessThanOrEqual(320);
+    expect(bar!.left).toBeGreaterThanOrEqual(view!.left);
+    await page.context().close();
+  });
+
+  test('in a low window the notifications and the command palette end on the screen, header and foot too', async () => {
+    const demo = (tag: string) => DEMOS.split('\n').join('\n').match(new RegExp(`<section data-demo="${tag}">[^]*?</section>`))?.[0];
+    for (const [tag, panel, width, height] of [['pm-notification-center', '#notify', 320, 480], ['pm-notification-center', '#notify', 900, 560], ['pm-command', 'dialog.pm-command', 700, 300]] as const) {
+      const { page } = await openLooks(browser, server.port, demo(tag), { viewport: { width, height } });
+      await page.addStyleTag({ content: 'h1 { display: none; }' });
+      await page.locator('[data-demo] button').first().click();
+      await settle(page);
+      const box = await page.locator(panel).evaluate((el) => { const { left, top, right, bottom } = el.getBoundingClientRect(); return { left, top, right, bottom, over: el.scrollWidth - el.clientWidth }; });
+      expect([tag, box.left >= 0, box.top >= 0, box.right <= width, box.bottom <= height, box.over <= 0]).toEqual([tag, true, true, true, true, true]);
+      await page.context().close();
+    }
+  });
+
+  test('on a phone everything of a crowded bar, a tour, a zoomed picture, a slider and a command palette is on the screen', async () => {
+    const word = 'Donaudampfschifffahrtsgesellschaftskapitaensmuetzenabzeichen';
+    const CASES: [what: string, html: string, box: string, rem?: string][] = [
+      ['a bar', '<pm-app-bar heading="Quarterly revenue report" back="#x" show-back="always" nav-toggle><pm-badge>Waiting for approval</pm-badge><pm-button slot="end">Export everything</pm-button><pm-button slot="end">Save</pm-button><pm-avatar slot="end" name="Ada L"></pm-avatar></pm-app-bar>', 'header.pm-app-bar'],
+      ['a tour', `<button id="new" commandfor="tour" command="--start">New</button><pm-tour id="tour" steps='[{"target":"#new","title":"Create","text":"Start here."},{"title":"Two"}]'></pm-tour>`, '.pm-tour-card', '200%'],
+      ['a zoomed picture', '<pm-zoom label="Plan"><div style="block-size: 9rem">A plan</div></pm-zoom>', '.pm-zoom', '200%'],
+      ['a slider', `<pm-slider label="Size" marks='[{"value":0,"label":"Very small and quiet"},{"value":50,"label":"Something in between"},{"value":100,"label":"As large as it gets"}]'></pm-slider>`, 'body'],
+      ['a slider with a long value', `<pm-slider label="Size" show-value value="50" marks='[{"value":50,"label":"${word}"}]'></pm-slider>`, 'body'],
+      ['a command palette', `<pm-command open><pm-command-item value="a" label="Ada"><span>${word}</span><span class="pm-badge">Away</span></pm-command-item></pm-command>`, '.pm-listbox'],
+    ];
+    for (const [what, html, box, size = '100%'] of CASES) {
+      const { page } = await openLooks(browser, server.port, html, { viewport: { width: 320, height: 640 }, hasTouch: true });
+      await page.addStyleTag({ content: `html { font-size: ${size}; } h1 { display: none; } body { padding: 16px !important; } #stage { display: block !important; }` });
+      if (what === 'a tour') { await page.locator('#new').click(); await page.locator('.pm-tour-card button').last().click(); }
+      await settle(page);
+      const out = await page.evaluate((box) => {
+        const { all, inside, name, visible } = window.looks;
+        const holder = all().concat(document.body).find((el) => el.matches(box))!;
+        const { left, right, top, bottom } = holder.getBoundingClientRect();
+        const lost = inside(holder).filter((el) => {
+          const r = el.getBoundingClientRect();
+          return visible(el) && r.width > 1 && !el.closest('svg') && (r.left < Math.max(0, left) - 1 || r.right > Math.min(innerWidth, right) + 1 || (box === '.pm-zoom' && (r.top < top - 1 || r.bottom > bottom + 1)));
+        }).map((el) => name(el));
+        // What it is for still has room.
+        for (const el of inside(holder)) if (el.matches('input, .pm-zoom-btn') && visible(el) && el.getBoundingClientRect().width < 24) lost.push(`${name(el)} has no width`);
+        return document.documentElement.scrollWidth > innerWidth ? [...lost, 'the page scrolls sideways'] : lost;
+      }, box);
+      expect([what, out]).toEqual([what, []]);
+      await page.context().close();
+    }
+  });
+
+  test('a block of a template that runs right to left has every arrow, thumb and mark on its side, though the page never set a direction', async () => {
+    // `openLooks` moves the content of a template into the page, as an app that renders with templates does.
+    const { page } = await openLooks(browser, server.port, `<div dir="rtl">
+      <pm-switch label="On" checked></pm-switch><pm-select label="Plan" options='["One","Two"]'></pm-select>
+      <pm-slider label="Size" marks='[0,50,100]'></pm-slider><pm-pagination total="90" page="2"></pm-pagination>
+    </div><div dir="ltr"><pm-switch label="On" checked></pm-switch></div>`);
+    expect(await page.evaluate(() => {
+      const at = (selector: string, host: string) => [...document.querySelectorAll(host)].map((el) => el.shadowRoot?.querySelector(selector)?.matches(':dir(rtl)'));
+      return [at('input', 'pm-switch'), at('select', 'pm-select'), at('.pm-slider-mark', 'pm-slider'), at('.pm-page-btn > svg', 'pm-pagination'), document.documentElement.dir];
+    })).toEqual([[true, false], [true], [true], [true], '']);
+    await page.context().close();
+  }, 60_000);
+
+  test('twelve avatars go on in a second row on a phone, and three stand where they stood', async () => {
+    const group = (n: number) => `<pm-avatar-group>${Array.from({ length: n }, (_, i) => `<pm-avatar name="Ada ${i}"></pm-avatar>`).join('')}</pm-avatar-group>`;
+    const { page } = await openLooks(browser, server.port, `<div>${group(12)}</div><div>${group(3)}</div>`, { viewport: { width: 320, height: 700 } });
+    expect(await page.evaluate(() => {
+      const [many, few] = [...document.querySelectorAll('pm-avatar-group')].map((g) => ({ box: g.getBoundingClientRect(), of: [...g.children].map((a) => a.getBoundingClientRect()) }));
+      const size = few!.of[0]!.width;
+      return {
+        wide: document.documentElement.scrollWidth, rows: new Set(many!.of.map((r) => Math.round(r.top))).size,
+        starts: [...new Set(many!.of.filter((r, i, all) => r.top !== all[i - 1]?.top).map((r) => Math.round(r.left - many!.box.left)))],
+        few: [few!.of.map((r) => Math.round(r.left - few!.box.left)), Math.round(few!.box.width)], fits: [[0, size - 8, 2 * size - 16], 3 * size - 16].flat(2),
+      };
+    })).toEqual({ wide: 320, rows: 2, starts: [0], few: [[0, 32, 64], 104], fits: [0, 32, 64, 104] });
+    await page.context().close();
+  }, 60_000);
+
+  test('no line or area of a radar chart is drawn over the numbers of its rings', async () => {
+    const { page } = await openLooks(browser, server.port, '<pm-chart type="radar" label="A" categories=\'["One","Two","Three","Four","Five"]\' series=\'[{"name":"A","values":[4,3,5,2,4]},{"name":"B","values":[3,4,2,5,3]}]\'></pm-chart>');
+    expect(await page.evaluate(() => {
+      const root = document.querySelector('pm-chart')?.shadowRoot;
+      const marks = root?.querySelector('.pm-chart-marks'), numbers = [...root?.querySelectorAll('.pm-chart-ring-value') ?? []];
+      const edge = numbers.map((el) => { const { paintOrder, stroke, strokeWidth } = getComputedStyle(el); return paintOrder.startsWith('stroke') && stroke !== 'none' && parseFloat(strokeWidth) >= 3; });
+      return { some: numbers.length > 2, over: numbers.every((el) => marks && marks.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING), edge: edge.every(Boolean) };
+    })).toEqual({ some: true, over: true, edge: true });
+    await page.context().close();
+  }, 60_000);
+
+  test('a short label of a slider stands with its middle at its value, and every label has its line there', async () => {
+    for (const dir of ['ltr', 'rtl']) {
+      const { page } = await openLooks(browser, server.port, `<div style="inline-size: 300px"><pm-slider label="Size" marks='[0,25,50,{"value":100,"label":"As large as it gets here"}]'></pm-slider></div>`);
+      await page.evaluate((dir) => { document.documentElement.dir = dir; }, dir);
+      const off = await page.evaluate(() => {
+        const root = document.querySelector('pm-slider')!.shadowRoot!;
+        const { left, width, right } = root.querySelector('.pm-slider-marks')!.getBoundingClientRect();
+        const rtl = getComputedStyle(root.host).direction === 'rtl';
+        return [...root.querySelectorAll('.pm-slider-mark')].map((mark, i) => {
+          const box = mark.getBoundingClientRect(), line = getComputedStyle(mark, '::before');
+          const at = [0, 0.25, 0.5, 1][i]! * width;
+          const from = (x: number) => Math.abs((rtl ? right - x : x - left) - at);
+          const start = parseFloat(line.insetInlineStart);
+          return { middle: from((box.left + box.right) / 2), line: from(rtl ? box.right - start : box.left + start) };
+        });
+      });
+      expect(off.map(({ line }) => line < 1.5)).toEqual([true, true, true, true]);
+      expect(off.slice(0, 3).map(({ middle }) => middle < 1.5)).toEqual([true, true, true]);
+      await page.context().close();
+    }
+  });
+
+  test('at the roundest corners no box cuts a text in its corner, and up to 24 px a corner is as round as asked', async () => {
+    /** Texts a pixel or more past the corner of a box that cuts: the middle of a line, from the top of its capitals to its foot. */
+    const cut = () => {
+      const { all, name, up, visible } = window.looks;
+      return [...new Set(all().filter((el) => visible(el) && !el.closest('svg, select, .pm-visually-hidden')).flatMap((el) => [...el.childNodes].flatMap((node) => {
+        if (!(node instanceof Text) || !node.data.trim() || (el.shadowRoot && !node.assignedSlot)) return [];
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const half = parseFloat(getComputedStyle(el).fontSize) * 0.36;
+        return [...range.getClientRects()].flatMap((text) => {
+          for (let box = up(el); box && box.id !== 'stage'; box = up(box)) {
+            const { overflowX, position, borderTopLeftRadius, borderTopRightRadius, borderBottomLeftRadius, borderBottomRightRadius } = getComputedStyle(box);
+            const { left, top, right, bottom, width, height } = box.getBoundingClientRect();
+            const [y, x, end] = [(text.top + text.bottom) / 2, text.left - left, right - text.right];
+            for (const [dx, dy, corner] of [[x, y - half - top, borderTopLeftRadius], [end, y - half - top, borderTopRightRadius], [x, bottom - y - half, borderBottomLeftRadius], [end, bottom - y - half, borderBottomRightRadius]] as const) {
+              const r = Math.min(parseFloat(corner), width / 2, height / 2);
+              // The card of a demo that cuts because the page tells it to is the page's own.
+              if (overflowX !== 'visible' && !(box instanceof HTMLElement && box.style.overflow) && width > 60 && dx >= 0 && dy >= 0 && dx < r && dy < r && Math.hypot(r - dx, r - dy) > r + 1) return [`${name(el)} in ${name(box)}`];
+            }
+            if (/absolute|fixed/.test(position)) break;
+          }
+          return [];
+        });
+      })))];
+    };
+    const menu = (tag: string) => DEMOS.split(/\n(?=<section data-demo=)/).find((demo) => demo.startsWith(`<section data-demo="${tag}"`))!;
+    const theme = { '--pm-motion-scale': '0', '--pm-radius': '40px' };
+    const set = (page: Page, values: Record<string, string>) => page.evaluate(async (values) => { for (const [name, value] of Object.entries(values)) document.documentElement.style.setProperty(name, value); for (let k = 0; k < 3; k++) await new Promise(requestAnimationFrame); }, values);
+    const { page } = await openLooks(browser, server.port);
+    for (const density of ['1', '0.75']) {
+      await set(page, { ...theme, '--pm-density': density });
+      expect([density, await page.evaluate(cut)]).toEqual([density, []]);
+    }
+    await set(page, { '--pm-density': '1', '--pm-radius': '24px' });
+    const corners = (...of: string[]) => page.evaluate((of) => of.map((at) => getComputedStyle(window.looks.all().find((el) => el.matches(at))!).borderTopLeftRadius), of);
+    expect(await corners('.pm-accordion', '.pm-code', '.pm-vlist', '.pm-data-table', '.pm-splitter', '.pm-table-wrap:not(.pm-data-table)', '.pm-transfer-pane')).toEqual(['48px', '48px', '48px', '48px', '48px', '40px', '40px']);
+    await page.context().close();
+    for (const [tag, by] of [['pm-menu', 'button'], ['pm-popover', 'button'], ['pm-notification-center', 'button'], ['pm-command', 'button'], ['pm-combobox', 'input'], ['pm-date-picker', 'button'], ['pm-tour', 'button']] as const) {
+      const { page } = await openLooks(browser, server.port, menu(tag));
+      await set(page, theme);
+      await page.locator('[data-demo]').locator(by).first().click();
+      await settle(page);
+      expect([tag, await page.evaluate(cut)]).toEqual([tag, []]);
+      await page.context().close();
+    }
+  });
+
+  test('a value that is edited in place on a phone keeps its field and its buttons on the screen', async () => {
+    const { page } = await openLooks(browser, server.port, '<pm-inline-edit label="Name" value="Website redesign"></pm-inline-edit>', { viewport: { width: 320, height: 640 }, hasTouch: true });
+    await page.addStyleTag({ content: '#stage { display: block !important; }' });
+    await page.locator('pm-inline-edit [role=button]').click();
+    await page.locator('pm-inline-edit input').waitFor();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.context().close();
+  });
+
   // A grid or flex column stretches its children (justify-self: stretch). An element whose host grows with it must
   // keep what it pins to its corners (a status dot, a count, a close button) on its own visible box, not on the
   // stretched host: an avatar's status dot became a long ellipse at the far end of the column.
@@ -211,19 +437,32 @@ describe('edge cases', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the focus has one ring, and all of it is seen: no edge cuts it, no neighbour covers it', async () => {
-    const { page, errors } = await openRings();
+  // By groups, so that each ends in its time in every browser, on a page with the demos of its group alone.
+  const shown = CATALOG.filter((c) => !c.childOf);
+  const GROUPS = [...new Set(shown.map((c) => c.category))].flatMap((name) => {
+    const tags = shown.filter((c) => c.category === name).map((c) => c.tag);
+    return Array.from({ length: Math.ceil(tags.length / 12) }, (_, i) => ({ name: `${name} ${i + 1}`, tags: tags.slice(i * 12, (i + 1) * 12) }));
+  });
+  test('the groups of the focus ring have every demo', () => {
+    expect(GROUPS.flatMap(({ tags }) => tags).toSorted()).toEqual([...DEMOS.matchAll(/^<section data-demo="([^"]+)"/gm)].map(([, tag]) => tag!).toSorted());
+  });
+  test.each(GROUPS)('the focus has one ring, and all of it is seen, no edge cuts it, no neighbour covers it: $name', async ({ tags }) => {
+    const { page, errors } = await openRings(DEMOS.split(/\n(?=<section data-demo=)/).filter((demo) => tags.some((tag) => demo.startsWith(`<section data-demo="${tag}"`))).join('\n'));
     const wrong: string[] = [];
-    let stops = 0;
-    for (let d = 0; ; d++) {
-      const demo = await page.evaluate((d) => {
+    for (const tag of tags) {
+      // Whether there is anything to stop at.
+      const stops = await page.evaluate(async (tag) => {
         document.querySelector('[data-here]')?.removeAttribute('data-here');
-        const demo = document.querySelectorAll('[data-demo]')[d];
-        demo?.setAttribute('data-here', '');
+        const demo = document.querySelector<HTMLElement>(`[data-demo="${tag}"]`)!;
+        demo.setAttribute('data-here', '');
         window.scrollTo(0, 0);
-        return !!demo;
-      }, d);
-      if (!demo) break;
+        // The Tab key goes on from here, wherever the one before ended.
+        demo.tabIndex = -1;
+        demo.focus();
+        // A bar gives one of its buttons to the Tab key as soon as it is seen.
+        for (let k = 0; k < 2; k++) await new Promise(requestAnimationFrame);
+        return window.looks.inside(demo).some((el) => el.matches('button:enabled, a[href], input:enabled, select:enabled, textarea:enabled, [tabindex="0"]') && window.looks.visible(el));
+      }, tag);
       const seen = new Set<string>();
       for (let stop = 0; stop < 60 && await ringAt(page, 'Tab', seen, wrong); stop++) {
         // One of a group, whose others are reached with the arrow keys.
@@ -235,12 +474,41 @@ describe('edge cases', () => {
         });
         if (more) for (const key of ['ArrowDown', 'ArrowRight']) await ringAt(page, key, seen, wrong);
       }
-      stops += seen.size;
-      await page.evaluate(() => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; if (el instanceof HTMLElement) el.blur(); });
+      if (stops && !seen.size) wrong.push(`${tag}: the Tab key stops nowhere`);
     }
     expect(wrong).toEqual([]);
-    expect(stops).toBeGreaterThan(180);
     expect(errors).toEqual([]);
+    await page.context().close();
+  });
+
+  test('a panel at an edge of the screen has its whole ring on the screen', async () => {
+    const { page } = await openRings(`<section data-demo="d" data-here><pm-drawer open heading="Filters"><button>One</button></pm-drawer></section>`);
+    // By the keyboard: a ring is only drawn then.
+    await page.keyboard.press('Tab');
+    for (const side of ['end', 'start', 'top', 'bottom']) {
+      const { box, off } = await page.evaluate(async (side) => {
+        document.querySelector('pm-drawer')!.setAttribute('side', side);
+        for (let k = 0; k < 3; k++) await new Promise(requestAnimationFrame);
+        // Firefox and Safari stop at the dialog itself.
+        const dialog = document.querySelector('pm-drawer')!.shadowRoot!.querySelector('dialog')!;
+        dialog.tabIndex = -1;
+        dialog.focus();
+        const { left, top, right, bottom } = dialog.getBoundingClientRect();
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(dialog);
+        return { box: [left, top, innerWidth - right, innerHeight - bottom], off: outlineStyle === 'none' ? NaN : parseFloat(outlineWidth) + parseFloat(outlineOffset) };
+      }, side);
+      expect([side, Math.min(...box) - off > -0.1]).toEqual([side, true]);
+    }
+    await page.context().close();
+  });
+
+  test('in a command palette the Tab key leaves the focus where the search is typed', async () => {
+    const { page } = await openLooks(browser, server.port, '<pm-command open><pm-command-item value="a">Open</pm-command-item></pm-command>');
+    const held = () => page.evaluate(() => document.querySelector('pm-command')!.shadowRoot!.activeElement?.localName);
+    expect(await held()).toBe('input');
+    await page.evaluate(() => { const dialog = document.querySelector('pm-command')!.shadowRoot!.querySelector('dialog')!; dialog.tabIndex = -1; dialog.focus(); });
+    expect(await held()).toBe('input');
+    await page.context().close();
   });
 
   test('so it has in what opens: a dialog, a panel, a picker, a list of commands', async () => {
@@ -256,7 +524,8 @@ describe('edge cases', () => {
       await page.locator('[data-here]').locator(by).first().click();
       const seen = new Set<string>();
       for (let stop = 0; stop < 8; stop++) await ringAt(page, 'Tab', seen, wrong);
-      if (seen.size < 2) wrong.push(`${tag}: nothing opened`);
+      // In a command palette the search is the one stop.
+      if (seen.size < (tag === 'pm-command' ? 1 : 2)) wrong.push(`${tag}: nothing opened`);
       expect(errors).toEqual([]);
       await page.context().close();
     }

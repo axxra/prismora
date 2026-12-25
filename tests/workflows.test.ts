@@ -2137,6 +2137,19 @@ describe('an `error` is about the value it was set for', () => {
   });
 });
 
+test('a composer in a fieldset that is turned off takes and sends nothing, and is as it was after that', async () => {
+  await mount('<form><fieldset id="set" disabled><pm-composer label="Message" value="Hello"></pm-composer></fieldset></form>');
+  const state = () => page.evaluate(() => {
+    const el = document.querySelector('pm-composer')!;
+    const [text, send] = ['input', 'send'].map((part) => el.shadowRoot!.querySelector<HTMLTextAreaElement | HTMLButtonElement>(`[part="${part}"]`)!);
+    return { text: text!.disabled, send: send!.disabled, own: el.hasAttribute('disabled') };
+  });
+  expect(await state()).toEqual({ text: true, send: true, own: false });
+  await page.evaluate(() => { document.querySelector<HTMLFieldSetElement>('#set')!.disabled = false; });
+  await updated(page);
+  expect(await state()).toEqual({ text: false, send: false, own: false });
+});
+
 describe('Back to a page with a form that was being filled in', () => {
   /** A page of its own, with the forms in its HTML as a server sends them. Browsers tell forms apart by their action. */
   const serveForms = async (forms: string[]) => {
@@ -2185,6 +2198,29 @@ describe('Back to a page with a form that was being filled in', () => {
     // What the page gave a field is still its default.
     await page.evaluate(() => { for (const form of document.forms) form.reset(); });
     expect(await sent()).toEqual(start[0]);
+  });
+
+  test('a message that was being written comes back, with the people it names, and a sent one does not', async () => {
+    const people = JSON.stringify([{ id: 'u1', label: 'Ada Lovelace' }, { id: 'u2', label: 'Grace Hopper' }]);
+    await open([`<pm-composer label="Message" mentions='${people}'></pm-composer>`]);
+    const box = page.locator('pm-composer textarea');
+    await box.pressSequentially('@Ada');
+    await page.keyboard.press('Enter');
+    await box.pressSequentially('see you at ten');
+    const written = await box.inputValue();
+    expect(written).toContain('Ada Lovelace');
+    await leaveAndReturn();
+    expect(await box.inputValue()).toBe(written);
+    // The form sends nothing of it, as before.
+    expect(await sent()).toEqual({});
+    const message = await page.evaluate(() => new Promise((done) => {
+      document.addEventListener('pm-send', (e) => { done((e as CustomEvent).detail); }, { once: true });
+      document.querySelector('pm-composer')?.shadowRoot?.querySelector<HTMLElement>('[part="send"]')?.click();
+    }));
+    expect(message).toEqual({ value: written, mentions: ['u1'] });
+    await updated(page);
+    await leaveAndReturn();
+    expect(await box.inputValue()).toBe('');
   });
 
   test('several chosen values come back as the list they were, a comma in one of them included', async () => {
@@ -2276,6 +2312,59 @@ describe('Back to a page with a form that was being filled in', () => {
     // What it was, or the default where the browser kept nothing for it: never what another field held.
     const wrong = Object.entries(back).filter(([name, held]) => !Bun.deepEquals(held, left[name]) && !Bun.deepEquals(held, start[name]));
     expect(wrong).toEqual([]);
+  });
+
+  // Chrome and WebKit give fields with one name their texts back by their order in the page, native ones too.
+  test.skipIf(BROWSER !== 'firefox').each([
+    { what: 'adds one in front of the empty ones', change: 'form.prepend(row)', typed: [] },
+    { what: 'moves the first to the end', change: 'form.append(form.firstElementChild)' },
+    { what: 'takes the first out', change: 'form.firstElementChild.remove()' },
+    { what: 'puts a new one in the place of the first', change: 'form.firstElementChild.replaceWith(row)' },
+  ])('fields with one name do not get the text of each other after a script $what', async ({ change, typed }) => {
+    const ids = ['ada', 'bea', 'cem'];
+    await open([ids.map((id) => `<pm-input id="${id}" name="guest" label="Guest"></pm-input>`).join('')]);
+    for (const id of typed ?? ids) await page.locator(`#${id} input`).fill(`Text of ${id}`);
+    await updated(page);
+    await page.evaluate((code) => {
+      const row = Object.assign(document.createElement('pm-input'), { id: 'new', name: 'guest', label: 'Guest' });
+      new Function('form', 'row', code)(document.forms[0], row);
+    }, change);
+    await updated(page);
+    for (const field of await page.locator('#new input').all()) await field.fill('Text of new');
+    await updated(page);
+    await leaveAndReturn();
+    const back = await page.evaluate(() => [...document.querySelectorAll('pm-input')].map((el) => [el.id, el.value] as const));
+    expect(back.map(([id]) => id)).toEqual(ids);
+    expect(back.filter(([id, value]) => value && value !== `Text of ${id}`)).toEqual([]);
+  });
+
+  test('the text of a field that was taken out of the page does not come back', async () => {
+    await open(['<pm-input name="iban" label="IBAN"></pm-input><pm-textarea name="notes" label="Notes"></pm-textarea><pm-button type="submit">Send</pm-button>']);
+    await page.locator('pm-input input').fill('DE00 1234');
+    await updated(page);
+    await page.evaluate(() => { document.querySelector('pm-input')?.remove(); });
+    await updated(page);
+    await leaveAndReturn();
+    expect(await sent()).toEqual({ iban: [''], notes: [''] });
+  });
+
+  test('a change of one field is written to that field only', async () => {
+    await open(['<pm-input name="last" label="Last"></pm-input>']);
+    const writes = await page.evaluate(async () => {
+      const form = document.forms[0]!;
+      const boxes = Array.from({ length: 40 }, (_, i) => Object.assign(document.createElement('pm-checkbox'), { name: `box-${i}`, textContent: 'Box' }));
+      for (const box of boxes) form.prepend(box);
+      await Promise.all(boxes.map((box) => box.updateComplete));
+      const { setFormValue } = ElementInternals.prototype;
+      let writes = 0;
+      ElementInternals.prototype.setFormValue = function (...args) { writes++; setFormValue.apply(this, args); };
+      for (const box of boxes) box.checked = true;
+      await Promise.all(boxes.map((box) => box.updateComplete));
+      ElementInternals.prototype.setFormValue = setFormValue;
+      return writes;
+    });
+    expect(writes).toBeGreaterThanOrEqual(40);
+    expect(writes).toBeLessThanOrEqual(80);
   });
 
   test('a password, a one-time code and a field with autocomplete="off" come back empty, as native ones do', async () => {
@@ -3367,6 +3456,85 @@ describe('pm-editor: what a person writes is what the form sends', () => {
     expect(await value()).toBe('<p>See <a href="https://example.com" rel="noopener noreferrer">https://example.com</a> now</p>');
   });
 
+  test('pm-input comes for a change alone, not for a tool, a key or a paste that changes nothing', async () => {
+    await open('<p>One two</p>');
+    await listen();
+    await goTo('One two');
+    // Bold for the next letter, and off again: nothing is written yet.
+    for (const tool of ['Bold', 'Bold', 'Clear formatting', 'Undo', 'Redo']) await press(tool);
+    await keys('Delete');
+    await paste('<img src="data:," alt="">');
+    // The browser says that it wrote something, and the text is the same.
+    await area().evaluate((el) => { el.dispatchEvent(new InputEvent('input', { inputType: 'insertReplacementText', bubbles: true })); });
+    expect(await heard()).toEqual([]);
+    await type('!');
+    expect(await heard()).toEqual(['<p>One two!</p>']);
+  });
+
+  test('the words that are selected stay selected while a tool is pressed, and the tool is for them', async () => {
+    const selected = () => page.evaluate(() => getSelection()?.toString().trim());
+    await open('<p>One two</p>');
+    await area().getByText('One two').dblclick({ position: { x: 5, y: 5 } });
+    await page.getByRole('button', { name: 'Underline' }).hover();
+    await page.mouse.down();
+    expect([await selected(), await area().evaluate((el) => el === document.activeElement)]).toEqual(['One', true]);
+    await page.mouse.up();
+    expect((await value()).replace(/ (?=<\/u>)/, '')).toMatch(/^<p><u>One<\/u> ?two<\/p>$/);
+    expect(await selected()).toBe('One');
+    // Pressed before the browser has told of the last move of the selection: the tool is for what is selected now.
+    await open('<p>One</p><p>Two</p>');
+    await goTo('One');
+    await area().evaluate((el) => {
+      const line = el.lastElementChild;
+      if (line) getSelection()?.selectAllChildren(line);
+      el.closest('pm-editor')?.querySelector<HTMLElement>('[data-tool="italic"]')?.click();
+    });
+    expect(await value()).toBe('<p>One</p><p><i>Two</i></p>');
+  });
+
+  test('the next letter after a pasted link stands beside it: in an empty editor, at the end and in the middle of a line', async () => {
+    const link = '<a href="https://example.com/" rel="noopener noreferrer">site</a>';
+    for (const [html, moves, result] of [
+      ['', [], `<p>${link}!</p>`],
+      ['<p>See</p>', ['End'], `<p>See${link}!</p>`],
+      ['<p>See</p>', ['Home'], `<p>${link}!See</p>`],
+      ['<p>See now</p>', ['Home', 'ArrowRight', 'ArrowRight', 'ArrowRight'], `<p>See${link}! now</p>`],
+    ] as const) {
+      await open(html);
+      await area().click();
+      await keys(...moves);
+      await paste(link);
+      await type('!');
+      expect(await value()).toBe(result);
+    }
+  });
+
+  test('a tool pressed after a link is for the next letter, beside the link', async () => {
+    const link = '<a href="https://example.com/" rel="noopener noreferrer">site</a>';
+    for (const [html, result] of [['', `<p>${link}<b>!?</b></p>`], ['<p>See</p>', `<p>See${link}<b>!?</b></p>`], ['<ul><li>See</li></ul>', `<ul><li>See${link}<b>!?</b></li></ul>`]] as const) {
+      await open(html);
+      await area().click();
+      await keys('End');
+      await paste(link);
+      await press('Bold');
+      await type('!?');
+      expect(await value()).toBe(result);
+    }
+    // In the middle of a link it is for the link.
+    await open(`<p>${link}</p>`);
+    await area().getByRole('link').click();
+    await keys('Home', 'ArrowRight', 'ArrowRight', 'ControlOrMeta+b');
+    await type('!');
+    expect(await value()).toBe(`<p>${link.replace('site', 'si<b>!</b>te')}</p>`);
+  });
+
+  test('pasted: the space beside a block makes no line, and the space between words stays', async () => {
+    for (const html of ['<div> <span>One</span></div><p>Two</p>', '\n<p>One</p>\n<p>Two</p>\n', '<html><body>\n<!--StartFragment--> \n<p>One</p> <p>Two</p><!--EndFragment-->\n</body></html>']) {
+      expect([html, await pasted(html)]).toEqual([html, '<p>One</p><p>TwoX</p>']);
+    }
+    expect(await pasted('<b>One</b> <i>two</i> three')).toBe('<p><b>One</b> <i>two</i> threeX</p>');
+  });
+
   test('undo and redo go through typing, a list and a paste, with the caret', async () => {
     await open('<p>One</p>');
     await listen();
@@ -3539,9 +3707,56 @@ describe('pm-editor: what a person writes is what the form sends', () => {
     expect(await value()).toBe(joined);
   });
 
+  /** What a paste of this into an empty editor makes of it: `X` stands where the caret is afterwards. */
+  const pasted = async (html: string) => {
+    await open();
+    await area().click();
+    await paste(html, 'the plain text');
+    await type('X');
+    return value();
+  };
+
+  test('pasted: text that its page hides stays away, and what is shown inside of it comes', async () => {
+    for (const [what, html, result] of [
+      ['a style', '<p>Seen<span style="display:none">gone</span></p><p style="display: none !important">gone</p><p>end</p>', '<p>Seen</p><p>endX</p>'],
+      ['the attribute', '<div hidden>gone</div><ul><li>One</li><li hidden>gone</li></ul><p>end</p>', '<ul><li>One</li></ul><p>endX</p>'],
+      ['the attribute, with a style that shows it', '<p hidden style="display:block">Seen</p><p>end</p>', '<p>Seen</p><p>endX</p>'],
+      ['hidden text of Word', "<p class=MsoNormal>Seen<span style='display:none;mso-hide:all'> gone</span><b><span style='mso-hide:all'>gone</span></b><o:p></o:p></p><p class=MsoNormal>end</p>", '<p>Seen</p><p>endX</p>'],
+      ['invisible', '<p style="visibility:hidden">gone<br>gone <b>gone</b> <span style="visibility:visible">Seen</span></p><p>end</p>', '<p><br> Seen</p><p>endX</p>'],
+      ['an invisible item and an invisible link', '<ul><li>One</li><li style="visibility:hidden">gone</li></ul><p><a href="https://example.com" style="visibility:hidden">gone</a>end</p>', '<ul><li>One</li></ul><p>endX</p>'],
+      ['a part that says nothing new', '<p><span style="visibility:inherit">Seen</span></p><p>end</p>', '<p>Seen</p><p>endX</p>'],
+      ['no size', '<div style="font-size:0"><span style="font-size:14px">Seen</span> <span style="font-size:80%">gone</span><span style="font-size:1rem">too</span>gone</div><p style="font:0/0 a">gone</p><p>end</p>', '<p>Seen too</p><p>endX</p>'],
+      ['the cell of a hidden column', '<table><tr><td>Region</td><td style="display:none">gone</td><td>Sales</td></tr><tr style="display:none"><td>gone</td><td>gone</td></tr></table>', '<p>Region | SalesX</p>'],
+    ] as const) expect([what, await pasted(html)]).toEqual([what, result]);
+    // Hidden text alone is nothing to paste: the plain text of the same copy is.
+    expect(await pasted('<span style="display:none">gone</span>')).toBe('<p>the plain textX</p>');
+  });
+
+  test('pasted: a style makes text bold or slanted on every element, and ends it inside of one', async () => {
+    const chrome = 'color: rgb(0, 0, 0); font-family: Arial; font-size: 16px; font-variant-caps: normal; letter-spacing: normal; text-align: start; white-space: normal; text-decoration-thickness: initial; display: inline !important; float: none;';
+    for (const [what, html, result] of [
+      ['formatting', '<p><i style="font-weight:700">both</i> <u style="font-style:italic">line</u> end</p>', '<p><strong><i>both</i></strong> <em><u>line</u></em> endX</p>'],
+      ['a link', '<p><a href="https://example.com" style="font-weight:bold;text-decoration:underline">link</a> end</p>', '<p><strong><a href="https://example.com" rel="noopener noreferrer">link</a></strong> endX</p>'],
+      ['a paragraph', '<p style="font-weight:600">Bold <i>and</i> <a href="/a">more</a><br>line</p><p>end</p>', '<p><strong>Bold <i>and</i> <a href="/a">more</a><br>line</strong></p><p>endX</p>'],
+      ['a block of another page and a cell', '<div style="font-style:italic">Note</div><table><tr><td style="font-weight:700">Total</td><td>4</td></tr></table>', '<p><em>Note</em></p><p><strong>Total</strong> | 4X</p>'],
+      ['items', '<ul style="font-weight:700"><li>One<ul><li>Two</li></ul></li><li style="font-weight:400">Three</li></ul><p>end</p>', '<ul><li><strong>One</strong><ul><li><strong>Two</strong></li></ul></li><li>Three</li></ul><p>endX</p>'],
+      ['a part that is not bold', '<p><strong>Bold <span style="font-weight:normal">not</span> bold</strong> end</p>', '<p><strong>Bold </strong>not<strong> bold</strong> endX</p>'],
+      ['a part of other formatting that is not bold', '<p><b><i>a<span style="font-weight:400">b</span></i> <i>c</i></b> end</p>', '<p><i><strong>a</strong>b</i> <strong><i>c</i></strong> endX</p>'],
+      ['a part that is not slanted', '<p><em>a <span style="font-style:normal">b</span></em> end</p>', '<p><em>a </em>b endX</p>'],
+      ['bold around a heading and a paragraph', '<div style="font-weight:700"><h2>Title</h2><p>Text</p></div><p>end</p>', '<h2>Title</h2><p><strong>Text</strong></p><p>endX</p>'],
+      ['bold in bold', '<p style="font-weight:700"><b style="font-weight:700">One <span style="font-weight:700">two</span></b> three</p><p>end</p>', '<p><strong>One two three</strong></p><p>endX</p>'],
+      ['Google Docs', '<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr"><span style="font-size:11pt;font-weight:400;font-style:normal;text-decoration:none">Plain </span><a href="https://example.com" style="text-decoration:none;"><span style="font-weight:700;font-style:normal;text-decoration:underline">link</span></a></p><ul><li dir="ltr" style="list-style-type:disc;font-weight:700;font-style:normal"><p dir="ltr" role="presentation"><span style="font-weight:700;font-style:normal">Bold</span><span style="font-weight:400;font-style:normal"> plain</span></p></li></ul></b><p>end</p>', '<p>Plain <a href="https://example.com" rel="noopener noreferrer"><strong>link</strong></a></p><ul><li><p><strong>Bold</strong> plain</p></li></ul><p>endX</p>'],
+      ['Word', "<p class=MsoNormal><b><span lang=EN-US style='font-size:12.0pt'>Bold<span style='mso-bidi-font-weight:normal'> too</span></span></b><b><i style='mso-bidi-font-style:normal'><span lang=EN-US> both</span></i></b><o:p></o:p></p><p class=MsoListParagraph style='font-weight:bold'>Item</p><p>end</p>", '<p><b>Bold too</b><b><i> both</i></b></p><p><strong>Item</strong></p><p>endX</p>'],
+      ['Chrome', `<span style="${chrome} font-style: normal; font-weight: 400;">Plain<span> </span></span><strong style="${chrome} font-style: normal; font-weight: 700;">bold</strong><span style="${chrome} font-style: italic; font-weight: 400;"> slanted</span>`, '<p>Plain <strong>bold</strong><em> slantedX</em></p>'],
+      ['Safari', '<span style="caret-color: rgb(0, 0, 0); font-style: normal; font-weight: 700; text-decoration-line: underline; text-decoration-thickness: auto; text-decoration-style: solid;">Bold</span><p>end</p>', '<p><strong><u>Bold</u></strong></p><p>endX</p>'],
+    ] as const) expect([what, await pasted(html)]).toEqual([what, result]);
+  });
+
   test('formatting in a style is kept in a stored document, and not taken from a line that was joined with another', async () => {
     await open('<p>One <span style="font-weight:700">two</span></p>');
     expect(await value()).toBe('<p>One <strong>two</strong></p>');
+    await open('<ul style="font-weight:700">\n<li>One</li>\n</ul>');
+    expect(await value()).toBe('<ul>\n<li><strong>One</strong></li>\n</ul>');
     // Chrome gives the words the look they had, as a style.
     await open('<p>Text </p><h2>Title</h2><p>End</p>');
     await goTo('Title');

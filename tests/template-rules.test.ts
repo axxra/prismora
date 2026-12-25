@@ -402,6 +402,14 @@ describe('an answer that comes late', () => {
     quiet();
   });
 
+  test('booking: the page opens on a day with a free time, also when the next working day is full', async () => {
+    const page = await show('booking', '', undefined, { zone: 'Europe/Paris', now: '2026-12-25T10:00:00Z' });
+    const days = await page.locator(at('calendar')).evaluate((el) => { const { min, value } = el as HTMLElement & { min: string; value: string }; return [min, value]; });
+    expect(days).toEqual(['2026-12-28', '2026-12-29']);
+    expect(await page.locator(`${at('slots')} pm-toggle:not([disabled])`).count()).toBeGreaterThan(0);
+    quiet();
+  });
+
   test('booking: the page and the calendar file say what was booked, not what was chosen meanwhile', async () => {
     const page = await show('booking');
     await fill(page, { name: 'Ann Lee', email: 'ann@example.com' });

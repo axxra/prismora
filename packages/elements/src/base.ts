@@ -5,7 +5,9 @@ import utilities from './styles/utilities';
 import { CONTEXT_ATTRS } from './light-element';
 export { SafeHTMLElement, CONTEXT_ATTRS, type ContextAttr, mirrorContext, contextAttributes } from './light-element';
 import { afterTask, lookFirst } from './look';
+import { endless } from './attribute-properties';
 import { watchTheme } from './watch-ancestors';
+import { usable } from './warn';
 import { watchInputModality } from './input-modality';
 import { tuneOf } from './tuned';
 
@@ -98,7 +100,11 @@ function takeAttribute(ctor: typeof PmElement, name: string): void {
   };
   Object.defineProperty(ctor.prototype, name, { ...own, set(this: PmElement, value: unknown) {
     const taken = asAttribute(value);
-    set.call(this, taken == null || (type === Array && !Array.isArray(taken)) ? initialOf(this.constructor as typeof PmElement, name, value) : taken);
+    const none = taken == null || (type === Array && !Array.isArray(taken))
+      // With `Number` itself as its converter a property has a use for what is no number.
+      || (type === Number && converter !== Number && usable(this, typeof attribute === 'string' ? attribute : name.toLowerCase(), taken,
+        typeof taken !== 'number' || (converter === endless ? !Number.isNaN(taken) : Number.isFinite(taken))) === undefined);
+    set.call(this, none ? initialOf(this.constructor as typeof PmElement, name, value) : taken);
   } });
 }
 
@@ -152,8 +158,9 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
    *   (`max={limited && 5}`).
    * - A property with a converter and no type reads its text only, and takes the rest as it is: a yes or no in `mobile`,
    *   a list in the `value` of a transfer list.
-   * - Nothing, and what is no list where a list belongs, is what the component starts with. Lit alone leaves `null`
-   *   there, and no component expects that of a text or a number.
+   * - Nothing, what is no list where a list belongs, and what is no finite number where a number belongs, is what the
+   *   component starts with (the console says once which number that was). Lit alone leaves `null` or `NaN` there, and
+   *   no component expects that of a text or a number.
    * Without an attribute only the start value is left of this: for nothing, and for a `false` that does not belong there.
    *
    * `defineShadow` calls this for Prismora's own elements. What an application declares in a class of its own keeps

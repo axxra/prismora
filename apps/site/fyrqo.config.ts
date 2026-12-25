@@ -48,9 +48,11 @@ export default defineConfig({
   // followed, a screen reader hears what came of a press; fields do for their form what native ones do; the table; charts
   // that measure their labels, an assistant's answer that grows in place, and both editors. Most of it loads with the page
   // that has the element.
+  // 0.19.0, 869 to 877 KB: room for shadows in what scrolls, long words that break in every element, and pasted text
+  // that keeps its look in both editors.
   // CSS covers the largest shared + page pair. The linked library and theme stylesheets
   // count separately in browser transfer measurements.
-  budgets: { clientJs: 870, css: 11 },
+  budgets: { clientJs: 880, css: 11 },
   app: {
     lang: 'en',
     head: [

@@ -11,6 +11,7 @@ import { byteSize } from './byte-size';
 import { localeOf } from './locale';
 import { msg } from './messages';
 import { lineIcon } from './named-icon';
+import { appUrl } from './safe-url';
 import { EITHER, FALL, RISE } from './shapes';
 
 export type Row = Record<string, unknown>;
@@ -176,26 +177,32 @@ export function formatValue<R extends Row>(value: unknown, col: TableColumn<R>, 
 /* ---------- Declarative templates: <template data-cell="key"> / <template data-header="key"> ---------- */
 
 const get = (o: unknown, path: string) => path.split('.').reduce<unknown>((x, k) => (x == null ? undefined : (x as Record<string, unknown>)[k]), o);
-const URL_ATTRS = /^(href|src|action|formaction|xlink:href|srcdoc|poster|data)$/i;
+const URL_ATTRS = /^(href|src|action|formaction|xlink:href|data)$/i;
+/** A drawing (`data:image/svg+xml`) is a document that can run script, but not where it is shown as a picture. */
+const isPicture = (el: Element, url: string) => /^(?:img|image)$/i.test(el.localName) && /^\s*data:image\//i.test(url);
+const plainText = (value: string) => value;
+const asHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 /** Replace the `{{field}}` placeholders in a text. */
-const fill = (text: string, data: Record<string, unknown>) => text.replace(/\{\{\s*([\w.$-]+)\s*\}\}/g, (_, k: string) => { const v = get(data, k); return v == null ? '' : String(v); });
+const fill = (text: string, data: Record<string, unknown>, write = plainText) => text.replace(/\{\{\s*([\w.$-]+)\s*\}\}/g, (_, k: string) => { const v = get(data, k); return v == null ? '' : write(String(v)); });
 /**
  * Clone a template and fill `{{field}}` placeholders in text and attributes with escaped values (never parsed as
- * HTML). Event-handler attributes and `javascript:` URLs are removed. Available fields: the row's fields (dotted
- * paths allowed), `value` (raw), `text` (formatted), `key`, `label`.
+ * HTML, also not in a `srcdoc`; a `<script>` gets none). Event-handler attributes and addresses that would run script are
+ * removed. Available fields: the row's fields (dotted paths allowed), `value` (raw), `text` (formatted), `key`, `label`.
  */
 function fillTemplate(tpl: HTMLTemplateElement, data: Record<string, unknown>): DocumentFragment {
   const frag = tpl.content.cloneNode(true) as DocumentFragment;
   const sub = (s: string) => fill(s, data);
   const walker = document.createTreeWalker(frag, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    // A value is never part of a program: placeholders in a script stay as they are.
+    if ((n.nodeType === Node.TEXT_NODE ? n.parentNode : n)?.nodeName.toLowerCase() === 'script') continue;
     if (n.nodeType === Node.TEXT_NODE) { const t = n as Text; if (t.data.includes('{{')) t.data = sub(t.data); continue; }
     const el = n as Element;
     for (const a of [...el.attributes]) {
       if (/^on/i.test(a.name)) { el.removeAttribute(a.name); continue; }
       if (!a.value.includes('{{')) continue;
-      const v = sub(a.value);
-      if (URL_ATTRS.test(a.name) && /^\s*(javascript|vbscript|data:text\/html)/i.test(v.replace(/[\u0000-\u001f\s]/g, ''))) el.removeAttribute(a.name);
+      const v = a.name === 'srcdoc' ? fill(a.value, data, asHtml) : sub(a.value);
+      if (URL_ATTRS.test(a.name) && v.trim() && !isPicture(el, v) && !appUrl(v)) el.removeAttribute(a.name);
       else el.setAttribute(a.name, v);
     }
   }

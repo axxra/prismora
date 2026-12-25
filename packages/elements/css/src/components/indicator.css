@@ -6,7 +6,7 @@
            past a bar the button is in
    circle  sits on the edge of a round avatar */
 @layer pm.components {
-  :where(.pm-indicator) { position: relative; display: inline-flex; vertical-align: middle; }
+  :where(.pm-indicator) { position: relative; display: inline-flex; max-inline-size: 100%; vertical-align: middle; }
   :where(.pm-indicator-badge) {
     --_s: 1.15rem;
     /* How far in from the corner the badge is centred, and how much of itself then hangs past that point. */

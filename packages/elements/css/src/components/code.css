@@ -25,9 +25,13 @@
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-1); min-block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); padding-inline: var(--pm-space-4) var(--pm-space-2);
       border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--_bar);
     }
-    /* The bar's actions (its own slot, Wrap, Copy) go to the next row together, at its end, when the bar is narrow. */
+    /* The bar's actions (its own slot, Wrap, Copy) go to the next row together, at its end, when they do not fit beside
+       the switch. A long label sends nothing there: it ends in an ellipsis, so the bar has the height that the page
+       keeps for it before the block is drawn. It has the direction of its own text (`dir="auto"`), which says what end is cut. */
     & :where(.pm-code-actions) { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pm-space-1); margin-inline-start: auto; }
-    & :where(.pm-code-label) { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--_dim); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em; }
+    & :where(.pm-code-label) { flex: 1 1 0; min-inline-size: 0; text-align: -webkit-match-parent; text-align: match-parent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--_dim); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em; }
+    /* Beside a switch or buttons of the page it keeps room for a file name. Plain HTML has no `data-more` for its switch. */
+    & :where(.pm-code-bar[data-more] > .pm-code-label, .pm-code-label:has(+ .pm-code-switch)) { flex-basis: calc(2 * var(--pm-space-12)); }
     & :where(.pm-code-btn) {
       min-block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); padding-inline: var(--pm-space-2); border: 0; background: none; color: var(--_dim);
       font: inherit; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold);
