@@ -145,13 +145,15 @@ describe('continuous integration', () => {
     expect(readsInstalledVersion.test(job('check')), hint).toBe(true);
     const ssr = '.github/workflows/ssr.yml';
     expect(readsInstalledVersion.test(readFileSync(join(ROOT, ssr), 'utf8')), hint).toBe(true);
+    // Its step gets the version as a variable: an expression inside a script is text of that script.
+    expect(readFileSync(join(ROOT, ssr), 'utf8'), hint).toContain('PLAYWRIGHT_VERSION: ${{ steps.playwright.outputs.version }}\n');
     expect(/^ {4}needs: check$/m.test(job('engines')), hint).toBe(true);
     const mentions = Bun.spawnSync(['git', 'grep', '-n', 'mcr\\.microsoft\\.com/playwright', '--', '.', ':!CHANGELOG.md', ':!packages/mcp/test/drift.test.ts'], { cwd: ROOT }).stdout.toString().trim().split('\n').filter(Boolean);
     expect(mentions.some((line) => line.startsWith('.github/workflows/ci.yml:')), hint).toBe(true);
     expect(mentions.some((line) => line.startsWith(ssr + ':')), hint).toBe(true);
     // SSR runs all three engines in one job, so it reads the version in that job.
     expect(mentions.filter((line) => !line.includes(line.startsWith(ssr + ':')
-      ? 'mcr.microsoft.com/playwright:v${{ steps.playwright.outputs.version }}-noble'
+      ? 'mcr.microsoft.com/playwright:v$PLAYWRIGHT_VERSION-noble'
       : 'mcr.microsoft.com/playwright:v${{ needs.check.outputs.playwright }}-noble')),
       "Playwright's image tag must use the installed playwright-core version. Leave the tag out of prose.").toEqual([]);
   });
