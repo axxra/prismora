@@ -16,8 +16,8 @@ const site = serve(SITE_BUILD);
 let browser: Browser;
 // One for each test: a page has every element, each with sheets rebuilt for the state, and a few of them are more than
 // Firefox and WebKit have memory for.
-beforeEach(async () => { browser = await launch(); });
-afterEach(async () => { await browser?.close(); });
+beforeEach(async () => { browser = await launch(); }, 60_000);
+afterEach(async () => { await browser?.close(); }, 60_000);
 afterAll(async () => { await Promise.all([server.stop(true), site.stop(true)]); });
 
 const CARD = '<pm-card interactive heading="Card">Text</pm-card>';
