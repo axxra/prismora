@@ -92,10 +92,12 @@ function install(state: string): void {
     const reach = (x: 'x' | 'y', way: 1 | -1) => Math.max(0, ...soft.map((l) => 0.6 * l.blur + l.spread + way * l[x]));
     const need = { left: reach('x', -1), right: reach('x', 1), top: reach('y', -1), bottom: reach('y', 1) };
     const box = el.getBoundingClientRect();
+    // The first box that ends what is in it, across and down, says it: the shadow is not seen past that one's edge.
+    let [seenAcross, seenDown] = [true, true];
     for (let by = looks.up(el); by && by !== document.body; by = looks.up(by)) {
       const s = getComputedStyle(by);
       const paint = s.contentVisibility !== 'visible' || /paint|content|strict/.test(s.contain);
-      const [across, down] = [paint || s.overflowX !== 'visible', paint || s.overflowY !== 'visible'];
+      const [across, down] = [seenAcross && (paint || s.overflowX !== 'visible'), seenDown && (paint || s.overflowY !== 'visible')];
       if (s.display === 'contents' || (!across && !down)) continue;
       const edge = by.getBoundingClientRect();
       // What stands at the edge now may only be on its way: the room it has is the most that scrolling gives it.
@@ -106,6 +108,8 @@ function install(state: string): void {
       };
       const cut = (['left', 'right', 'top', 'bottom'] as const).filter((side) => (side === 'left' || side === 'right' ? across : down) && need[side] >= 3 && room[side] > -1 && room[side] < need[side] * 0.75);
       if (cut.length) return [`${name} by ${looks.name(by)}: ${cut.map((side) => `${side} ${room[side].toFixed()} of ${need[side].toFixed()}`).join(', ')}`];
+      if (across) seenAcross = false;
+      if (down) seenDown = false;
     }
     return [];
   });
