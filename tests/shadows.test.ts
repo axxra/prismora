@@ -98,7 +98,12 @@ function install(state: string): void {
       const [across, down] = [paint || s.overflowX !== 'visible', paint || s.overflowY !== 'visible'];
       if (s.display === 'contents' || (!across && !down)) continue;
       const edge = by.getBoundingClientRect();
-      const room = { left: box.left - edge.left, right: edge.right - box.right, top: box.top - edge.top, bottom: edge.bottom - box.bottom };
+      // What stands at the edge now may only be on its way: the room it has is the most that scrolling gives it.
+      const [x, y] = [/auto|scroll/.test(s.overflowX), /auto|scroll/.test(s.overflowY)];
+      const room = {
+        left: box.left - edge.left + (x ? by.scrollLeft : 0), right: edge.right - box.right + (x ? by.scrollWidth - by.clientWidth - by.scrollLeft : 0),
+        top: box.top - edge.top + (y ? by.scrollTop : 0), bottom: edge.bottom - box.bottom + (y ? by.scrollHeight - by.clientHeight - by.scrollTop : 0),
+      };
       const cut = (['left', 'right', 'top', 'bottom'] as const).filter((side) => (side === 'left' || side === 'right' ? across : down) && need[side] >= 3 && room[side] > -1 && room[side] < need[side] * 0.75);
       if (cut.length) return [`${name} by ${looks.name(by)}: ${cut.map((side) => `${side} ${room[side].toFixed()} of ${need[side].toFixed()}`).join(', ')}`];
     }
