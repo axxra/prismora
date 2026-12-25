@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { Browser, Page } from 'playwright-core';
-import { eventually, rendering, updated } from '../serve';
+import { eventually, updated } from '../serve';
 
 /**
  * What a visitor's browser has of its own: the server knows none of it. `alone`: without `@prismora/elements/hydrate`.
@@ -10,8 +10,9 @@ export interface Visitor { lang: string; timezoneId?: string; now?: Date; alone?
 
 /** Every demo as it stands on the page: elements, attributes and text, through every shadow root, a line for each. */
 function drawn(): Record<string, string[]> {
-  // The server's own marks, and what it writes for a property (a control's state is read from its properties).
-  const marks = new Set(['data-pm-ssr', 'data-pm-client', 'defer-hydration']);
+  // The server's own marks, and what it writes for a property (a control's state is read from its properties). And that
+  // the page scrolls at this moment, as a table says on itself: a picture that arrives late moves the page once more.
+  const marks = new Set(['data-pm-ssr', 'data-pm-client', 'defer-hydration', 'data-scrolling']);
   const state = (el: Element): string[] => {
     if (el instanceof HTMLInputElement) return [`.value=${el.value}`, `.checked=${el.checked}`, `.indeterminate=${el.indeterminate}`];
     if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return [`.value=${el.value}`];
@@ -59,9 +60,6 @@ async function open(browser: Browser, url: string, { lang, timezoneId, now, alon
   for (const picture of await pictures.all()) await picture.scrollIntoViewIfNeeded();
   await eventually(async () => assert.ok(await pictures.evaluateAll((all) => all.every((el) => el.shadowRoot?.querySelector('img')?.complete !== false))));
   await page.evaluate(() => { scrollTo(0, 0); });
-  // A table says on itself that the page scrolls, from the next frame until a moment after.
-  await rendering(page, 2);
-  await eventually(async () => assert.equal(await page.locator('[data-scrolling]').count(), 0));
   await updated(page);
   return { page, errors, close: () => context.close() };
 }
