@@ -1,7 +1,7 @@
 /* Sidebar navigation — groups, items, collapsible parents, icon rail */
 @layer pm.components {
-  :where(.pm-nav) { display: grid; gap: var(--pm-space-3); }
-  :where(.pm-nav-group) { display: grid; gap: var(--pm-space-0-5); }
+  :where(.pm-nav) { display: grid; gap: var(--pm-space-3); & > * { min-inline-size: 0; } }
+  :where(.pm-nav-group) { display: grid; gap: var(--pm-space-0-5); & > * { min-inline-size: 0; } }
   /* A labelled group reads as a section: its heading starts with a rule to the edge, and its items hang from a guide
      line under it (the current item's marker sits on that line). The icon rail keeps the plain column. */
   :where(.pm-nav-heading) {
@@ -64,7 +64,7 @@
   :where(.pm-nav-icon) { display: inline-grid; place-items: center; flex: none; font-size: 1.1em; }
   :where(.pm-nav-icon[hidden]) { display: none; }
   :where(.pm-nav-label) { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  :where(.pm-nav-end) { display: inline-flex; align-items: center; flex: none; }
+  :where(.pm-nav-end) { display: inline-flex; align-items: center; flex: none; max-inline-size: 60%; }
   /* Count on a nav item (pm-nav-item count="3"): a pill at the end; on the phone tab bar it sits on the icon. */
   :where(.pm-nav-count) {
     display: inline-grid;
@@ -129,6 +129,9 @@
   :where(.pm-nav[data-top]) {
     display: flex; align-items: center; gap: var(--pm-space-1); min-inline-size: 0;
     overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
+    /* It scrolls, so it clips: room for the focus ring, and for the shadow of the link that rises under the mouse. Not
+       given back at the end, where it would make a page wider whose edge it touches. */
+    --_edge: max(var(--pm-ring-room), var(--pm-sf-raise-reach, 0px)); padding: var(--_edge); margin-block: calc(0px - var(--_edge)); margin-inline-start: calc(0px - var(--_edge)); scroll-padding-inline: var(--_edge);
   }
   /* Class-only markup (<nav class="pm-nav"><div class="pm-nav-list" role="list"><div class="pm-nav-item">…): the
      list is the row, and every tab takes an equal share of the bar. */
@@ -185,7 +188,7 @@
     position: fixed;
     inset: auto;
     margin: 0;
-    min-inline-size: 12rem;
+    min-inline-size: min(12rem, 100vw - 1rem);
     max-inline-size: min(20rem, 100vw - 1rem);
     padding: var(--pm-space-1);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);

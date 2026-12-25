@@ -1,6 +1,6 @@
 /* List — rows with leading media, text and trailing meta/actions */
 @layer pm.components {
-  :where(.pm-list) { display: grid; }
+  :where(.pm-list) { display: grid; grid-template-columns: minmax(0, 1fr); }
   :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; padding: var(--pm-space-1); }
   :where(.pm-list-item) {
     display: flex;
@@ -9,6 +9,8 @@
     gap: var(--pm-space-3);
     padding-inline-end: var(--pm-space-3);
     color: var(--pm-color-fg);
+    /* Between two lines it is a part of the list: under the mouse it takes the fill, and does not rise as a block. */
+    --_rise: var(--_joined); & > :where(*) { --_rise: initial; }
     /* The chosen row (a mailbox's open message, a settings page): marked the theme's way (theme/current.ts), a bar at
        its start, a soft fill or a raised pill. */
     &[data-selected] {
@@ -49,7 +51,7 @@
   :where(.pm-list[data-bordered]) { --pm-list-bg: var(--pm-sf-bg); }
   :where(.pm-list-swipe) {
     position: relative;
-    display: grid;
+    display: grid; grid-template-columns: minmax(0, 1fr);
     overflow: hidden;
     touch-action: pan-y;
     /* However narrow the row is, its button stands beside the text and what follows it, and not alone under them. */

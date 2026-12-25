@@ -38,10 +38,10 @@
   :where(.pm-tour-card) {
     inset: auto; margin: 0; inline-size: min(22rem, 100vw - 1.5rem); max-block-size: calc(100dvh - 1rem); padding: var(--pm-space-4);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-image), var(--pm-sf-float-bg); backdrop-filter: var(--pm-sf-float-backdrop); color: var(--pm-color-fg);
-    &:is(:popover-open) { display: grid; gap: var(--pm-space-2); }
+    &:is(:popover-open) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-2); }
     & :where(.pm-tour-title) { margin: 0; font-weight: var(--pm-font-weight-heading); }
     & :where(.pm-tour-text) { margin: 0; color: var(--pm-color-fg-muted); }
-    & :where(.pm-tour-foot) { display: flex; align-items: center; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); }
+    & :where(.pm-tour-foot) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); }
     & :where(.pm-tour-count) { margin-inline-end: auto; color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
     &::backdrop { background: transparent; }
   }

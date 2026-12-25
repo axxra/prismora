@@ -151,6 +151,9 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   #stands(): boolean {
     this.#hide();
     const children = [...this.children];
+    // With more than Wrap and Copy in it, the bar of a narrow block can have two rows. A closed block has no width yet.
+    const width = this.clientWidth;
+    if (!this.compact && width && this.#extras.length && width < this.#extras.reduce((sum, text) => sum + 40 + text.length * 9, 240)) return false;
     return this.code === undefined && !this.wrap && !this.density && this.compact === this.hasAttribute('compact') && !this.#long
       && (this._pre ? children.every((child) => child.slot || child.localName === 'pre') : !children.length && this.textContent?.replace(/\n$/, '') === this._text);
   }
@@ -225,6 +228,8 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
 
   /** The code as shown. */
   get value(): string { return this.code !== undefined ? dedent(this.code) : this.#shown()?.pre.textContent ?? this._text; }
+  /** The texts of what the bar has beside its label, Wrap and Copy: the versions to choose from, and buttons of the page. */
+  get #extras(): string[] { return [...this._variants.map((v) => v.text), ...[...this.children].filter((child) => child.slot === 'actions').map((child) => child.textContent.trim())]; }
   /** More lines than `maxLines`. */
   get #long(): boolean { return !!this.maxLines && this.value.split('\n').length > this.maxLines; }
 
@@ -258,8 +263,8 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
     const copy = this.hideCopy ? nothing : html`<button type="button" class="pm-code-btn" part="copy" @click=${() => this.copy()}>${this._copied ? translate(this, 'Copied') : translate(this, 'Copy')}<span class="pm-visually-hidden"> ${translate(this, this.prompt ? 'command' : 'code')}</span></button>`;
     return html`<div class="pm-code" part="base" ?data-wrap=${this.wrap} ?data-lines=${this.lineNumbers} ?data-collapsed=${collapsed} ?data-compact=${this.compact}
       style=${long ? `--_max: ${this.maxLines! * 1.6 + 2}em` : nothing}>
-      ${this.compact ? nothing : html`<div class="pm-code-bar" part="bar">
-        <span class="pm-code-label">${title}</span>
+      ${this.compact ? nothing : html`<div class="pm-code-bar" part="bar" ?data-more=${this.#extras.length > 0}>
+        <span class="pm-code-label" dir="auto" title=${title}>${title}</span>
         ${this._variants.length ? html`<span class="pm-code-switch" part="switch" role="group" aria-label=${translate(this, 'Show as')}>${this._variants.map((v) => html`<button type="button" aria-pressed=${String(v === shown)} @click=${() => this.choose(v.name)}>${v.text}</button>`)}</span>` : nothing}
         <span class="pm-code-actions" part="actions"><slot name="actions"></slot>
         ${this.hideWrap ? nothing : html`<button type="button" class="pm-code-btn" part="wrap" aria-pressed=${String(this.wrap)} title=${translate(this, 'Wrap long lines')} @click=${() => { this.wrap = !this.wrap; }}>${translate(this, 'Wrap')}</button>`}

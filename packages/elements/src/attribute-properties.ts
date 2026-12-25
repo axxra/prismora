@@ -40,6 +40,9 @@ export const inheritedBoolean = {
   toAttribute: (value: unknown): string | null => (value === undefined || value === null ? null : value ? '' : 'false'),
 };
 
+/** The converter of a number that may be `Infinity` too: a limit that is none, or the last of what there is. */
+export const endless = (value: string | null): number | null => (value === null ? null : Number(value));
+
 /** What is given for a text: a number is written out, `true` is the attribute alone, and `false` is none. */
 export const givenText = (value: unknown): string => (value == null || typeof value === 'boolean' ? '' : String(value));
 
@@ -56,7 +59,8 @@ export function attributeProperties(ctor: { prototype: object }, attributes: Rea
         const value = this.getAttribute(name);
         if (type === Boolean) return value !== null;
         if (type === INHERITED) return inheritedBoolean.fromAttribute(value);
-        return value === null ? undefined : type === Number ? Number(value) : value;
+        // A text that is no number is none, as in the elements on Lit (`PmElement.takeAttributes`).
+        return value === null || (type === Number && Number.isNaN(+value)) ? undefined : type === Number ? +value : value;
       },
       set(this: HTMLElement, value: unknown) {
         // As in the attribute, the text "false" is off.

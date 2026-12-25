@@ -90,7 +90,8 @@ export class PmFab extends PmElement<PmFabEvents> {
   #outside = (e: Event) => { if (this.open && !e.composedPath().includes(this)) this.#set(false); };
 
   protected override updated(changed: PropertyValues<this>) {
-    if (changed.has('open') && changed.get('open') !== undefined) {
+    // Opened and closed again before it was drawn, nothing opened.
+    if (changed.get('open') === !this.open) {
       if (this.open) requestAnimationFrame(() => this.#actions().at(-1)?.focus());
       this.emit(this.open ? 'pm-open' : 'pm-close');
     }

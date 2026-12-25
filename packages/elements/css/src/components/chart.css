@@ -7,6 +7,7 @@
     display: grid;
     gap: var(--pm-space-3);
     min-inline-size: 0;
+    & > * { min-inline-size: 0; }
     color: var(--pm-color-fg);
     & :where(.pm-chart-plot) { position: relative; min-inline-size: 0; touch-action: pan-y; }
     & :where(svg) { display: block; inline-size: 100%; direction: ltr; overflow: visible; }
@@ -33,7 +34,8 @@
     /* Axis captions (combo, scatter) and the item the keyboard or pointer is on. */
     & :where(.pm-chart-caption, text[data-active]) { fill: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-chart-ring) { fill: none; }
-    & :where(.pm-chart-ring-value) { font-size: var(--pm-font-size-xs); }
+    /* Over the data, with an edge of the surface: a line passes behind a number. */
+    & :where(.pm-chart-ring-value) { paint-order: stroke; stroke: var(--pm-sf-opaque); stroke-width: 3; stroke-linejoin: round; }
     & :where(.pm-chart-point) { stroke: var(--pm-sf-opaque); stroke-width: 1.5; }
     & :where(.pm-chart-point[data-bubble]) { fill-opacity: 0.72; }
     & :where(.pm-chart-point[data-active], .pm-chart-cell[data-active]) { stroke: var(--pm-color-fg); stroke-width: 2; fill-opacity: 1; }
@@ -62,7 +64,7 @@
   :where(.pm-chart-legend) {
     display: flex; flex-wrap: wrap; gap: var(--pm-space-1) var(--pm-space-4); margin: 0; padding: 0; list-style: none;
     color: var(--pm-color-fg-muted);
-    & :where(li) { display: inline-flex; align-items: center; gap: var(--pm-space-2); }
+    & :where(li) { display: inline-flex; align-items: center; gap: var(--pm-space-2); overflow-wrap: anywhere; }
     & :where(strong) { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; }
   }
   /* A series' colour in the legend and tooltip: a square, or a short line for a line in a combo chart. */

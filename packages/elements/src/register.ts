@@ -46,6 +46,10 @@ export function defineShadow(tag: string, ctor: CustomElementConstructor | typeo
   if (reset?.name) control.formResetCallback = function (this: Resettable) { reset.call(this); this.__pmReset?.(); };
   // A property of ours takes what its attribute takes (base.ts). An application's own element keeps to Lit's rules.
   if (tag.startsWith('pm-')) Reflect.get(ctor, 'takeAttributes')?.call(ctor);
+  // Chrome follows `:dir()` only once the page itself has set a direction. In a block out of a template (its `dir` was set
+  // in the template's own document) nothing would match it, and arrows and thumbs would stand on the wrong side.
+  // A server has a registry of elements, and no document.
+  if (typeof document !== 'undefined') document.createElement('i').dir = 'ltr';
   customElements.define(tag, ctor as CustomElementConstructor);
 }
 

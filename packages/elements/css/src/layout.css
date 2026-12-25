@@ -43,12 +43,14 @@
     grid-auto-columns: var(--pm-col, min(85%, 18rem));
     gap: var(--pm-gap, var(--pm-space-4));
     min-inline-size: 0;
-    max-inline-size: 100%;
+    max-inline-size: calc(100% + 2 * var(--_edge));
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
-    scroll-padding-inline: var(--pm-space-1);
-    padding-block-end: var(--pm-space-2);
+    /* Room for the focus ring and the shadow of what is at its edges, given back outside; the scrollbar has its own. */
+    --_edge: max(var(--pm-ring-room), min(var(--pm-space-4), var(--pm-sf-room, 0px))); --_held: ;
+    scroll-padding-inline: var(--_edge);
+    padding: var(--_edge) var(--_edge) max(var(--_edge), var(--pm-space-2)); margin: calc(0px - var(--_edge)) calc(0px - var(--_edge)) 0;
     & > * { scroll-snap-align: start; }
   }
 
@@ -142,6 +144,8 @@
      --pm-pane-offset: the height of what is above and below it. data-width="prose": a centred reading column. */
   .pm-pane { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-3)); block-size: clamp(22rem, 100dvh - var(--pm-pane-offset, var(--_pane, 11rem)), 64rem); min-block-size: 0; }
   .pm-pane > .pm-pane-body { flex: 1 1 0; min-block-size: 0; overflow: auto; }
+  /* A body with no box of its own keeps the room of a scroll area for the ring and the shadow of what is at its edges. */
+  :where(.pm-pane > div.pm-pane-body:not(.pm-chat)) { --_edge: max(var(--pm-ring-room), min(var(--pm-space-4), var(--pm-sf-room, 0px))); padding: var(--_edge); margin: calc(0px - var(--_edge)); --_held: ; }
   .pm-pane[data-width="prose"] { inline-size: min(100%, 46rem); margin-inline: auto; }
   /* data-fill: as tall as the box it is in rather than the screen (a pane inside a split view, a grid cell, another
      pane's body), so panes nest: a toolbar over a body that fills what is left, at any depth. */
@@ -220,7 +224,7 @@
       grid-auto-columns: min(100% - var(--pm-space-10), 22rem);
       /* Out to the screen's edges, wherever the lane is: its first and last cards still line up with the page. */
       margin-inline: calc(50% - 50vw);
-      padding: max(var(--pm-sf-reach, 0px), var(--pm-space-2)) var(--pm-gutter);
+      padding: max(var(--pm-sf-room, 0px), var(--pm-space-2)) var(--pm-gutter);
       scroll-padding-inline: var(--pm-gutter);
       overflow-x: auto;
       overscroll-behavior-x: contain;
@@ -274,7 +278,8 @@
     @media (width < 40rem) {
       grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--pm-narrow-item, 82%);
       overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
-      margin-inline: calc(var(--pm-gutter) * -1); padding-inline: var(--pm-gutter); scroll-padding-inline: var(--pm-gutter);
+      --_edge: max(var(--pm-ring-room), min(var(--pm-space-4), var(--pm-sf-room, 0px)));
+      margin: calc(0px - var(--_edge)) calc(var(--pm-gutter) * -1); padding: var(--_edge) var(--pm-gutter); scroll-padding-inline: var(--pm-gutter);
       &::-webkit-scrollbar { display: none; }
       & > * { scroll-snap-align: start; min-inline-size: 0; }
     }

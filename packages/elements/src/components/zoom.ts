@@ -1,7 +1,9 @@
+import { endless } from '../attribute-properties';
 import { msg as translate } from '../messages';
 import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { reducedMotion } from '../reduced-motion';
+import { beforePaint } from '../look';
 import { lineIcon } from '../named-icon';
 import { MINUS, PLUS } from '../shapes';
 import zoomCss from '../styles/zoom';
@@ -39,7 +41,7 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   static override componentName = 'zoom';
   static override styles = [...PmElement.styles, zoomCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
-    label: {}, scale: { type: Number, reflect: true }, min: { type: Number }, max: { type: Number }, step: { type: Number },
+    label: {}, scale: { type: Number, reflect: true }, min: { type: Number }, max: { type: Number, converter: endless }, step: { type: Number, converter: endless },
     wheel: {}, hideControls: { type: Boolean, attribute: 'hide-controls' },
     zoomInLabel: { attribute: 'zoom-in-label' }, zoomOutLabel: { attribute: 'zoom-out-label' }, resetLabel: { attribute: 'reset-label' },
     _x: { state: true }, _y: { state: true }, _over: { state: true }, _gesture: { state: true }, _dragging: { state: true },
@@ -119,7 +121,15 @@ export class PmZoom extends PmElement<PmZoomEvents> {
     this.removeEventListener('click', this.#suppressClick, true);
   }
 
-  protected override firstUpdated() { this.#watch(); }
+  protected override firstUpdated() {
+    // A scale it starts with is around the centre too, as one that is set later.
+    const view = this.#view;
+    if (view && this.scale !== 1) beforePaint(this, () => {
+      const [x, y] = [view.clientWidth, view.clientHeight].map((size) => (size - size * this.scale) / 2);
+      return () => { this.#place(this.scale, x ?? 0, y ?? 0, false); };
+    });
+    this.#watch();
+  }
 
   /** The view, and what is in it: a picture that has loaded can be larger than the room there is. */
   #watch() { for (const part of [this.#view, this.#content]) if (part) this.#ro?.observe(part); }

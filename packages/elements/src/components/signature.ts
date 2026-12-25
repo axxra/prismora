@@ -1,8 +1,9 @@
 import { defaultMessage, msg as translate } from '../messages';
 import toneCss from '../styles/tone';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
+import { watchTheme } from '../watch-ancestors';
 import { PmFieldElement } from './field-element';
 import buttonCss from '../styles/button';
 import extrasCss from '../styles/extras';
@@ -83,8 +84,11 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     if (this.hasUpdated) { this.#paint(); this.#commit(false); }
   }
 
+  #unfollow?: VoidFunction | undefined;
   override connectedCallback() {
     super.connectedCallback();
+    // A canvas keeps the colours it was drawn with. The box goes to its new ones in a moment: drawn now, where nothing moves, and at the end of that.
+    this.#unfollow = watchTheme(this, () => () => this.#paint());
     if (this.hasUpdated) this.#resize?.observe(this.#canvas);
   }
   override firstUpdated() {
@@ -95,7 +99,13 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     this.#resize = new ResizeObserver(() => this.#paint());
     this.#resize.observe(this.#canvas);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); this.#unfollow?.(); }
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    if (changed.get('lineWidth') === undefined || this._empty) return;
+    this.#paint();
+    this.#commit(false);
+  }
   formResetCallback() { this.clear(false); this.resetDone(); }
 
   /** Remove everything that was drawn. */
@@ -139,6 +149,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
       ctx.stroke();
     }
   }
+  #coloured = (e: TransitionEvent) => { if (e.propertyName === 'color') this.#paint(); };
   #paint() {
     const c = this.renderRoot?.querySelector<HTMLCanvasElement>('canvas');
     if (!c || !c.clientWidth) return;
@@ -197,7 +208,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
       <span class=${this.hideLabel || !own ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
-      <div class="pm-signature" part="base" ?data-invalid=${invalid} ?data-disabled=${this.off} ?data-readonly=${this.readonly} style=${this.height ? `--_height: ${this.height}` : nothing}>
+      <div class="pm-signature" part="base" @transitionend=${this.#coloured} ?data-invalid=${invalid} ?data-disabled=${this.off} ?data-readonly=${this.readonly} style=${this.height ? `--_height: ${this.height}` : nothing}>
         <canvas part="canvas" role="img" tabindex=${this.off ? -1 : 0} aria-labelledby="l" aria-describedby=${this.field.describedBy ?? nothing}
           aria-description=${this._empty ? (this.readonly ? translate(this, 'Empty.') : translate(this, 'Empty. Draw with a pointer or finger.')) : translate(this, 'Signed.')}
           @pointerdown=${this.#down} @pointermove=${this.#move} @pointerup=${this.#up} @pointercancel=${this.#cancel}></canvas>

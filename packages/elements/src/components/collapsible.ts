@@ -97,7 +97,8 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
     if (this.open) this.#leaving = false;
   }
   protected override updated(changed: PropertyValues<this>) {
-    if (changed.has('open') && changed.get('open') !== undefined) {
+    // Opened and closed again before it was drawn, nothing opened.
+    if (changed.get('open') === !this.open) {
       this.emit(this.open ? 'pm-open' : 'pm-close');
       if (this.open) { this.#presence.cancel(); void this.#presence.opened(); }
       else if (this.#leaving) void this.#presence.close(() => { this.#leaving = false; this.requestUpdate(); });

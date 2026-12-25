@@ -344,6 +344,71 @@ describe('pm-ai-response', () => {
     await page.context().close();
   });
 
+  test('every address that is refused is in `problems` once, however the answer was cut, and not once it has gone', async () => {
+    const { page } = await open();
+    const bad = (n: number) => `[${n}](javascript:alert(${n}))`;
+    const parts = [
+      { type: 'card', heading: 'One', children: [{ type: 'text', text: `See ${bad(1)} and ![2](javascript:2)` }, `Kid ${bad(3)}`] },
+      { type: 'details', items: [{ label: 'Site', value: bad(4) }] },
+      { type: 'markdown', text: `- ${bad(5)}\n- fine` },
+      { type: 'tabs', label: 'Tabs', children: [{ type: 'tab', label: 'A', children: [{ type: 'alert', text: bad(6) }] }] },
+      { type: 'button', label: 'Go', href: 'javascript:7' },
+      { type: 'badge', text: 'Last' },
+    ];
+    const answer = [`Before ${bad(8)}.`, '', ui(parts), '', `After ${bad(9)}.`].join('\n');
+    const seen = await page.evaluate(async ([answer, block]) => {
+      const el = document.getElementById('a') as Answer;
+      const draw = async (value: string, streaming: boolean) => { Object.assign(el, { value, streaming }); await el.updateComplete; return el.problems; };
+      const whole = await draw(answer!, false);
+      const cuts = new Set<string>();
+      // In two pieces, at every place, and letter by letter.
+      for (let at = 1; at < answer!.length; at += 7) {
+        await draw('', false);
+        await draw(answer!.slice(0, at), true);
+        cuts.add(JSON.stringify(await draw(answer!, false)));
+      }
+      await draw('', false);
+      // While it arrives nothing is taken back that was said of a finished part.
+      let most = 0, fewer = 0;
+      for (let at = 1; at <= answer!.length; at += 3) { const { length } = await draw(answer!.slice(0, at), true); if (length < most) fewer++; most = Math.max(most, length); }
+      cuts.add(JSON.stringify(await draw(answer!, false)));
+      // The first card goes, the others stay.
+      const list = JSON.parse(block!) as unknown[];
+      await draw('', false);
+      const over = async (ui: unknown) => { el.ui = ui; await el.updateComplete; return el.problems.length; };
+      const left = [await over(list), await over([...list, { type: 'divider' }]), await over(list.slice(1)), await over(list.slice(2)), await over([])];
+      el.ui = undefined;
+      await el.updateComplete;
+      return { whole, cuts: [...cuts].map((cut) => JSON.parse(cut) as string[]), fewer, left };
+    }, [answer, JSON.stringify(parts)]);
+    expect(seen.whole).toHaveLength(9);
+    // The order within a block follows its drawing, so only what was said counts here.
+    for (const cut of seen.cuts) expect(cut.toSorted()).toEqual(seen.whole.toSorted());
+    expect({ fewer: seen.fewer, left: seen.left }).toEqual({ fewer: 0, left: [7, 7, 4, 3, 0] });
+    await page.context().close();
+  });
+
+  test('a part that fails to draw itself after the answer went on is in `problems`, also in the drawings after that', async () => {
+    const { page } = await open();
+    const seen = await page.evaluate(async () => {
+      let fail = (_: Error): void => {};
+      const proto: object = Object.getPrototypeOf(document.createElement('pm-stat'));
+      Object.defineProperty(proto, 'updateComplete', { configurable: true, get: () => new Promise((_, no) => { fail = no; }) });
+      const el = document.getElementById('a') as Answer;
+      const card = { type: 'card', heading: 'Card', children: [{ type: 'stat', label: 'Orders', value: '1' }] };
+      const draw = async (ui: unknown) => { el.ui = ui; await el.updateComplete; return el.problems; };
+      await draw([card]);
+      await new Promise((done) => setTimeout(done));
+      const refuse = fail;
+      await draw([card, { type: 'divider' }]);
+      refuse(new Error('no number today'));
+      await new Promise((done) => setTimeout(done));
+      return [el.problems, await draw([card]), await draw([{ type: 'divider' }])];
+    });
+    expect(seen).toEqual([['could not be drawn: no number today'], ['could not be drawn: no number today'], []]);
+    await page.context().close();
+  });
+
   test('the caret and the place of what is still arriving stand still when motion is reduced', async () => {
     const running = () => page.evaluate(async () => {
       const el = document.getElementById('a') as Answer;

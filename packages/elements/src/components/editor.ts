@@ -513,6 +513,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     this.#restore();
     const by = HISTORY[tool.command];
     if (by) { this.#step(by); return; }
+    if (!tool.block && !tool.list) this.#leaveLink();
     // Block tools toggle: pressing "Heading" on a heading turns it back into a paragraph.
     const value = tool.block && this.#blockTag() === tool.block ? 'p' : tool.block;
     this.#change(() => {
@@ -557,6 +558,20 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
       else if (link) { link.replaceWith(...link.childNodes); this.#select(this.#before); }
       else document.execCommand(href ? 'createLink' : 'unlink', false, href);
     });
+  }
+
+  /** Put a caret at the end of a link after it, where the other browsers write on: Firefox puts bold letters into the link. */
+  #leaveLink() {
+    const link = this.#around('a'), at = this.#saved;
+    if (!link || !at || !isCaret(at)) return;
+    const rest = document.createRange();
+    rest.setStart(at.anchor, at.anchorOffset);
+    rest.setEndAfter(link);
+    if (rest.toString()) return;
+    // Firefox needs a text to write in: without one it takes the link again.
+    const next = new Text();
+    link.after(next);
+    document.getSelection()?.collapse(next, 0);
   }
 
   /** Put HTML at the selection. Without any, as from a picture or a file, the selected text stays. */

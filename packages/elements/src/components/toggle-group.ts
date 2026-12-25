@@ -4,6 +4,7 @@ import { PmElement, type Size, defineElement } from '../base';
 import { shownValues, textOf, withHidden } from '../choices';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
+import { nameHost } from '../named-host';
 import fieldCss from '../styles/field';
 import toggleCss from '../styles/toggle';
 import { childrenState } from '../slot';
@@ -209,7 +210,7 @@ export class PmToggle extends PmElement<PmToggleEvents> {
   }
   protected override updated() {
     this.setAttribute('aria-pressed', String(this.pressed));
-    if (this.label) this.setAttribute('aria-label', this.label);
+    nameHost(this, this.label);
     if (this.disabled || this.groupDisabled) this.setAttribute('aria-disabled', 'true');
     else this.removeAttribute('aria-disabled');
   }

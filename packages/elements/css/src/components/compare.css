@@ -5,7 +5,7 @@
     position: relative;
     display: grid;
     overflow: hidden;
-    border-radius: var(--pm-compare-radius, var(--pm-radius-surface));
+    border-radius: var(--pm-compare-radius, min(var(--pm-radius-surface), var(--pm-space-12))); /* radius: a surface's, off the labels at its corners */
     user-select: none;
     touch-action: pan-y;
     & > :where(.pm-compare-layer) { grid-area: 1 / 1; min-inline-size: 0; }

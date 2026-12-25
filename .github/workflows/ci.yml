@@ -77,7 +77,7 @@ jobs:
       fail-fast: false
       matrix:
         # Every tests/<suite>.test.ts except visual (see the top of this file). packages/mcp/test/drift.test.ts fails when one is missing.
-        suite: [basics, components, workflows, fields, number-fields, block-editor, choices, pickers, dates, presses, layers, navigation, tables, props, props-behaviour, style-controls, typed-properties, hydration, trusted-types, page-work, swipe, edges, surfaces, consistency, motion, transitions, ai, utils, app, mobile, a11y, rtl, templates, template-rules, template-presses, template-layout, layout-shift, theme-matrix, theme-follow, theming, contrast, page-styles, overflow, safe-area, react-wrapper, wrappers, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
+        suite: [basics, later, components, workflows, fields, number-fields, block-editor, choices, pickers, dates, presses, layers, navigation, tables, props, props-behaviour, style-controls, typed-properties, hydration, trusted-types, hostile-content, page-work, swipe, edges, surfaces, shadows, consistency, motion, transitions, ai, utils, app, mobile, a11y, rtl, templates, template-rules, template-presses, template-layout, layout-shift, theme-matrix, theme-follow, theming, contrast, page-styles, overflow, safe-area, react-wrapper, wrappers, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -144,7 +144,7 @@ jobs:
       matrix:
         # Firefox and WebKit (the engine of Safari): the suites where engines differ.
         browser: [firefox, webkit]
-        suite: [basics, components, workflows, fields, number-fields, block-editor, choices, pickers, dates, presses, layers, navigation, tables, style-controls, typed-properties, hydration, trusted-types, page-work, swipe, surfaces, ai, utils, app, mobile, rtl, templates, template-rules, template-presses, theming, contrast, page-styles, safe-area, site]
+        suite: [basics, later, components, workflows, fields, number-fields, block-editor, choices, pickers, dates, presses, layers, navigation, tables, style-controls, typed-properties, hydration, trusted-types, hostile-content, page-work, swipe, surfaces, shadows, ai, utils, app, mobile, rtl, templates, template-rules, template-presses, theming, contrast, page-styles, safe-area, site]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

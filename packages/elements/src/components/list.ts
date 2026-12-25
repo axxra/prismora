@@ -23,7 +23,7 @@ export class PmList extends PmElement {
     :host { display: block; }
     .pm-list[data-bordered] { --_edge: max(0px, var(--pm-radius-surface) - var(--pm-space-1) - var(--pm-border-width, 1px)); }
     .pm-list[data-divided] {
-      & ::slotted(pm-list-item) { border-radius: var(--_edge, var(--pm-radius-control)); }
+      & ::slotted(pm-list-item) { --_joined: none; border-radius: var(--_edge, var(--pm-radius-control)); }
       & ::slotted(pm-list-item:not(:nth-child(1 of pm-list-item:not([hidden])))) {
         border-start-start-radius: 0; border-start-end-radius: 0;
         background: linear-gradient(var(--pm-sf-groove-lit) 0 0) top / 100% 1px no-repeat;

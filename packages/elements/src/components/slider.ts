@@ -48,13 +48,16 @@ export class PmSlider extends PmFormControl {
     if (args[0] === 'value' && #given in this && !this.#fitting) this.#given = this.value;
     super.requestUpdate(...args);
   }
+  /** `min`, `max` and `step` as the track can use them. */
+  get #limits() {
+    const { min, max, step } = this;
+    return { min, max: Math.max(min, max), step: step > 0 ? step : 1 };
+  }
   /** The value the track can hold: inside `min` and `max`, on a step. */
   #fit(): string {
-    const min = Number.isFinite(this.min) ? this.min : 0;
-    const max = Math.max(min, Number.isFinite(this.max) ? this.max : 100);
+    const { min, max, step } = this.#limits;
     const value = this.#given ? Number(this.#given) : min;
     const clamped = Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
-    const step = this.step > 0 && Number.isFinite(this.step) ? this.step : 1;
     const units = Math.min(Math.floor((max - min) / step + 1e-10), Math.round((clamped - min) / step));
     return String(Number((min + step * units).toPrecision(14)));
   }
@@ -82,9 +85,10 @@ export class PmSlider extends PmFormControl {
   }
 
   override render() {
-    const v = Number(this.value || this.min);
-    const span = this.max - this.min || 1;
-    const pct = ((v - this.min) / span) * 100;
+    const { min, max, step } = this.#limits;
+    const v = Number(this.value || min);
+    const span = max - min || 1;
+    const pct = ((v - min) / span) * 100;
     const marks = (this.marks ?? []).map((m) => (typeof m === 'number' ? { value: m, label: undefined } : m));
     const listId = marks.length ? `${this.controlId}-marks` : undefined;
     const labelOf = (m: { value: number; label?: string | undefined }) => m.label ?? this.#fmt(m.value);
@@ -92,14 +96,14 @@ export class PmSlider extends PmFormControl {
     return this.field(html`<div style="display:flex;align-items:center;gap:var(--pm-space-3)">
       <div class="wrap">
         <input data-control part="control" type="range" class="pm-slider" id=${this.controlId}
-          name=${ifDefined(this.name)} min=${this.min} max=${this.max} step=${this.step} list=${ifDefined(listId)}
+          name=${ifDefined(this.name)} min=${min} max=${max} step=${step} list=${ifDefined(listId)}
           .value=${live(String(v))} style=${`--pm-value:${pct}%`} data-size=${ifDefined(this.size)}
           aria-valuetext=${named ? named.label! : this.#fmt(v)}
           ?disabled=${this.off} aria-describedby=${ifDefined(this.describedBy())} aria-readonly=${this.readonly ? 'true' : nothing}
           @input=${this.onInput} @change=${() => this.onChange()} />
         ${marks.length ? html`<datalist id=${listId!}>${marks.map((m) => html`<option value=${m.value} label=${labelOf(m)}></option>`)}</datalist>
-          <div class="pm-slider-marks" part="marks" aria-hidden="true" data-size=${ifDefined(this.size)} ?data-readonly=${this.readonly}>${marks.map((m) => html`<button type="button" tabindex="-1" class="mark pm-slider-mark" ?data-on=${m.value === v} ?disabled=${this.off}
-            style=${`--_at:${((m.value - this.min) / span) * 100}%`} @click=${() => this.#set(m.value)}>${labelOf(m)}</button>`)}</div>` : nothing}
+          <div class="pm-slider-marks" part="marks" aria-hidden="true" style=${`--_n:${marks.length}`} data-size=${ifDefined(this.size)} ?data-readonly=${this.readonly}>${marks.map((m) => html`<button type="button" tabindex="-1" class="mark pm-slider-mark" ?data-on=${m.value === v} ?disabled=${this.off}
+            style=${`--_at:${(m.value - min) / span}`} @click=${() => this.#set(m.value)}>${labelOf(m)}</button>`)}</div>` : nothing}
       </div>
       ${this.showValue ? html`<output for=${this.controlId} class="pm-slider-value" aria-live="off">${named ? named.label : this.#fmt(v)}</output>` : nothing}
     </div>`);

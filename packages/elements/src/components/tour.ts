@@ -110,7 +110,8 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); this.skip(); } });
     card.addEventListener('click', (e) => {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
-      if (act === 'next') this.next(); else if (act === 'back') this.back(); else if (act === 'skip') this.skip();
+      // The second press of a double click would skip a step, or end the tour with the last one unread.
+      if (act === 'next') { if (e.detail < 2) this.next(); } else if (act === 'back') this.back(); else if (act === 'skip') this.skip();
     });
     this.#ring = ring; this.#card = card;
     for (const name of MOVES) addEventListener(name, this.#place, true);

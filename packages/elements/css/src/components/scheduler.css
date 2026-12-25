@@ -7,6 +7,7 @@
     & :where(.pm-scheduler-bar) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-scheduler-title) { margin-block: 0; margin-inline: var(--pm-space-2) auto; font-weight: var(--pm-font-weight-heading); }
     & :where(.pm-scheduler-views) { display: inline-flex; --_inset: var(--pm-space-0-5); padding: var(--_inset); background: var(--pm-sf-well); }
+    & :where(.pm-scheduler-views button):focus-visible { position: relative; z-index: 1; } /* its ring over the chosen one beside it */
     & :where(.pm-scheduler-views button) {
       min-block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); padding-inline: var(--pm-space-3); border: 0; background: none; color: var(--pm-color-fg-muted); font: inherit; font-size: var(--pm-font-size-sm);
     }

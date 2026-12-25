@@ -1,3 +1,4 @@
+import { endless } from '../attribute-properties';
 import { appUrl } from '../safe-url';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
@@ -13,12 +14,16 @@ type Item = number | 'gap';
 /** Page numbers to show: first/last `boundaries`, `siblings` around the current page, gaps in between. */
 export function pageItems(page: number, pages: number, siblings = 1, boundaries = 1): Item[] {
   const set = new Set<number>();
+  // Above this a number and the next one are the same, and no loop gets to its end.
+  pages = Math.min(pages, Number.MAX_SAFE_INTEGER);
+  const few = (n: number) => (n >= 0 ? Math.min(100, n) : 1);
+  const near = few(siblings), ends = few(boundaries);
   const add = (from: number, to: number) => {
     for (let i = Math.max(1, from); i <= Math.min(to, pages); i++) set.add(i);
   };
-  add(1, boundaries);
-  add(pages - boundaries + 1, pages);
-  add(page - siblings, page + siblings);
+  add(1, ends);
+  add(pages - ends + 1, pages);
+  add(page - near, page + near);
   const sorted = [...set].sort((a, b) => a - b);
   const out: Item[] = [];
   sorted.forEach((n, i) => {
@@ -42,12 +47,12 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   static override componentName = 'pagination';
   static override styles = [...PmElement.styles, paginationCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
-    page: { type: Number, reflect: true },
+    page: { type: Number, converter: endless, reflect: true },
     pages: { type: Number },
     total: { type: Number },
-    pageSize: { type: Number, attribute: 'page-size' },
-    siblings: { type: Number },
-    boundaries: { type: Number },
+    pageSize: { type: Number, converter: endless, attribute: 'page-size' },
+    siblings: { type: Number, converter: endless },
+    boundaries: { type: Number, converter: endless },
     variant: { reflect: true },
     hrefTemplate: { attribute: 'href-template' },
     label: {},
@@ -92,7 +97,7 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   }
 
   get pageCount(): number {
-    return Math.max(1, this.pages ?? Math.ceil((this.total ?? 0) / Math.max(1, this.pageSize)));
+    return Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, Math.ceil(this.pages ?? (this.total ?? 0) / Math.max(1, this.pageSize)) || 1));
   }
 
   /** Go to a page (clamped) and emit pm-change. */
@@ -135,7 +140,7 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
 
   override render() {
     const n = this.pageCount;
-    const page = Math.min(n, Math.max(1, this.page));
+    const page = Math.min(n, Math.max(1, Math.round(this.page) || 1));
     const prev = this.#item(page - 1, html`${lineIcon(BEFORE)}<span>${this.prevLabel ?? translate(this, 'Previous')}</span>`, { label: this.prevLabel ?? translate(this, 'Previous page'), disabled: page <= 1 });
     const next = this.#item(page + 1, html`<span>${this.nextLabel ?? translate(this, 'Next')}</span>${lineIcon(AFTER)}`, { label: this.nextLabel ?? translate(this, 'Next page'), disabled: page >= n });
     const status = translate(this, 'Page {page} of {total}', { page, total: n });

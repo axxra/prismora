@@ -1,3 +1,4 @@
+import { endless } from '../attribute-properties';
 import { msg as translate } from '../messages';
 import { css, html, type PropertyDeclarations } from 'lit';
 import { byId } from '../id-ref';
@@ -22,7 +23,7 @@ import helpersCss from '../styles/helpers';
 export class PmBackToTop extends PmElement {
   static override componentName = 'back-to-top';
   static override styles = [...PmElement.styles, buttonCss, helpersCss, css`:host { display: contents; }`];
-  static override properties: PropertyDeclarations = { threshold: { type: Number }, label: {}, position: { reflect: true }, target: {}, _shown: { state: true } };
+  static override properties: PropertyDeclarations = { threshold: { type: Number, converter: endless }, label: {}, position: { reflect: true }, target: {}, _shown: { state: true } };
   /** Pixels scrolled before the button appears (default 600). */
   declare threshold: number;
   /** Accessible name (default "Back to top"). */

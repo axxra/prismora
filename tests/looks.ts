@@ -115,13 +115,16 @@ function install(engine: string): void {
 
 export interface LooksPage { page: Page; errors: string[] }
 
+/** Give every page this one opens `window.looks`. */
+export const addLooks = (page: Page): Promise<unknown> => page.addInitScript(install, BROWSER);
+
 /** A page with `html` in it (every demo when left out), its elements drawn and its icons registered. */
 export async function openLooks(browser: Browser, port: number | undefined, html = DEMOS, options: BrowserContextOptions & { mode?: 'light' | 'dark' } = {}): Promise<LooksPage> {
   const { mode = 'light', ...context } = options;
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', ...context })).newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(install, BROWSER);
+  await addLooks(page);
   await page.goto(`http://localhost:${port}/tests/fixtures/workflows.html`);
   await page.waitForFunction(() => !!customElements.get('pm-button') && 'Prismora' in window);
   await page.evaluate(({ html, icons, mode }) => {

@@ -62,7 +62,8 @@ export class PmBanner extends PmElement<PmBannerEvents> {
   }
 
   #dismiss() {
-    if (!this.emit('pm-dismiss', undefined, { cancelable: true })) return;
+    // The second press of a double click comes while it leaves.
+    if (this.#presence.closing || !this.emit('pm-dismiss', undefined, { cancelable: true })) return;
     this.#dismissed?.set(1);
     void this.hide();
   }

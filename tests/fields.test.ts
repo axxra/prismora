@@ -151,6 +151,60 @@ describe('a field without a `label` is called what the page calls it', () => {
     }
   });
 
+  test('the labels are the ones that the browser gives the field, also when they change while the fields draw', async () => {
+    await mount(`<label for="a">One</label><label for="a">Two</label><pm-input id="a"></pm-input><label>Around <pm-checkbox id="b"></pm-checkbox><pm-input id="c"></pm-input></label>
+      <label for="d">First of two</label><pm-input id="d" class="d"></pm-input><pm-input id="d" class="d2"></pm-input><label for="b">Also</label><pm-input id="e"></pm-input>
+      <label for="gone">None <pm-input id="f"></pm-input></label><div id="host"></div>`);
+    const read = () => page.evaluate(() => {
+      const root = document.getElementById('host')!.shadowRoot;
+      return [...document.querySelectorAll('#stage :is(pm-input, pm-checkbox)'), ...root?.querySelectorAll('pm-input') ?? []].map((el) => {
+        const own = (node: Node): string => (node === el ? '' : node.nodeType === Node.TEXT_NODE ? node.nodeValue ?? '' : [...node.childNodes].map(own).join(''));
+        const inside = el.shadowRoot!.querySelector('[aria-label]')?.getAttribute('aria-label') ?? el.shadowRoot!.querySelector('label')?.textContent ?? '';
+        return { is: inside.trim(), native: [...(el as Field & { labels: NodeList }).labels].map((node) => own(node).trim()).join(' ') };
+      });
+    });
+    const same = async (names: string[]) => { const got = await read(); expect(got.map(({ is }) => is)).toEqual(names); expect(got.map(({ native }) => native)).toEqual(names); };
+    await same(['One Two', 'Around Also', '', 'First of two', '', '', '']);
+    // All in one step: fields in the page and in a shadow root, and between their draws the page moves the labels on.
+    await page.evaluate(async () => {
+      const [stage, host] = [document.getElementById('stage')!, document.getElementById('host')!];
+      host.attachShadow({ mode: 'open' }).innerHTML = '<label for="a">In the shadow</label><pm-input id="a"></pm-input>';
+      const first = document.createElement('pm-input');
+      first.id = 'g';
+      stage.prepend(first);
+      void first.updateComplete.then(() => { stage.querySelector('label')!.htmlFor = 'h'; stage.insertAdjacentHTML('beforeend', '<label for="h">New</label>'); });
+      const last = document.createElement('pm-input');
+      last.id = 'h';
+      stage.append(last);
+      await last.updateComplete;
+      last.requestUpdate();
+      await last.updateComplete;
+      const a = stage.querySelector<Field & HTMLElementTagNameMap['pm-input']>('#a')!;
+      a.requestUpdate();
+      await a.updateComplete;
+    });
+    await same(['', 'Two', 'Around Also', '', 'First of two', '', '', '', 'One New', 'In the shadow']);
+  });
+
+  test('one look at the page finds the labels of all fields that draw together', async () => {
+    await mount('');
+    expect(await page.evaluate(async () => {
+      let looks = 0, lists = 0;
+      const look = Document.prototype.querySelectorAll;
+      const labels = Object.getOwnPropertyDescriptor(ElementInternals.prototype, 'labels')!;
+      Document.prototype.querySelectorAll = function (this: Document, selector: string) { if (selector === 'label') looks++; return look.call(this, selector); };
+      Object.defineProperty(ElementInternals.prototype, 'labels', { ...labels, get(this: ElementInternals) { lists++; return labels.get!.call(this) as NodeList; } });
+      const stage = document.getElementById('stage')!;
+      stage.innerHTML = Array.from({ length: 100 }, (_, i) => `<label for="f${i}">Field ${i}</label><pm-input id="f${i}"></pm-input>`).join('');
+      const fields = [...stage.querySelectorAll('pm-input')];
+      await Promise.all(fields.map((field) => field.updateComplete));
+      const named = fields.filter((field, i) => field.shadowRoot!.querySelector('label')?.textContent?.trim() === `Field ${i}`).length;
+      Document.prototype.querySelectorAll = look;
+      Object.defineProperty(ElementInternals.prototype, 'labels', labels);
+      return { named, looks, lists };
+    })).toEqual({ named: 100, looks: 1, lists: 0 });
+  });
+
   test('a <label> that comes later is read when the focus comes to the field', async () => {
     await mount('<pm-input id="x"></pm-input>');
     await page.evaluate(() => { const label = document.createElement('label'); label.htmlFor = 'x'; label.textContent = 'Street'; document.getElementById('stage')!.append(label); });
@@ -162,12 +216,15 @@ describe('a field without a `label` is called what the page calls it', () => {
     await mount('<pm-checkbox id="a" aria-label="Row 1"></pm-checkbox><pm-input id="b" label="Name"></pm-input><pm-rating id="c" aria-label="Stars"></pm-rating><pm-input id="d"></pm-input>');
     const asked = await page.evaluate(async () => {
       const seen: string[] = [];
+      const look = Document.prototype.querySelectorAll;
+      let drawn = '';
+      Document.prototype.querySelectorAll = function (this: Document, selector: string) { if (selector === 'label') seen.push(drawn); return look.call(this, selector); };
       for (const el of document.querySelectorAll<Field & { updateComplete: Promise<unknown>; requestUpdate(): void }>('#stage > *')) {
-        const { labels } = el as unknown as { labels: NodeList };
-        Object.defineProperty(el, 'labels', { get: () => { seen.push(el.id); return labels; } });
+        drawn = el.id;
         el.requestUpdate();
         await el.updateComplete;
       }
+      Document.prototype.querySelectorAll = look;
       return seen;
     });
     expect([...new Set(asked)]).toEqual(['d']);

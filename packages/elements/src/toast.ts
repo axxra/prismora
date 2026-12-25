@@ -143,9 +143,9 @@ export function toast(opts: ToastOptions | string): () => void {
       btn.dataset['variant'] = 'soft';
       btn.dataset['size'] = 'xs';
       btn.textContent = action.label;
-      btn.onclick = () => {
-        // On its way out already: a double press counts once.
-        if (LIVE.get(id)?.el !== el) return;
+      btn.onclick = (e) => {
+        // On its way out already, or the second press of a double click on the toast that was here: it counts once.
+        if (e.detail > 1 || LIVE.get(id)?.el !== el) return;
         // The page has its focus again when the action changes it, so that sees it and can move it.
         void dismiss();
         action.onClick();
@@ -228,7 +228,8 @@ export function toast(opts: ToastOptions | string): () => void {
   el.onpointerleave = start;
   el.addEventListener('focusin', pause);
   el.addEventListener('focusout', start);
-  close.onclick = dismiss;
+  // The next toast is under the pointer now: the second press is not for it. Who presses on clears the stack.
+  close.onclick = (e) => { if (e.detail !== 2) void dismiss(); };
 
   // Swipe sideways (touch or mouse drag) to dismiss.
   let sx = 0; let dragging = false; let pid = -1;

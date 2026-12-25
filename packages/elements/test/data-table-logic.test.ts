@@ -1,6 +1,6 @@
 /** Unit tests for the DOM-free data logic behind <pm-data-table>. */
 import { describe, expect, spyOn, test } from 'bun:test';
-import { aggregateValue, csvField, groupItems, mergeSpans, numberQuery, numberTest, queryText, toCsv } from '../src/data-table/logic';
+import { aggregateValue, apartOf, csvField, groupItems, mergeSpans, numberQuery, numberTest, queryText, toCsv } from '../src/data-table/logic';
 import { DATA_TABLE_STRINGS, fillString } from '../src/data-table/strings';
 import type { DataTableColumn } from '../src/data-table/types';
 import { type ColumnType, formatValue, type Row, type SortDirection, type SortState, sortRows } from '../src/table-core';
@@ -56,6 +56,24 @@ describe('a number filter', () => {
     const matches = numberTest('10..20', (n) => { written++; return n; });
     expect(Array.from({ length: 1000 }, (_, i) => i).filter(matches)).toHaveLength(11);
     expect(written).toBe(1002);
+  });
+  test('a number far from the one in the filter is not written out, and what is found is the same', () => {
+    const columns: Partial<DataTableColumn>[] = [
+      { type: 'number' }, { type: 'percent' }, { type: 'currency' }, { type: 'currency', currency: 'JPY' }, { type: 'bytes' }, { filter: 'number' }, { type: 'number', suffix: ' kg' }, { type: 'percent', formatOptions: { maximumFractionDigits: 0 } }, { type: 'percent', formatOptions: { style: 'decimal', maximumFractionDigits: 0 } },
+      ...[{ maximumFractionDigits: 0 }, { maximumFractionDigits: 0, roundingMode: 'trunc' as const }, { maximumFractionDigits: 0, roundingIncrement: 50 as const }, { maximumSignificantDigits: 2 }, { minimumFractionDigits: 1, minimumSignificantDigits: 1 }, { style: 'percent' as const }, { notation: 'compact' as const }, { signDisplay: 'never' as const }].map((formatOptions) => ({ type: 'number' as const, formatOptions })),
+    ];
+    const values = [0, 1, 2, 7, 49, 50, 99, 120, 1500, 1_040_000, 48e9, 1e21].flatMap((n) => [n, n + 0.4, n + 0.5, n + 0.004, n + 0.0114]).flatMap((n) => [n, -n]);
+    for (const given of columns) for (const locale of ['en-US', 'de-DE', 'ar-EG']) {
+      const column = { key: 'v', label: 'V', ...given };
+      let written = 0;
+      const shows = (n: number) => { written++; return formatValue(n, column, undefined, locale); };
+      for (const at of [0, 1, -1, 50, 0.5, 120, 1_040_000]) for (const query of [`${at}`, `>${at}`, `<=${at}`, `!=${at}`, `${at}..`, `..${at}`, `-1..${at}`]) {
+        expect([given, locale, query, values.filter(numberTest(query, shows, apartOf(column)))]).toEqual([given, locale, query, values.filter(numberTest(query, shows))]);
+      }
+      written = 0;
+      Array.from({ length: 1000 }, (_, i) => i).filter(numberTest('500', shows, apartOf(column)));
+      if (!given.formatOptions && given.type !== 'bytes') expect([given, written < 10]).toEqual([given, true]);
+    }
   });
   test('the field shows a filter that the app set as a person on that page would type it', () => {
     expect(queryText('>=1000.50', 'de-DE')).toBe('>=1000,50');

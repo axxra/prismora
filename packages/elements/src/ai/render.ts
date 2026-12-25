@@ -53,6 +53,15 @@ const records = (v: unknown) => list(v).filter(isRecord);
 const texts = (r: Record<string, unknown>): Record<string, string | undefined> => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, str(v)]));
 type Kid = Node | string | undefined | null | false;
 
+/**
+ * What was left out of a part, with that of the components in it. A component keeps its own list for as long as it is
+ * used, so what is found in it later (an element that fails as it draws itself) is in every drawing that has it.
+ */
+export type Notes = (string | Notes)[];
+export const noted = (notes: Notes): string[] => notes.flatMap((note) => (typeof note === 'string' ? note : noted(note)));
+/** The list of each component that was drawn. */
+const NOTES = new WeakMap<Element, Notes>();
+
 interface Stored { action: string; params?: Record<string, unknown> | undefined; label: string }
 const ACTIONS = new WeakMap<Element, Stored>();
 
@@ -104,7 +113,7 @@ const policies = new WeakMap<Map<string, HTMLElement>, Pick<UiRenderOptions, 'im
 class Renderer {
   private blockIndex = 0;
   private readonly reuse?: Map<string, HTMLElement> | undefined;
-  constructor(readonly o: UiRenderOptions, readonly insideUi = false, readonly host: Element = document.documentElement) {
+  constructor(readonly o: UiRenderOptions, readonly insideUi = false, readonly host: Element = document.documentElement, private notes: Notes = []) {
     const { images, allowUrl, headingLevel, built, reuse } = o;
     const previous = reuse && policies.get(reuse);
     if (previous && previous.images === images && previous.allowUrl === allowUrl && previous.headingLevel === headingLevel) this.reuse = reuse;
@@ -121,28 +130,33 @@ class Renderer {
     el.append(...kids.filter((k): k is Node | string => k !== undefined && k !== null && k !== false));
     return el;
   }
+  /** Adds to what was left out: of the component that is drawn now, or of `notes`. */
+  note(problem: string, notes = this.notes): void {
+    notes.push(problem);
+    this.o.problems?.push(problem);
+  }
   /** An address in Markdown. (Those of components were checked, and reported, by `checkUi`.) */
   url(value: string, kind: 'link' | 'image' = 'link'): string | undefined {
     const url = allowedUrl(value, kind, this.o);
-    if (!url) this.o.problems?.push(`markdown: ${kind} address not allowed`);
+    if (!url) this.note(`markdown: ${kind} address not allowed`);
     return url;
   }
 
   /** What cannot be drawn is shown as it was written, in its own place: one bad part never hides the rest of an answer. */
-  plain(source: string | UiNode, error: unknown): HTMLElement {
-    this.o.problems?.push(`could not be drawn: ${error instanceof Error ? error.message : String(error)}`);
+  plain(source: string | UiNode, error: unknown, notes?: Notes): HTMLElement {
+    this.note(`could not be drawn: ${error instanceof Error ? error.message : String(error)}`, notes);
     failed(error);
     return this.h('p', { class: 'pm-ai-plain' }, typeof source === 'string' ? source : JSON.stringify(source));
   }
   /** The same for an element that fails when it draws itself: a moment later, or once its module has loaded. */
-  watch(el: HTMLElement, source: string | UiNode): HTMLElement {
+  watch(el: HTMLElement, source: string | UiNode, notes = this.notes): HTMLElement {
     const watched = { source };
     WATCHED.set(el, watched);
     // Without a loader an element that is not defined may never be: nothing waits for it.
     if (el.localName.startsWith('pm-') && (this.o.need || customElements.get(el.localName))) {
       customElements.whenDefined(el.localName).then(() => ('updateComplete' in el ? el.updateComplete : undefined)).catch((error: unknown) => {
         if (WATCHED.get(el) !== watched) return;
-        const text = this.plain(source, error);
+        const text = this.plain(source, error, notes);
         FAILED.set(el, text);
         el.replaceWith(text);
       });
@@ -220,9 +234,10 @@ class Renderer {
     for (const name of new Set([...Object.keys(was), ...Object.keys(now)])) if (was[name] !== now[name]) write(old, name, now[name]);
     DRAWN.set(old, now);
     if (old.localName === 'pm-code-block' && 'code' in fresh) Object.assign(old, { code: fresh.code });
-    const [action, watched, key] = [ACTIONS.get(fresh), WATCHED.get(fresh), this.keys.get(fresh)];
+    const [action, watched, key, notes] = [ACTIONS.get(fresh), WATCHED.get(fresh), this.keys.get(fresh), NOTES.get(fresh)];
     if (action) ACTIONS.set(old, action); else ACTIONS.delete(old);
-    if (watched) this.watch(old, watched.source);
+    if (notes) NOTES.set(old, notes);
+    if (watched) this.watch(old, watched.source, notes);
     // The next drawing finds it as what this one built.
     if (key) this.o.built?.set(key, old);
 
@@ -299,7 +314,7 @@ class Renderer {
     if (open) box.append(this.h('div', { class: 'pm-ai-pending', role: 'status' }, this.h('span', { class: 'pm-visually-hidden' }, translate(this.host, 'Preparing'))));
     else {
       if (!parsed.done) check.problems.unshift('The JSON of this block is not complete.');
-      this.o.problems?.push(...check.problems);
+      for (const problem of check.problems) this.note(problem);
       // Whole JSON of which nothing could be drawn stays readable as source instead of disappearing.
       // JSON that was cut off (a stopped answer) is left out: half a block of source helps no reader.
       if (!check.nodes.length && parsed.done && json.trim()) box.append(this.block({ t: 'code', lang: 'json', text: json, open: false }));
@@ -319,6 +334,9 @@ class Renderer {
     if (key && kept && reuse) {
       reuse.delete(key);
       built?.set(key, kept);
+      const own = NOTES.get(kept) ?? [];
+      this.notes.push(own);
+      this.o.problems?.push(...noted(own));
       // If the parent changes in a later drawing, its unchanged children can still be reused.
       if (built && n.children?.length) {
         const prefix = `${path}.`;
@@ -330,8 +348,13 @@ class Renderer {
       this.places.set(place, standing(kept));
       return place;
     }
+    const { notes } = this;
+    const own: Notes = this.notes = [];
+    notes.push(own);
     let el: HTMLElement;
-    try { el = this.watch(this.build(n, path), n); } catch (error) { el = this.plain(n, error); }
+    try { el = this.watch(this.build(n, path), n); } catch (error) { el = this.plain(n, error, own); }
+    this.notes = notes;
+    NOTES.set(el, own);
     el.dataset['ui'] = n.type;
     DRAWN.set(el, { ...DRAWN.get(el), 'data-ui': n.type });
     if (key) { this.o.built?.set(key, el); this.keys.set(el, key); }
@@ -367,7 +390,7 @@ class Renderer {
         return this.h(`h${level + 1}`, { class: `pm-heading ${level === 2 ? 'pm-text-lg' : level === 3 ? 'pm-text-md' : 'pm-text-sm'}` }, String(p('text')));
       }
       case 'text': return this.h('p', { class: `${{ sm: 'pm-text-sm', lg: 'pm-text-lg' }[str(n['size']) ?? ''] ?? ''} ${p('muted') ? 'pm-muted' : ''}`.trim() || undefined }, ...this.text(String(p('text'))));
-      case 'markdown': return this.h('div', { class: 'pm-prose', 'data-size': 'sm' }, ...new Renderer(this.o, true, this.host).markdown(String(p('text'))));
+      case 'markdown': return this.h('div', { class: 'pm-prose', 'data-size': 'sm' }, ...new Renderer(this.o, true, this.host, this.notes).markdown(String(p('text'))));
       case 'badge': return this.h('pm-badge', { tone: p('tone'), variant: p('variant') }, String(p('text')));
       case 'status': return this.h('pm-status', { tone: p('tone'), pulse: p('pulse') }, String(p('text')));
       case 'alert': return this.h('pm-alert', { tone: p('tone'), heading: p('heading') }, this.h('div', { class: 'pm-stack pm-gap-2' }, p('text') ? this.h('p', {}, ...this.text(String(p('text')))) : undefined, ...this.kids(n, path)));
@@ -434,9 +457,9 @@ export function renderMarkdown(source: string, options: UiRenderOptions = {}): D
 /** One Markdown block as an element (the element uses it to redraw only what changed). */
 export const renderBlock = (block: MdBlock, options: UiRenderOptions = {}): Node => new Renderer(options).whole(block);
 
-/** For the element: a block in place of `was`, its drawing when less of it had arrived, or a new one. The words of ours are in the language of `host`. */
-export const drawBlock = (block: MdBlock, options: UiRenderOptions, host: Element, was?: HTMLElement): HTMLElement => {
-  const renderer = new Renderer(options, false, host);
+/** For the element: a block in place of `was`, its drawing when less of it had arrived, or a new one. The words of ours are in the language of `host`, and `notes` gets what was left out. */
+export const drawBlock = (block: MdBlock, options: UiRenderOptions, host: Element, notes: Notes, was?: HTMLElement): HTMLElement => {
+  const renderer = new Renderer(options, false, host, notes);
   return was ? renderer.grown(block, was) : renderer.whole(block);
 };
 

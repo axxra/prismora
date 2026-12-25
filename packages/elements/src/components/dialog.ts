@@ -160,16 +160,18 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   show() {
     this.#onMq();
     const d = this.dialog;
+    // Said before the events below: one that closes it again there has the last word.
+    const told = this.open;
+    this.open = true;
     const wasClosing = this.#presence.closing;
     this.#presence.cancel();
     if (wasClosing) void this.#presence.opened();
-    if (this.open && d?.isConnected && !d.open) {
+    if (told && d?.isConnected && !d.open) {
       openModal(d);
       this.#watch(d);
       this.emit('pm-open');
-      void this.#presence.opened();
+      if (this.open && !this.#presence.closing) void this.#presence.opened();
     }
-    this.open = true;
     restoreModal(d);
   }
   #unwatch?: VoidFunction | undefined;
@@ -235,7 +237,9 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     const d = this.dialog;
     if (!d?.isConnected) return;
     if (!this.#undrag) this.#undrag = enableSheetDrag(d, () => void this.hide(), { enabled: () => this.dismiss !== 'none', canDismiss: () => this.#ask('swipe') });
-    if (!changed.has('open') || this.open === d.open) return;
+    // Told to open while it goes away: the native dialog is open until the end of that, and is to stay so.
+    const stays = this.#presence.closing && changed.get('open') === false;
+    if (!changed.has('open') || (this.open === d.open && !stays)) return;
     if (this.open) this.show();
     else void this.hide();
   }
@@ -274,7 +278,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
       @close=${this.#onClose}
       @cancel=${this.#onCancel}
       @pointerdown=${this.#outside.down}
-      @pointerup=${this.#outside.up}
+      @click=${this.#outside.click}
     >
       ${this.heading || this.description
         ? html`<header role="presentation" style="padding-inline-end:${this.dismiss === 'none' ? '0' : '2.25rem'}">

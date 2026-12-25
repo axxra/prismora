@@ -211,6 +211,9 @@ A rule with no check is a bug: add the check, or the rule does not hold.
 - **Where you are has one mark.** Current and selected items take `--pm-current-*` (the theme's `currentMark`: track,
   bar, soft, pill), one mark per element. Checks: `test/css/theme-conformance.test.ts` (every `aria-current` rule
   reads `--pm-current-`), `tests/theme-follow.test.ts` (one mark per style and element).
+- **No cut or square shadows.** What casts a shadow has the theme's corners. A box that clips or scrolls and draws no frame
+  keeps `--pm-sf-room` (a container's shadow) or `--pm-sf-raise-reach` (a raised piece's) inside its edges and gives it
+  back outside. Check: `tests/shadows.test.ts` (every element and surface, at rest, under the mouse and pressed).
 - **No cut rings, one ring per way of moving.** A box that clips or scrolls keeps `--pm-ring-room` inside its edges.
   What fills its box has the ring inside it, and a box whose sticky parts would cover its ring has it drawn by the frame
   around it (`recipes.css`). Check: `tests/edges.test.ts` (from a picture: one ring, and all four sides of it).

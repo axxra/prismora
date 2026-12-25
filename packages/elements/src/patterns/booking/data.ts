@@ -36,6 +36,15 @@ export function slotsFor(date: string, minutes: number): { time: string; taken: 
   });
 }
 
+/** The day the page opens on: the first working day from `date` with a free time, or `date` if the month after it has none. */
+export function firstFree(date: string, minutes: number): string {
+  const d = new Date(`${date}T12:00:00`);
+  for (let i = 0; i < 31; i++, d.setDate(d.getDate() + 1)) {
+    if (!isWeekend(d) && slotsFor(localDay(d), minutes).some((slot) => !slot.taken)) return localDay(d);
+  }
+  return date;
+}
+
 /**
  * The demo's "book it": it waits a moment and returns a reference. Throw when the time cannot be booked: the page then
  * says that it was not.
@@ -44,7 +53,7 @@ export function book(_booking: { service: string; date: string; time: string; na
   return new Promise((resolve) => setTimeout(() => resolve({ reference: 'BK-58120' }), 800));
 }
 
-// A fixed day keeps the page's markup the same on every build; `behavior.ts` moves it to the next working day.
+// A fixed day keeps the page's markup the same on every build; `behavior.ts` moves it to the next day with a free time.
 const first = '2026-12-07';
 
 export const data = {

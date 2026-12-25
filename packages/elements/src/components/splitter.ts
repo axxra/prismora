@@ -110,12 +110,13 @@ export class PmSplitter extends PmElement<PmSplitterEvents> {
   }
 
   override render() {
+    const at = this.#fit(this.position);
     const folded = this.collapse === 'start' || this.collapse === 'end' ? this.collapse : undefined;
-    return html`<div class="pm-splitter" part="base" data-orientation=${this.orientation} data-collapse=${folded ?? nothing} ?data-flush=${this.flush} style=${`--_pos: ${this.position}%`}>
+    return html`<div class="pm-splitter" part="base" data-orientation=${this.orientation} data-collapse=${folded ?? nothing} ?data-flush=${this.flush} style=${`--_pos: ${at}%`}>
       <div class="pm-splitter-pane" part="start" ?hidden=${folded === 'start'}><slot name="start"></slot></div>
       <div class="pm-splitter-bar" part="separator" role="separator" ?hidden=${folded !== undefined} tabindex=${this.disabled ? -1 : 0}
         aria-orientation=${this.orientation === 'vertical' ? 'horizontal' : 'vertical'} aria-label=${this.label ?? translate(this, 'Resize')}
-        aria-valuenow=${this.position} aria-valuemin=${this.min} aria-valuemax=${this.max} aria-disabled=${this.disabled ? 'true' : 'false'}
+        aria-valuenow=${at} aria-valuemin=${this.min} aria-valuemax=${this.max} aria-disabled=${this.disabled ? 'true' : 'false'}
         @pointerdown=${this.#onPointer} @keydown=${this.#onKey}></div>
       <div class="pm-splitter-pane" part="end" ?hidden=${folded === 'end'}><slot name="end"></slot></div>
     </div>`;

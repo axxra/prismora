@@ -1887,9 +1887,9 @@
         },
         {
           "kind": "variable",
-          "name": "problems",
+          "name": "notes",
           "type": {
-            "text": "string[]"
+            "text": "Notes"
           },
           "default": "[]"
         },
@@ -1899,7 +1899,7 @@
           "type": {
             "text": "UiRenderOptions"
           },
-          "default": "{ need, types: this.types, actions: this.actions, images: this.images !== 'off', built, problems, ...(this.headingLevel ? { headingLevel: this.headingLevel } : {}), ...(this.allowUrl ? { allowUrl: this.allowUrl } : {}), ...(n === 0 && first ? { reuse: first.built } : {}), }"
+          "default": "{ need, types: this.types, actions: this.actions, images: this.images !== 'off', built, ...(this.headingLevel ? { headingLevel: this.headingLevel } : {}), ...(this.allowUrl ? { allowUrl: this.allowUrl } : {}), ...(n === 0 && first ? { reuse: first.built } : {}), }"
         }
       ],
       "exports": [
@@ -9855,6 +9855,34 @@
               ]
             },
             {
+              "kind": "field",
+              "name": "#pressed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The day a double click began on. A day of the next month turns the page, and the second press comes to another day."
+            },
+            {
+              "kind": "method",
+              "name": "#press",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "iso",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "count",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
               "kind": "method",
               "name": "#select",
               "privacy": "private",
@@ -11256,6 +11284,11 @@
               "description": "How many slides the page's stylesheet shows at once, read again when the carousel's width changes (a media query)."
             },
             {
+              "kind": "field",
+              "name": "#back",
+              "privacy": "private"
+            },
+            {
               "kind": "method",
               "name": "#named",
               "privacy": "private"
@@ -11275,6 +11308,20 @@
               "kind": "method",
               "name": "#schedule",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#leftOf",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "index",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Where the row stands with a slide at its start. The track is the offset parent: offsets are scroll-independent and share the sign of scrollLeft in RTL."
             },
             {
               "kind": "method",
@@ -20292,6 +20339,16 @@
             },
             {
               "kind": "field",
+              "name": "#extras",
+              "privacy": "private",
+              "type": {
+                "text": "string[]"
+              },
+              "description": "The texts of what the bar has beside its label, Wrap and Copy: the versions to choose from, and buttons of the page.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "#long",
               "privacy": "private",
               "type": {
@@ -21654,6 +21711,11 @@
             {
               "kind": "method",
               "name": "#commitText",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#escape",
               "privacy": "private"
             },
             {
@@ -25716,6 +25778,12 @@
               "name": "#onCancel",
               "privacy": "private",
               "description": "Escape closes it as everything else does: with its exit, and the events around it."
+            },
+            {
+              "kind": "field",
+              "name": "#toField",
+              "privacy": "private",
+              "description": "Firefox and Safari make the dialog itself a stop of the Tab key: what is typed there would go nowhere."
             },
             {
               "kind": "field",
@@ -32214,6 +32282,11 @@
               "default": "new PickerPopup()"
             },
             {
+              "kind": "field",
+              "name": "#escape",
+              "privacy": "private"
+            },
+            {
               "kind": "method",
               "name": "resolveDate",
               "static": true,
@@ -37572,6 +37645,12 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#leaveLink",
+              "privacy": "private",
+              "description": "Put a caret at the end of a link after it, where the other browsers write on: Firefox puts bold letters into the link."
             },
             {
               "kind": "method",
@@ -58634,7 +58713,7 @@
               "type": {
                 "text": "number"
               },
-              "description": "Number of characters.",
+              "description": "Number of characters (1 to 100).",
               "default": "6",
               "attribute": "length"
             },
@@ -59881,7 +59960,7 @@
               "type": {
                 "text": "number"
               },
-              "description": "Number of characters.",
+              "description": "Number of characters (1 to 100).",
               "default": "6",
               "fieldName": "length"
             },
@@ -60173,6 +60252,14 @@
             },
             {
               "kind": "field",
+              "name": "#unwatch",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "#anchor",
               "privacy": "private",
               "type": {
@@ -60231,6 +60318,12 @@
               "kind": "method",
               "name": "#sync",
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#seek",
+              "privacy": "private",
+              "description": "Its trigger came later, or another element has its place."
             },
             {
               "kind": "method",
@@ -67518,6 +67611,35 @@
             },
             {
               "kind": "field",
+              "name": "#count",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "How much content there is, and whether that has to be counted again."
+            },
+            {
+              "kind": "field",
+              "name": "#stale",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true"
+            },
+            {
+              "kind": "field",
+              "name": "#told",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "How much there was when the end was told of last. Only more than that is told of while the end stays in view."
+            },
+            {
+              "kind": "field",
               "name": "#box",
               "privacy": "private",
               "readonly": true
@@ -67811,7 +67933,7 @@
           ],
           "events": [
             {
-              "description": "The end of the content is in view: once each time that the reader scrolls there, and at the start when all of it fits.",
+              "description": "The end of the content is in view: once each time that the reader scrolls there, at the start when all of it fits, and again when there is more content than before and the end is still in view. Content that is replaced, or taken out and put back, is not more, and a cleared list that is filled again is told of only once it has more than it had. An area that was empty or hidden starts anew. A spinner, a skeleton, an alert, what has the role `status` or `alert`, and a box with nothing else in it do not count.",
               "name": "pm-scroll-end"
             },
             {
@@ -69124,16 +69246,6 @@
                 "text": "boolean"
               },
               "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#named",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "description": "The `aria-label` on the host came from `label` (one the page wrote is not touched)."
             },
             {
               "kind": "field",
@@ -71901,6 +72013,14 @@
               "description": "The strokes, as lists of points in CSS pixels (store these to redraw at any size: a smaller pad shows them smaller)."
             },
             {
+              "kind": "field",
+              "name": "#unfollow",
+              "privacy": "private",
+              "type": {
+                "text": "VoidFunction | undefined | undefined"
+              }
+            },
+            {
               "kind": "method",
               "name": "formResetCallback"
             },
@@ -71975,6 +72095,11 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "field",
+              "name": "#coloured",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -72865,7 +72990,7 @@
               "type": {
                 "text": "number"
               },
-              "description": "Number of text lines to imitate.",
+              "description": "Number of text lines to imitate (at most 100).",
               "default": "1",
               "attribute": "lines"
             },
@@ -73126,7 +73251,7 @@
               "type": {
                 "text": "number"
               },
-              "description": "Number of text lines to imitate.",
+              "description": "Number of text lines to imitate (at most 100).",
               "default": "1",
               "fieldName": "lines"
             },
@@ -73365,6 +73490,13 @@
                 "text": "boolean"
               },
               "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#limits",
+              "privacy": "private",
+              "description": "`min`, `max` and `step` as the track can use them.",
+              "readonly": true
             },
             {
               "kind": "method",
@@ -84489,6 +84621,11 @@
             },
             {
               "kind": "field",
+              "name": "#escape",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
               "name": "#locale",
               "privacy": "private",
               "readonly": true
@@ -89250,6 +89387,14 @@
             },
             {
               "kind": "field",
+              "name": "#unwatch",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "#showTimer",
               "privacy": "private",
               "type": {
@@ -89267,9 +89412,29 @@
               "default": "0"
             },
             {
+              "kind": "field",
+              "name": "#seek",
+              "privacy": "private",
+              "description": "Its trigger came later, or another element has its place. The one before it stays when something comes between them."
+            },
+            {
               "kind": "method",
               "name": "#wire",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#describe",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "t",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ],
+              "description": "What a screen reader hears of it: the name of a trigger that has none, else what it says besides the name. Its words, and the name, can be other ones each time it shows."
             },
             {
               "kind": "method",
@@ -93772,7 +93937,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped. A \"Pause\" button appears on keyboard focus, and after\nthe last letter the cursor stops blinking.",
+          "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped. A \"Pause\" button appears on keyboard focus (the name\nof a heading or a link around it stays its words), and after the last letter the cursor stops blinking.",
           "name": "PmTypewriter",
           "cssParts": [
             {
@@ -95374,6 +95539,12 @@
               "kind": "method",
               "name": "#sync",
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#press",
+              "privacy": "private",
+              "description": "Next is one step also when it is double-clicked: the second press would come to the Finish of the last step."
             },
             {
               "kind": "field",

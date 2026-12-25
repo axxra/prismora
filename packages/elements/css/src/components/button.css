@@ -32,7 +32,7 @@
        where the button is as wide as what holds it. <pm-button> has a second box, so its label does so at any width
        (button.ts). */
     flex-shrink: 0; line-height: clamp(1em, var(--_h) - 2px, 1em + 6px); white-space: nowrap; text-align: center;
-    @media (width <= 22rem) { max-inline-size: 100%; white-space: normal; }
+    @media (width <= 22rem) { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
     text-decoration: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;

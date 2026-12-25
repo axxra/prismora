@@ -3,6 +3,7 @@ import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
+import { usable } from '../warn';
 import inputCss from '../styles/input';
 import pinCss from '../styles/pin-input';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
@@ -26,7 +27,7 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
     length: { type: Number }, type: {}, mask: { type: Boolean }, separator: { type: Number }, separatorText: { attribute: 'separator-text' },
     _at: { state: true },
   };
-  /** Number of characters. */
+  /** Number of characters (1 to 100). */
   declare length: number;
   /** `numeric` (default) or `alphanumeric`. */
   declare type: 'numeric' | 'alphanumeric';
@@ -123,6 +124,10 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
     this.onBlur();
   };
 
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    if (changed.has('length')) this.length = Math.min(100, Math.floor(usable(this, 'length', this.length, this.length >= 1) ?? 6));
+  }
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
     const cells = this.#cells();

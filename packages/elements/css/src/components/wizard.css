@@ -3,7 +3,7 @@
 @layer pm.components {
   :where(.pm-wizard) { display: grid; gap: var(--pm-space-6); min-inline-size: 0; }
   :where(.pm-wizard-body) { display: grid; gap: var(--pm-space-4); min-inline-size: 0; }
-  :where(.pm-wizard-head) { display: grid; gap: var(--pm-space-1); }
+  :where(.pm-wizard-head) { display: grid; gap: var(--pm-space-1); overflow-wrap: anywhere; }
   :where(.pm-wizard-count) { margin: 0; color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums; }
   :where(.pm-wizard-title) {
     margin: 0; font-weight: var(--pm-font-weight-heading); line-height: var(--pm-heading-leading, 1.3);

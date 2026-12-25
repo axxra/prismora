@@ -14891,7 +14891,7 @@
           "property": "length",
           "type": "number",
           "default": "6",
-          "description": "Number of characters."
+          "description": "Number of characters (1 to 100)."
         },
         {
           "name": "type",
@@ -17228,7 +17228,7 @@
       "events": [
         {
           "name": "pm-scroll-end",
-          "description": "The end of the content is in view: once each time that the reader scrolls there, and at the start when all of it fits.",
+          "description": "The end of the content is in view: once each time that the reader scrolls there, at the start when all of it fits, and again when there is more content than before and the end is still in view. Content that is replaced, or taken out and put back, is not more, and a cleared list that is filled again is told of only once it has more than it had. An area that was empty or hidden starts anew. A spinner, a skeleton, an alert, what has the role `status` or `alert`, and a box with nothing else in it do not count.",
           "detail": "void"
         }
       ],
@@ -18364,7 +18364,7 @@
           "property": "lines",
           "type": "number",
           "default": "1",
-          "description": "Number of text lines to imitate."
+          "description": "Number of text lines to imitate (at most 100)."
         },
         {
           "name": "width",
@@ -24036,7 +24036,7 @@
       "tag": "pm-typewriter",
       "className": "PmTypewriter",
       "module": "@prismora/elements/typewriter",
-      "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped. A \"Pause\" button appears on keyboard focus, and after\nthe last letter the cursor stops blinking.",
+      "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped. A \"Pause\" button appears on keyboard focus (the name\nof a heading or a link around it stays its words), and after the last letter the cursor stops blinking.",
       "formAssociated": false,
       "attributes": [
         {

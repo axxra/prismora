@@ -1,11 +1,12 @@
 /* Sortable — reorderable rows */
 @layer pm.components {
-  :where(.pm-sortable) { display: grid; gap: var(--pm-space-2); }
+  :where(.pm-sortable) { display: grid; gap: var(--pm-space-2); & > * { min-inline-size: 0; } }
   :where(.pm-sortable-item) {
     position: relative;
     display: flex;
     align-items: center;
     gap: var(--pm-space-3);
+    overflow-wrap: anywhere;
     padding: var(--pm-space-2-5) var(--pm-space-3);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-bg);

@@ -1,3 +1,4 @@
+import { endless } from '../attribute-properties';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement } from '../base';
 import { defineShadow as defineElement } from '../register';
@@ -57,7 +58,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     .month-name { text-align: center; font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; block-size: var(--pm-space-8); display: grid; place-items: center; }`];
   static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     value: { reflect: true }, min: {}, max: {}, locale: {}, range: { type: Boolean }, firstDay: { type: Number, attribute: 'first-day' },
-    months: { type: Number }, view: { reflect: true },
+    months: { type: Number, converter: endless }, view: { reflect: true },
     isDateDisabled: { attribute: false }, _focus: { state: true }, _hover: { state: true }, _anchor: { state: true }, _start: { state: true },
   };
   /** "YYYY-MM-DD", or "YYYY-MM-DD/YYYY-MM-DD" with `range`. */
@@ -143,6 +144,13 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     if (this.view === 'days' && v !== 'days') this.#origin = this._focus;
     this.view = v;
     this.#focusSel(v === 'days' ? '.pm-day[tabindex="0"]' : '.pm-calendar-cell[tabindex="0"]');
+  }
+
+  /** The day a double click began on. A day of the next month turns the page, and the second press comes to another day. */
+  #pressed?: string;
+  #press(iso: string, count: number) {
+    if (count < 2) this.#pressed = iso;
+    if (iso === this.#pressed) this.#select(iso);
   }
 
   #select(iso: string) {
@@ -240,7 +248,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
             aria-label=${full.format(d)} aria-selected=${selected ? 'true' : 'false'} aria-disabled=${dis ? 'true' : nothing}
             aria-current=${iso === today ? 'date' : nothing} ?data-today=${iso === today} ?data-outside=${outside}
             ?data-in-range=${inRange} ?data-range-start=${this.range && iso === rsEff} ?data-range-end=${this.range && iso === re}
-            @pointerenter=${() => { if (this._anchor) this._hover = iso; }} @click=${() => this.#select(iso)}>${d.getUTCDate()}</span></td>`;
+            @pointerenter=${() => { if (this._anchor) this._hover = iso; }} @click=${(e: MouseEvent) => this.#press(iso, e.detail)}>${d.getUTCDate()}</span></td>`;
         })}</tr>`)}</tbody>
       </table>`;
   }

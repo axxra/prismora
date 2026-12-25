@@ -15,6 +15,28 @@ export function byId(from: Element, id: string | null | undefined): HTMLElement 
   return treeOf(from).getElementById(id) ?? document.getElementById(id);
 }
 
+/** The trees somebody watches for ids. */
+const watched = new WeakMap<Tree, Set<VoidFunction>>();
+/**
+ * Calls `look` when something came into the tree `from` is in, left it, or got another id: what an id names can come
+ * after the element that names it, and be replaced (a framework that draws a button anew). Gives back what ends it.
+ */
+export function watchIds(from: Element, look: VoidFunction): VoidFunction {
+  const tree = treeOf(from);
+  let looks = watched.get(tree);
+  if (!looks) {
+    const all = looks = new Set();
+    watched.set(tree, all);
+    const changes = new MutationObserver(() => {
+      if (!all.size) { changes.disconnect(); watched.delete(tree); }
+      for (const each of [...all]) each();
+    });
+    changes.observe(tree, { childList: true, subtree: true, attributeFilter: ['id'] });
+  }
+  const mine = looks.add(look);
+  return () => { mine.delete(look); };
+}
+
 /**
  * The control that opens `target` with `popovertarget`: as the browser does, only one in the same tree counts. Of
  * several (one menu for the rows of a table) it is the first that `fits`, else the one in use: with the focus, or under

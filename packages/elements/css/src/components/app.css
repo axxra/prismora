@@ -86,6 +86,8 @@
      Below, it still falls on the page. The bar itself is clipped, not the element around it: a part blurs only what is
      drawn inside its nearest clipped, masked or faded parent. */
   :where(.pm-app-main) > :where(.pm-app-bar), :where(.pm-app-main) > :where(pm-app-bar)::part(base) { clip-path: inset(0 0 -100vmax 0); }
+  /* A banner over the page of an app goes from edge to edge of it (its corners: recipes.css). */
+  :where(.pm-app-main) > :where(pm-banner, .pm-banner) { --_straight: 0; }
   :where(.pm-app-content) { flex: 1; display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-6)); box-sizing: border-box; padding-block: var(--pm-space-6); padding-inline: max(var(--pm-gutter), var(--pm-safe-x, 0px) - var(--_took-start, 0px)) max(var(--pm-gutter), var(--pm-safe-x, 0px) - var(--_took-end, 0px)); inline-size: min(100%, var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
   :where(.pm-app-content) > * { min-inline-size: 0; }
   /* What a link, a key or a script brings into view stops below the sticky bar, and above a tab bar or the bar of a selection (bulk-bar.css). */

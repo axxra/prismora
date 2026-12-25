@@ -18,7 +18,7 @@ export class PmFormatNumber extends PmElement {
   static override styles = [...PmElement.styles, helpersCss, css`:host { display: inline; }
     @media print { [aria-hidden] { display: none; } [aria-hidden] + span { display: contents; } }`];
   static override properties: PropertyDeclarations = {
-    value: { type: Number }, format: {}, currency: {}, digits: { type: Number }, locale: {}, countUp: { type: Boolean, attribute: 'count-up' }, duration: { type: Number }, _shown: { state: true },
+    value: { type: Number, converter: Number }, format: {}, currency: {}, digits: { type: Number }, locale: {}, countUp: { type: Boolean, attribute: 'count-up' }, duration: { type: Number }, _shown: { state: true },
   };
   declare value: number;
   /** decimal (default), currency, percent (0.42 → 42%) or compact (1200 → 1.2K). */
@@ -43,6 +43,8 @@ export class PmFormatNumber extends PmElement {
   /** The formatted final value. */
   get text() { return this.#fmt(this.value); }
   #fmt(n: number) {
+    // Nothing to read where it is no number: a 0 would be a wrong one (see `takeAttribute`).
+    if (Number.isNaN(n)) return '';
     const o: Intl.NumberFormatOptions = this.format === 'currency' ? { style: 'currency', currency: this.currency ?? 'USD' }
       : this.format === 'percent' ? { style: 'percent' } : this.format === 'compact' ? { notation: 'compact', maximumFractionDigits: 1 } : {};
     if (this.digits !== undefined) { o.minimumFractionDigits = this.digits; o.maximumFractionDigits = this.digits; }

@@ -62,6 +62,7 @@ const ALLOWED: Record<Group, { reason: string; ok: (d: Decl) => boolean }[]> = {
   corner: [
     { reason: 'a circle (a radio dot, a round avatar, a status dot, a spinner, the colour picker\'s thumb)', ok: (d) => d.bare.trim() === '50%' },
     { reason: 'a hairline mark (a bar, a caret or a grip 1 to 3 px wide) rounds by a pixel or two at any corner setting', ok: (d) => /^(?:1px|2px)$/.test(d.bare.trim()) },
+    { reason: 'a banner has the corners of a surface where it is narrower than the screen, and none across it', ok: (d) => d.value === 'var(--_straight, clamp(0px, (100vw - 100% - var(--pm-space-6)) * 999, var(--pm-radius-surface)))' },
     { reason: 'a box to tick has the corner of a chip, and at most this share of its side, or it would look like a radio', ok: (d) => d.value === 'min(var(--pm-radius-chip), 30%)' },
   ],
   border: [],

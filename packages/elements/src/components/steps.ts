@@ -1,3 +1,4 @@
+import { endless } from '../attribute-properties';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
@@ -51,7 +52,7 @@ export class PmSteps extends PmElement<PmStepsEvents> {
     .pm-steps[data-compact] ::slotted(pm-step:last-of-type) { flex: 0 99 auto; min-inline-size: 2rem; --_after: 0; }
   `];
   static override properties: PropertyDeclarations = {
-    current: { type: Number, reflect: true },
+    current: { type: Number, converter: endless, reflect: true },
     orientation: { reflect: true },
     clickable: { type: Boolean, reflect: true },
     label: {},

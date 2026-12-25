@@ -4,7 +4,7 @@ import { css, html, isServer, nothing, type PropertyDeclarations, type PropertyV
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
-import { PickerPopup } from '../picker-popup';
+import { closeOnEscape, PickerPopup } from '../picker-popup';
 import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
@@ -75,6 +75,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   declare open: boolean;
   declare _text?: string | undefined;
   #panel = new PickerPopup();
+  #escape = closeOnEscape(this);
   constructor() { super(); this.step = 5; this.open = false; }
 
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -229,7 +230,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   override render() {
     // A value that is no time is shown as it came, to be corrected.
     const displayed = this._text ?? (this.#fmt(this.value) || this.value);
-    return this.field(html`<div class="pm-input-group">
+    return this.field(html`<div class="pm-input-group" @keydown=${this.#escape}>
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" inputmode="numeric"
           value=${isServer ? displayed : nothing}
           placeholder=${this.placeholder ?? this.#example}
@@ -243,7 +244,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
         </button></span>
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose time')}
-        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
+        @keydown=${this.#escape}
         @focusout=${(e: FocusEvent) => this.#panel.focusOut(this, e)}>
         ${this.open ? this.#popup() : nothing}
       </div>`, displayed);

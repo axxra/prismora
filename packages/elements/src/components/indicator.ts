@@ -1,3 +1,4 @@
+import { endless } from '../attribute-properties';
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -24,9 +25,9 @@ const OWN = 'data-pm-description';
  */
 export class PmIndicator extends PmElement {
   static override componentName = 'indicator';
-  static override styles = [...PmElement.styles, toneCss, indicatorCss, css`:host { display: inline-flex; vertical-align: middle; }`];
+  static override styles = [...PmElement.styles, toneCss, indicatorCss, css`:host { display: inline-flex; max-inline-size: 100%; vertical-align: middle; }`];
   static override properties: PropertyDeclarations = {
-    count: { type: Number, reflect: true }, max: { type: Number }, dot: { type: Boolean, reflect: true }, showZero: { type: Boolean, attribute: 'show-zero' },
+    count: { type: Number, reflect: true }, max: { type: Number, converter: endless }, dot: { type: Boolean, reflect: true }, showZero: { type: Boolean, attribute: 'show-zero' },
     placement: { reflect: true }, label: {}, pulse: { type: Boolean, reflect: true }, live: { type: Boolean }, size: { reflect: true },
     overlap: { reflect: true }, _beside: { state: true },
   };

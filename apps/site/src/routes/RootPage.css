@@ -9,7 +9,8 @@
   /* These grids start several screens below the hero. Keep space for the rows
      until measured, including the cards' shadows and the focus rings at the edges. */
   @media screen {
-    .cats, .icon-wall, .size-cards { content-visibility: auto; overflow-clip-margin: var(--pm-space-6); }
+    /* Room inside, taken back outside: Chrome takes no calculated length for `overflow-clip-margin`. */
+    .cats, .icon-wall, .size-cards { content-visibility: auto; --_room: max(var(--pm-space-6), var(--pm-sf-reach, 0px)); --_side: min(var(--_room), var(--pm-gutter)); padding: var(--_room) var(--_side); margin: calc(0px - var(--_room)) calc(0px - var(--_side)); }
     .cats { contain-intrinsic-size: none auto 55rem; }
     .icon-wall { contain-intrinsic-size: none auto 9rem; }
     /* The code sample is the first use of the italic monospace face. */

@@ -1,6 +1,6 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
-import { byId, invokerOf } from '../id-ref';
+import { byId, invokerOf, watchIds } from '../id-ref';
 import { fallbackPosition } from '../position';
 import { transitionSheet } from '../transition-sheet';
 import overlayCss from '../styles/overlay';
@@ -54,6 +54,7 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
    */
   declare readonly $events: PmPopoverEvents;
   #unfollow?: (() => void) | undefined;
+  #unwatch?: (() => void) | undefined;
   #anchor: HTMLElement | null = null;
   #showTimer = 0;
   #hideTimer = 0;
@@ -78,6 +79,7 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
     this.removeEventListener('pointerenter', this.#keep);
     this.removeEventListener('pointerleave', this.#leave);
     this.removeEventListener('focusout', this.#leave);
+    this.#unwatch?.(); this.#unwatch = undefined;
     this.#unwire();
   }
   attributeChangedCallback() { if (this.isConnected) { this.#sync(); this.#unwire(); this.#wire(); } }
@@ -99,8 +101,16 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
   #sync() {
     if (this.#placement === 'bottom') this.removeAttribute('data-placement'); else this.setAttribute('data-placement', this.#placement);
   }
+  /** Its trigger came later, or another element has its place. */
+  #seek = () => {
+    if (!this.#hover || byId(this, this.getAttribute('for')) === this.#anchor) return;
+    this.#unwire();
+    if (this.matches(':popover-open')) this.hidePopover();
+    this.#wire();
+  };
   #wire() {
-    if (!this.#hover) return;
+    if (!this.#hover || !this.isConnected) return;
+    this.#unwatch ??= watchIds(this, this.#seek);
     const id = this.getAttribute('for');
     // In the popover's own tree: two components that each name a button `who` inside their shadow root get their own.
     this.#anchor = byId(this, id);

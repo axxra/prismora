@@ -4,7 +4,8 @@
   :where(.pm-alert) {
     display: grid;
     /* minmax(0, …) and anywhere: a long URL or identifier (an error, a path) wraps inside the alert, not past it. */
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    /* A button with a long label leaves the message a readable width, and breaks. */
+    grid-template-columns: auto minmax(min(8rem, 33%), 1fr) auto;
     overflow-wrap: anywhere;
     gap: var(--pm-space-1) var(--pm-space-3);
     align-items: start;
@@ -21,7 +22,7 @@
     /* A row as in a banner, whose small buttons stand in the middle of the first line. */
     & > :where(.pm-alert-actions) {
       grid-column: 3; grid-row: 1 / span 2;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pm-space-2);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pm-space-2); min-inline-size: 0;
       margin-block: calc((1lh - var(--pm-control-height-xs)) / 2);
     }
   }
@@ -35,7 +36,7 @@
   }
   /* No icon: title and body share the first column, actions keep the end. */
   :where(.pm-alert):not(:has(> .pm-alert-icon)) {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(min(8rem, 33%), 1fr) auto;
     & > :where(.pm-alert-title, .pm-alert-body) { grid-column: 1; }
     & > :where(.pm-alert-actions) { grid-column: 2; }
   }

@@ -12,8 +12,9 @@ import type { DataTableColumn, DataTableItem, DataTableQuery } from './types';
  * Number filter, in the form the table keeps it: `>10`, `<=5`, `!=0`, `=3`, `3`, and ranges `10..20` (either end optional)
  * of plain numbers. Two numbers are the same when `shows` gives the same for both: a cell with "1.1%" is found by 0.011.
  * Anything else falls back to a case-insensitive text match. The query is read once, for as many values as there are.
+ * Two numbers further from each other than `apart` never show the same, so most need not be written out.
  */
-export function numberTest(q: string, shows: (n: number) => unknown = (n) => n): (v: unknown) => boolean {
+export function numberTest(q: string, shows: (n: number) => unknown = (n) => n, apart = Infinity): (v: unknown) => boolean {
   const s = q.replace(/\s+/g, '');
   const range = s.includes('..');
   const m = /^(>=|<=|!=|>|<|=)?(-?\d*\.?\d+(?:e[+-]?\d+)?)$/.exec(s);
@@ -25,7 +26,7 @@ export function numberTest(q: string, shows: (n: number) => unknown = (n) => n):
     if (!range && !m) return String(v).toLowerCase().includes(text);
     const n = Number(v);
     if (!Number.isFinite(n)) return false;
-    const as = shows(n);
+    const as = ends.some((end) => end && Math.abs(n - end.at) <= apart) ? shows(n) : undefined;
     /** How far the value is from the two ends of a range, or from the one number. */
     const [d, over] = ends.map((end) => (!end || end.as === as ? 0 : n - end.at));
     if (d === undefined) return false;
@@ -39,6 +40,16 @@ export function numberTest(q: string, shows: (n: number) => unknown = (n) => n):
       default: return d === 0;
     }
   };
+}
+
+/**
+ * How far from each other two numbers of a column can be and still show the same: two of its last digit at most (with
+ * `trunc` -0.9 and 0.9 are both 0), which is a whole one with any count of decimals. `Infinity` where a digit is worth more
+ * in a larger number ("1.2M"), or where no sign is written.
+ */
+export function apartOf({ type, formatOptions }: Pick<DataTableColumn, 'type' | 'formatOptions'>): number {
+  if (type === 'bytes' || /"(?:nota|sign|style|roundingI|m..imumS)/.test(JSON.stringify(formatOptions) ?? '')) return Infinity;
+  return type === 'percent' ? 0.02 : type === 'currency' || formatOptions ? 2 : 0.01;
 }
 
 /** What says how the numbers of a column are written. */

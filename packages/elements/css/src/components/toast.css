@@ -17,7 +17,7 @@
     inset: auto;
     margin: 0;
     display: none;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--pm-space-1) var(--pm-space-3);
     align-items: start;
     inline-size: 100%;

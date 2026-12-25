@@ -11,7 +11,7 @@
     padding: 0;
     list-style: none;
     color: var(--pm-color-fg-muted);
-    & > :where(li) { display: inline-flex; align-items: center; gap: var(--pm-space-1-5); }
+    & > :where(li) { display: inline-flex; align-items: center; gap: var(--pm-space-1-5); max-inline-size: 100%; }
     /* One line as long as the parts before it leave the page's own name some room: that is cut, its title says all of it. */
     & > :where(li:last-child), & ::slotted(:last-child) { flex: 1 1 8rem; min-inline-size: 0; max-inline-size: max-content; }
     & > :where(li + li)::before { content: var(--pm-breadcrumb-separator, "/"); content: var(--pm-breadcrumb-separator, "/") / ""; color: var(--pm-color-border-strong); }
@@ -19,6 +19,7 @@
   :where(.pm-breadcrumb-link) {
     color: var(--pm-color-fg-muted);
     text-decoration: none;
+    overflow-wrap: anywhere;
     /* A finger's height on a touch screen: the trail is a row of targets, not a sentence. */
     @media (pointer: coarse) { &:not([aria-current]) { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--pm-touch-min); min-inline-size: var(--pm-touch-min); } }
     &[aria-current="page"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pm-color-fg); font-weight: var(--pm-font-weight-medium); }

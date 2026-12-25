@@ -38,7 +38,7 @@
     .pm-combobox > input, .pm-command-search > input, .pm-composer textarea, .pm-editor-area, .pm-be-doc,
     .pm-be-doc figcaption, .pm-be-menu .pm-listbox, .pm-color-swatch:has(> .pm-color-preview), .pm-signature canvas, .pm-chart-plot, .pm-range-input, .pm-slider,
     .pm-splitter-bar, .pm-card-link, .pm-check-label[data-card] > input, .pm-dt-resizer,
-    .pm-app-detail, .pm-wizard-title, .pm-scroll-frame > .pm-scroll-area, .pm-table-wrap > .pm-table-scroll,
+    .pm-app-detail, .pm-wizard-title, .pm-scroll-frame > .pm-scroll-area, .pm-carousel > .pm-carousel-track, .pm-table-wrap > .pm-table-scroll,
     .pm-scheduler-scroll
   ),
   /* Elements that have the focus themselves and show it on a part inside: the page's own rule for the ring beats :host. */
@@ -57,11 +57,13 @@
 
   /* ---------- Inside the box: rows, cells, tabs and buttons at the edge of a list, a bar, a well or a scroll area ---------- */
   :where(
-    .pm-app-bar-btn, .pm-be-tool, .pm-code .pm-code-btn, .pm-code-switch > button, .pm-dt-colmenu, .pm-editor-toolbar > button, .pm-image-zoom,
+    .pm-app-bar-btn, .pm-be-tool, .pm-be-toolbar, .pm-code .pm-code-btn, .pm-code-switch > button, .pm-dt-colmenu, .pm-editor-toolbar, .pm-editor-toolbar > button, .pm-image-zoom,
     .pm-list-main, .pm-nav-link, .pm-notify-hit, .pm-scheduler-views button, .pm-scroll-area:not(.pm-scroll-frame > *), .pm-segment, .pm-table-open,
     .pm-tablist [role="tab"], .pm-tab, .pm-time-col [role="option"]
   ):focus-visible,
   :where(.pm-segment):has(:focus-visible),
+  /* A panel at an edge of the screen, or as large as it: past it there is no room. */
+  :where(.pm-drawer, .pm-dialog:is([data-size="full"], [data-sheet])):focus-visible,
   :where(
     .pm-data-table .pm-table tbody td):is(:focus-visible, :focus
   ) { outline: var(--pm-ring); outline-offset: var(--pm-ring-inset); }
@@ -102,11 +104,13 @@
   /* ---------- On a layer of its own: a box that scrolls. Its frame draws the ring, over the sticky heads, whatever passes
      along the edge and the mask that fades it ---------- */
   :where(.pm-scheduler:has(> .pm-scheduler-scroll:focus-visible), .pm-scroll-frame:has(> .pm-scroll-area:focus-visible),
+    .pm-carousel:has(> .pm-carousel-track:focus-visible),
     .pm-table-wrap:has(> .pm-table-scroll:focus-visible))::after {
     content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit;
     outline: var(--pm-ring); outline-offset: var(--pm-ring-inset);
   }
   :where(.pm-scroll-frame:has(> .pm-scroll-area:focus-visible))::after { border-radius: var(--pm-radius-control); outline-offset: var(--pm-ring-offset, 2px); }
+  :where(.pm-carousel:has(> .pm-carousel-track:focus-visible))::after { grid-row: 1 / 2; border-radius: var(--pm-radius-surface); outline-offset: var(--pm-ring-room); }
 
   /* ---------- Over a picture, or over whatever the page scrolls there: the ring brings a line of the surface's colour along,
      so it stands out from anything. The shadow a part has at rest is the token that changes here. ---------- */
@@ -252,17 +256,25 @@
   :where(:where(button.pm-tag):where([aria-pressed="true"])) { box-shadow: var(--pm-sf-solid-press); }
 
   /* ---------- Surface: cards, panels and regions take the surface corner and the region shadow ---------- */
-  :where(.pm-alert, :where(.pm-skeleton[data-shape="block"]), .pm-table-wrap, .pm-accordion,
-    :where(.pm-empty-state[data-bordered]), .pm-carousel-track, .pm-dropzone, .pm-listbox-popup, .pm-dt-alert,
-    .pm-dt-pop, .pm-splitter, .pm-nav-flyout, .pm-image, :where(.pm-lightbox) :where(img), .pm-code,
-    :where(.pm-qr) :where(svg), :where(.pm-qr) :where(.pm-qr-error), .pm-vlist, .pm-tour-card,
-    :where(.pm-transfer) :where(.pm-transfer-pane), .pm-scheduler, :where(.pm-editor-area) :where(pre),
-    :where(.pm-be-doc) :where(aside), :where(.pm-be-doc) :where(pre),
+  :where(.pm-alert, :where(.pm-skeleton[data-shape="block"]), :where(.pm-empty-state[data-bordered]), .pm-dropzone, .pm-dt-alert,
+    .pm-image, :where(.pm-lightbox) :where(img), :where(.pm-qr) :where(svg), :where(.pm-qr) :where(.pm-qr-error),
+    :where(.pm-editor-area) :where(pre), :where(.pm-be-doc) :where(aside), :where(.pm-be-doc) :where(pre),
     :is(:where(.pm-be-doc) :where(figure)) :where(img), :is(:where(.pm-be-doc) :where(figure)) :where(iframe),
     .pm-be-bubble, .pm-be-ask, .pm-details, :where(.pm-check-label[data-card]), .pm-form-summary, .pm-bulk-bar,
     .pm-consent, :where(.pm-kanban) :where(.pm-kanban-column), .pm-hero-media, .pm-art, .pm-cta, .pm-crop-frame, .pm-tour-ring, .pm-feature-icon,
     .pm-surface, :where(.pm-nav[data-bar])) { border-radius: var(--pm-radius-surface); }
-  :where(:where(.pm-kanban) :where(.pm-kanban-drop), .pm-kanban-card) { border-radius: max(0px, var(--pm-radius-surface) - var(--pm-space-2)); }
+  /* A box that cuts what passes its edge: a very round corner stops short of the text in it. Text that stands in by p is
+     whole in a corner of three times p, a little more where it stands lower: 3rem for a padding of 1rem, 2.5rem for the
+     0.75rem of a table. A bar of code is lower where all is closer together. */
+  :where(.pm-accordion, .pm-splitter, .pm-vlist, .pm-scheduler, .pm-tour-card, .pm-listbox-popup, .pm-dt-pop, .pm-nav-flyout, .pm-command) { border-radius: min(var(--pm-radius-surface), var(--pm-space-12)); }
+  :where(.pm-code) { border-radius: min(var(--pm-radius-surface), var(--pm-space-12) * min(1, var(--pm-density, 1))); }
+  :where(.pm-table-wrap) { border-radius: min(var(--pm-radius-surface), var(--_cut, var(--pm-space-10))); }
+  :where(:where(.pm-transfer) :where(.pm-transfer-pane)) { border-radius: min(var(--pm-radius-surface), var(--pm-space-10)); }
+  :where(:where(.pm-scheduler) :where(.pm-scheduler-event)) { border-radius: min(var(--pm-radius-chip), var(--pm-space-4)); }
+  /* From one side of the screen to the other a banner is a straight bar. In a narrower place it is a box like the others:
+     what is left of the screen's width beside it (less a scrollbar) decides. */
+  :where(.pm-banner) { border-radius: var(--_straight, clamp(0px, (100vw - 100% - var(--pm-space-6)) * 999, var(--pm-radius-surface))); }
+  :where(:where(.pm-kanban) :where(.pm-kanban-drop), .pm-kanban-card) { border-radius: max(0px, min(var(--pm-radius-surface), var(--pm-space-12)) - var(--pm-space-2)); }
   @supports (appearance: base-select) { :where(.pm-select)::picker(select) { border-radius: var(--pm-radius-surface); corner-shape: var(--pm-corner-shape, round); } }
   :where(.pm-alert, .pm-table-wrap, .pm-accordion, .pm-menubar, .pm-file, .pm-splitter, .pm-banner, .pm-vlist,
     :where(.pm-transfer) :where(.pm-transfer-pane), .pm-scheduler, .pm-details, :where(.pm-check-label[data-card]),
@@ -297,7 +309,7 @@
 
   /* ---------- Chip: tags, badges, counts, keys and small marks take the chip corner ---------- */
   :where(.pm-skeleton, .pm-kbd, .pm-tag, :where(.pm-stat) :where(.pm-stat-delta),
-    :where(.pm-file) :where(.pm-file-thumb), .pm-chart-tip, :where(.pm-scheduler) :where(.pm-scheduler-event),
+    :where(.pm-file) :where(.pm-file-thumb), .pm-chart-tip,
     :where(.pm-editor-area) :where(code), :where(.pm-be-doc) :where(code),
     :where(.pm-be-menu) :where(.pm-option-lead), :where(.pm-compare) :where(.pm-compare-tag),
     :where(:root[data-busy]:not([data-busy=""]))::after,
@@ -566,7 +578,7 @@
     :where(.pm-slider)::-moz-range-track { box-sizing: border-box; border: var(--pm-border-width, 1px) solid CanvasText; }
   }
   /* Beside its label while there is room for both, else under it: a value is not broken. */
-  :where(.pm-meter-head, .pm-progress-head, .pm-range-head) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--pm-space-2); }
+  :where(.pm-meter-head, .pm-progress-head, .pm-range-head) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--pm-space-2); & > * { min-inline-size: 0; } }
   :where(.pm-meter-head, .pm-progress-head, .pm-range-head, .pm-range-label) { color: var(--pm-color-fg); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
   :where(.pm-meter-value, .pm-progress-value, .pm-range-value, .pm-slider-value) {
     color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-regular); font-variant-numeric: tabular-nums;
@@ -743,11 +755,12 @@
     .pm-transfer .pm-listbox, .pm-vlist-row
   ):focus-visible,
   :where(:root) :where(pm-code-block > pre, pm-pull-refresh):focus-visible {
-    border-radius: var(--pm-radius-surface); outline: var(--pm-ring); outline-offset: calc(var(--pm-ring-inset) - var(--pm-ring-offset, 2px));
+    border-radius: min(var(--pm-radius-surface), var(--pm-space-12)); outline: var(--pm-ring); outline-offset: calc(var(--pm-ring-inset) - var(--pm-ring-offset, 2px));
   }
   :where(.pm-code pre, .pm-marquee-view, .pm-scroll-area:not(.pm-scroll-frame > *)):focus-visible,
   :where(.pm-marquee-view):has(.pm-marquee-toggle:focus-visible),
   :where(:root) :where(pm-code-block > pre):focus-visible { mask-image: none; }
+  :where(.pm-be-toolbar, .pm-editor-toolbar):focus-visible { animation: none; } /* Firefox stops at a bar that scrolls */
 
   /* ---------- Where the keyboard is, and what is open ----------
      In a menu the row with the focus has the fill that the mouse gives; a part keeps it while what it opens is open. In a

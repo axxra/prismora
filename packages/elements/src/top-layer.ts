@@ -171,11 +171,12 @@ export async function closeTopLayer(el: HTMLElement, close: () => void): Promise
 
 /**
  * The listeners of a modal dialog that a press outside closes. The press begins and ends outside: text that is marked
- * with the mouse up to beyond the edge does not close it.
+ * with the mouse up to beyond the edge does not close it. Nor does the second press of a double click, which began on
+ * the button that opened it.
  */
 export function pressOutside(enabled: () => boolean, close: VoidFunction) {
   let began = false;
-  const outside = (e: PointerEvent) => {
+  const outside = (e: MouseEvent) => {
     const dialog = e.currentTarget;
     if (!(dialog instanceof HTMLDialogElement) || e.target !== dialog) return false;
     const r = dialog.getBoundingClientRect();
@@ -183,8 +184,8 @@ export function pressOutside(enabled: () => boolean, close: VoidFunction) {
   };
   return {
     down: (e: PointerEvent) => { began = enabled() && outside(e); },
-    up: (e: PointerEvent) => {
-      if (!began || !outside(e)) return;
+    click: (e: MouseEvent) => {
+      if (!began || e.detail > 1 || !outside(e)) return;
       began = false;
       close();
     },

@@ -7,15 +7,22 @@
     grid-auto-flow: column;
     grid-auto-columns: calc((100% - (var(--pm-carousel-per-view, 1) - 1) * var(--pm-carousel-gap, var(--pm-space-4))) / var(--pm-carousel-per-view, 1));
     gap: var(--pm-carousel-gap, var(--pm-space-4));
-    overflow-x: auto;
+    overflow-x: auto; --_held: ;
     overscroll-behavior-x: contain;
-    /* It clips: room inside its edges for the focus ring of a slide, given back outside (and to the snap points). */
-    padding: var(--pm-ring-room); margin: calc(0px - var(--pm-ring-room)); scroll-padding-inline: var(--pm-ring-room);
+    /* It clips: room inside its edges for the focus ring and the shadow of a slide, also of a card that lifts under the
+       pointer, given back outside (and to the snap points). At its sides half the gap, or the next slide's
+       shadow would show; where shadows reach to every side they run into each other there, and fade out. The room lies over what is around the carousel, so it lets the pointer through. */
+    --_gap: var(--pm-carousel-gap, var(--pm-space-4));
+    --_lift: max(var(--pm-ring-room), var(--pm-sf-room, 0px), var(--pm-space-6) * max(var(--pm-shadow-depth, 1), var(--pm-shadow-blur, 1)));
+    --_edge: max(var(--pm-ring-room), min(var(--_lift), var(--_gap), var(--_gap) / 2 + var(--pm-sf-reach, 0px)));
+    padding: var(--_lift) var(--_edge); margin: calc(0px - var(--_lift)) calc(0px - var(--_edge)); scroll-padding-inline: var(--_edge);
+    mask-image: var(--pm-sf-room-fade, none);
+    pointer-events: none;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     &::-webkit-scrollbar { display: none; }
     @media (prefers-reduced-motion: no-preference) { scroll-behavior: smooth; }
-    & > :where(*) { scroll-snap-align: start; min-inline-size: 0; }
+    & > :where(*) { scroll-snap-align: start; min-inline-size: 0; pointer-events: auto; }
   }
   :where(.pm-carousel-nav) {
     /* In the middle of the slides, however many rows of dots are under them. */

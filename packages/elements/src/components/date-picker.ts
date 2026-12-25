@@ -4,7 +4,7 @@ import { css, html, isServer, nothing, type PropertyDeclarations, type PropertyV
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineShadow as defineElement } from '../register';
 import { deprecated } from '../deprecate';
-import { PickerPopup } from '../picker-popup';
+import { closeOnEscape, PickerPopup } from '../picker-popup';
 import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
@@ -12,7 +12,7 @@ import listboxCss from '../styles/listbox';
 import { PmCalendar, parseISODate, toISODate, todayISO } from './calendar';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { elementLocale } from '../locale';
-import { inheritedBoolean } from '../attribute-properties';
+import { endless, inheritedBoolean } from '../attribute-properties';
 import type { TransitionName } from '../transition';
 
 /** `pm-input` is `never`: the value changes when a choice is made, which is `pm-change`. */
@@ -52,7 +52,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     mobile: { reflect: true, converter: inheritedBoolean },
     min: {}, max: {}, locale: {}, range: { type: Boolean }, placeholder: {}, isDateDisabled: { attribute: false },
-    months: { type: Number }, presets: { type: Array }, hideFooter: { type: Boolean, attribute: 'hide-footer' },
+    months: { type: Number, converter: endless }, presets: { type: Array }, hideFooter: { type: Boolean, attribute: 'hide-footer' },
     todayLabel: { attribute: 'today-label' }, clearLabel: { attribute: 'clear-label' }, presetsLabel: { attribute: 'presets-label' },
     open: { type: Boolean, reflect: true }, _text: { state: true },
   };
@@ -88,6 +88,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   declare open: boolean;
   declare _text?: string | undefined;
   #panel = new PickerPopup();
+  #escape = closeOnEscape(this);
   constructor() { super(); this.range = false; this.open = false; this.hideFooter = false; this.clearLabel = 'Clear'; this.presetsLabel = 'Quick picks'; }
 
   /** Resolve a preset token ("today", "-7d", "month-start", ISO…) to an ISO date. */
@@ -245,7 +246,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
 
   override render() {
     const displayed = this._text ?? this.#display;
-    return this.field(html`<div class="pm-input-group">
+    return this.field(html`<div class="pm-input-group" @keydown=${this.#escape}>
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off"
           value=${isServer ? displayed : nothing}
           placeholder=${ifDefined(this.placeholder)}
@@ -261,7 +262,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
         </button></span>
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-modal="false" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose date')}
-        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
+        @keydown=${this.#escape}
         @focusout=${(e: FocusEvent) => this.#panel.focusOut(this, e)}>
         ${this.open ? this.#popup() : nothing}
       </div>`, displayed);

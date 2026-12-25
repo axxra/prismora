@@ -1,3 +1,4 @@
+import { endless } from '../attribute-properties';
 import { composing } from '../composing';
 import toneCss from '../styles/tone';
 import { msg as translate } from '../messages';
@@ -61,7 +62,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
   static override componentName = 'wizard';
   static override styles = [...PmElement.styles, toneCss, buttonCss, wizardCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
-    current: { type: Number, reflect: true }, label: {}, strings: { attribute: false },
+    current: { type: Number, converter: endless, reflect: true }, label: {}, strings: { attribute: false },
     _steps: { state: true }, _invalid: { state: true },
   };
   /** Index (0-based) of the step on show. It follows that step when others are added or taken out. */
@@ -219,6 +220,9 @@ export class PmWizard extends PmElement<PmWizardEvents> {
     }
   }
 
+  /** Next is one step also when it is double-clicked: the second press would come to the Finish of the last step. */
+  #press = (e: MouseEvent) => { if (e.detail < 2) this.next(); };
+
   override render() {
     const steps = this._steps;
     const at = this.#index;
@@ -243,7 +247,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
       </div>
       <div class="pm-wizard-footer" part="footer">
         ${at > 0 ? html`<button type="button" class="pm-button pm-wizard-back" data-variant="outline" data-tone="neutral" @click=${() => this.back()}>${this.#t('back')}</button>` : nothing}
-        <button type="button" class="pm-button pm-wizard-next" @click=${() => this.next()}>${this.#t(last ? 'finish' : 'next')}</button>
+        <button type="button" class="pm-button pm-wizard-next" @click=${this.#press}>${this.#t(last ? 'finish' : 'next')}</button>
       </div>
     </div>`;
   }

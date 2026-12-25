@@ -51,7 +51,6 @@ export function radar(c: ChartContext): Drawn {
         return svg`<line class="pm-chart-grid" x1=${cx} y1=${cy} x2=${x} y2=${y}></line>
           <text x=${tx} y=${ty} dominant-baseline="middle" text-anchor=${['end', 'middle', 'start'][way(i) + 1]!} ?data-active=${i === active}>${name}</text>`;
       })}
-      ${ticks.map((t, i) => (i ? svg`<text class="pm-chart-ring-value" x=${cx + 4} y=${cy - rv(t)} dominant-baseline="hanging">${values[i]}</text>` : nothing))}
       ${outer ? svg`<line class="pm-chart-guide" x1=${cx} y1=${cy} x2=${outer[0]} y2=${outer[1]}></line>` : nothing}
       <g class="pm-chart-marks">${data.map((s, si) => {
         const color = c.color(si, s);
@@ -66,6 +65,7 @@ export function radar(c: ChartContext): Drawn {
             ${p ? svg`<circle class="pm-chart-dot" cx=${p[0]} cy=${p[1]} r="4.5" fill=${color}></circle>` : nothing}`;
         });
       })}</g>
+      ${ticks.map((t, i) => (i ? svg`<text class="pm-chart-ring-value" x=${cx + 4} y=${cy - rv(t)} dominant-baseline="hanging">${values[i]}</text>` : nothing))}
     </svg>`,
   };
 }

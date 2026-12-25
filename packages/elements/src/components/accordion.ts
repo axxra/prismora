@@ -47,7 +47,7 @@ export interface PmAccordionItemEvents extends TransitionEvents { 'pm-toggle': {
  */
 export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
   static override styles = [...PmElement.styles, transitionSheet, regionSheet, accordionCss,
-    css`:host { display: block; } :host(:not(:last-child)) .pm-accordion-item { border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }`,
+    css`:host { display: block; } :host(:not(:last-child)) .pm-accordion-item { border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); } ::slotted([slot='heading']) { min-inline-size: 0; }`,
   ];
   static override properties: PropertyDeclarations = { heading: {}, open: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, transition: { reflect: true } };
   declare heading: string;

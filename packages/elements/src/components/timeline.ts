@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { slotState } from '../slot';
+import { nameHost } from '../named-host';
 import timelineCss from '../styles/timeline';
 import { namedIcon } from '../named-icon';
 
@@ -19,7 +20,7 @@ export class PmTimeline extends PmElement {
   // The list's name belongs on the element with role="list" (an inner named element would sit between list and items).
   override updated(changed: Map<PropertyKey, unknown>) {
     super.updated?.(changed);
-    if (changed.has('label')) { if (this.label) this.setAttribute('aria-label', this.label); else if (changed.get('label')) this.removeAttribute('aria-label'); }
+    if (changed.has('label')) nameHost(this, this.label);
   }
   override render() {
     return html`<div part="base"><slot></slot></div>`;
