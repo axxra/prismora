@@ -11,7 +11,7 @@
   "dependencies": {
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
-    "fyrqo": "^0.25.1"
+    "fyrqo": "^0.28.0"
   },
   "devDependencies": {
     "@prismora/cli": "workspace:*",
