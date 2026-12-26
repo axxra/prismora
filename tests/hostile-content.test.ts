@@ -1,9 +1,11 @@
 /**
  * Content that others wrote (pasted HTML, a model's answer, a value in a table) never runs script on the page and
  * never brings an element or an address that the documents of the elements do not name. The content is made at random
- * from parts that browsers read in surprising ways, from a seed that a failure prints. HOSTILE_SECONDS=60 looks longer.
+ * from parts that browsers read in surprising ways, from a seed that a failure prints. HOSTILE_SECONDS=60 looks longer,
+ * and so does RANDOM_RUNS=50000 for what the readers of it promise.
  */
 import type {} from '../packages/elements/test/browser/hostile-content';
+import type {} from '../packages/elements/test/browser/random-input';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import type { Browser } from 'playwright-core';
@@ -38,6 +40,29 @@ describe('content that others wrote', () => {
       if (what === 'raw') { expect(wrong.join('\n')).toContain('script ran'); return; }
       expect(wrong).toEqual([]);
       expect(made).toBeGreaterThan(50);
+    });
+  }
+});
+
+describe('what a reader promises for any content', () => {
+  for (const [reader, promise] of [
+    ['sanitizeRichText', 'keeps only what the editor knows, and is done after one time'],
+    ['savedForm', 'keeps only what the editor knows, and is done after one time'],
+    ['sanitizeBlocks', 'keeps only what the editor knows, and is done after one time'],
+    ['sanitizeLines', 'keeps only what the editor knows, and is done after one time'],
+    ['renderMarkdown', 'draws nothing that runs, also when what it drew is read as HTML again'],
+  ] as const) {
+    test(`${reader} ${promise}`, async () => {
+      const built = await Bun.build({ entrypoints: [join(import.meta.dir, '../packages/elements/test/browser/random-input.ts')], target: 'browser' });
+      const page = await (await browser.newContext()).newPage();
+      // A picture is asked for as soon as its element is made.
+      await page.route('**/*', (route) => route.request().url().includes('/tests/fixtures/') ? route.continue() : route.fulfill({ body: '' }));
+      await page.goto(`http://localhost:${server.port}/tests/fixtures/hostile-content.html`);
+      await page.addScriptTag({ content: await built.outputs[0]!.text(), type: 'module' });
+      await page.waitForFunction(() => 'promise' in window);
+      const broken = await page.evaluate(([name, runs]) => window.promise(name, runs), [reader, Number(process.env['RANDOM_RUNS'] ?? 500)] as const);
+      await page.context().close();
+      expect(broken).toBe('');
     });
   }
 });
