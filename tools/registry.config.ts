@@ -46,7 +46,7 @@ export const AREAS: Record<string, { about: string; paths: string[] }> = {
   playgrounds: { about: 'test fixtures: the kitchen sinks and the tree-shaking builds', paths: ['playgrounds/'] },
   'browser tests': { about: 'the browser suites of CI and their fixtures', paths: ['tests/'] },
   tools: { about: 'build, check and release scripts', paths: ['tools/'] },
-  ci: { about: 'GitHub workflows, templates and settings', paths: ['.github/'] },
+  ci: { about: 'GitHub workflows, templates and settings', paths: ['.github/', 'osv-scanner.toml'] },
   docs: { about: 'documents for people: the changelog, the guides, the decisions', paths: ['docs/', '*.md', 'LICENSE'] },
   repo: {
     about: 'the workspace: dependencies, the Node version of CI, compiler and linter settings',
