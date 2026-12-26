@@ -95,8 +95,8 @@ export function parsePartial(text: string): PartialJson {
     }
     if (ch === '"') return string();
     const word = /^(-?\d+(\.\d+)?([eE][+-]?\d+)?|true|false|null)/.exec(text.slice(i))?.[0];
-    // A number or word at the very end may still grow ("12" of "123", "tru" of "true").
-    if (!word || i + word.length >= text.length) { i = text.length; cut = true; return NOTHING; }
+    // A number or word at the very end may still grow ("12" of "123", "1." and "1e" of "1.5" and "1e3", "tru" of "true").
+    if (!word || /^[-+.eE]*$/.test(text.slice(i + word.length))) { i = text.length; cut = true; return NOTHING; }
     i += word.length;
     return word === 'true' ? true : word === 'false' ? false : word === 'null' ? null : Number(word);
   };

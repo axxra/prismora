@@ -83,21 +83,24 @@ export function toSrgb(color: Oklch): Rgb {
   ) as Rgb;
 }
 
+/** How opaque a colour is, from 0 to 1, whatever number it was given. */
+const opacity = ({ alpha = 1 }: Oklch) => Math.min(1, Math.max(0, alpha));
+
 /** Hex string (sRGB, gamut mapped). */
 export function toHex(color: Oklch): string {
   const hex = toSrgb(color)
     .map((v) => Math.round(v * 255).toString(16).padStart(2, '0'))
     .join('');
-  const a = color.alpha;
-  return `#${hex}${a !== undefined && a < 1 ? Math.round(a * 255).toString(16).padStart(2, '0') : ''}`;
+  const a = opacity(color);
+  return `#${hex}${a < 1 ? Math.round(a * 255).toString(16).padStart(2, '0') : ''}`;
 }
 
 /** CSS `oklch()` string, gamut-mapped to the target gamut. */
 export function toOklchString(color: Oklch, gamut: Gamut = 'p3'): string {
   const m = gamutMap(color, gamut);
-  const a = color.alpha;
-  const alpha = a !== undefined && a < 1 ? ` / ${round(a, 3)}` : '';
-  return `oklch(${round(m.l * 100, 2)}% ${round(m.c, 4)} ${round(m.h, 2)}${alpha})`;
+  const a = opacity(color);
+  const alpha = a < 1 ? ` / ${round(a, 3)}` : '';
+  return `oklch(${round(m.l * 100, 2)}% ${round(m.c, 4)} ${round(m.h % 360, 2)}${alpha})`;
 }
 
 export function withAlpha(color: Oklch, alpha: number): Oklch {

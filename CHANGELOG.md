@@ -3,6 +3,17 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixed
+- `pm-ai-response`: a long run of underscores, addresses without a space between them and links that never end are read in a time that grows with their length, as any other text. 200,000 letters of them took seconds.
+- `pm-ai-response`: a number of a component that is still arriving waits until it is whole. `1.5` was drawn as 1 for a moment, after its point had arrived. `parsePartial()` leaves such a number out.
+- `parseMarkdown()`: `raw` of a list gives the same list when it is read alone, also for a marker without a text.
+- `sanitizeRichText()` and the value of `pm-editor`: a heading that stood in another heading, and an empty first line of code, come out as a browser reads them back. Cleaning a second time changed them.
+- `pm-block-editor` and `sanitizeBlocks()`: an empty list straight in a list leaves nothing. It left an empty item that a second cleaning emptied again.
+- `toHex()` and `toOklchString()` write a colour that can be read for any number: an opacity below 0 is 0, and a hue has no limit.
+- A theme with a number beyond any use (a `growth` or a `neutralChroma` of 1e308) gives valid CSS. It gave `Infinity` in the sheet, or an error that did not name the field.
+
 ## 0.19.1 (2026-12-26)
 
 ### Fixed

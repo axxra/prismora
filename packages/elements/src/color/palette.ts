@@ -39,7 +39,7 @@ export function generateScale(seedInput: Oklch | string, opts: ScaleOptions): Sc
   const h = seed.h;
   const nc = opts.neutralChroma ?? NEUTRAL_CHROMA[mode];
 
-  const chromaAt = (i: number) => (neutral ? nc * (i >= 8 ? 1.25 : 1) : seed.c * (Ks[i] ?? 1));
+  const chromaAt = (i: number) => clamp(neutral ? nc * (i >= 8 ? 1.25 : 1) : seed.c * (Ks[i] ?? 1), 0, 1);
 
   // Solid (step 9): the seed itself for accents, clamped into a usable band per mode.
   const solidL = neutral

@@ -102,16 +102,16 @@ function inline(src: string, depth: number): MdInline[] {
         }
       }
     }
-    const url = ch === 'h' ? bareUrl(rest) : undefined;
-    if (url && !/[\w/]$/.test(text)) {
+    // Only at the start of a word, and asked first: reading an address at every `h` of a long word would take the square of its length.
+    const url = ch === 'h' && !/[\w/]/.test(text.slice(-1)) ? bareUrl(rest) : undefined;
+    if (url) {
       flush();
       out.push({ t: 'a', href: url, c: [url] });
       i += url.length;
       continue;
     }
     if (ch === '*' || ch === '_' || ch === '~') {
-      const run = new RegExp(`^\\${ch}+`).exec(rest)![0];
-      const size = ch === '~' ? (run.length >= 2 ? 2 : 0) : Math.min(run.length, 2);
+      const size = src[i + 1] === ch ? 2 : ch === '~' ? 0 : 1;
       const before = src[i - 1];
       const after = src[i + size];
       // An opening mark is followed by text; `_` inside a word (snake_case) is not a mark.
@@ -129,7 +129,7 @@ function inline(src: string, depth: number): MdInline[] {
           continue;
         }
       }
-      text += run.slice(0, Math.max(size, 1));
+      text += ch.repeat(Math.max(size, 1));
       i += Math.max(size, 1);
       continue;
     }
@@ -183,7 +183,7 @@ function bracketPairs(src: string, at: number): Map<number, number> {
 /** `[label](address "title")` from the `[` at `at` to the `]` at `close`. */
 function readLink(src: string, at: number, close: number | undefined): { label: string; href: string; end: number } | undefined {
   if (close === undefined) return undefined;
-  const address = /^\(\s*(<[^>\n]*>|(?:[^\s()\\]|\\.|\([^\s()]*\))*)/.exec(src.slice(close + 1));
+  const address = /^\(\s*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\([^\s()]*\))*)/.exec(src.slice(close + 1));
   if (!address) return undefined;
   const end = close + 1 + address[0].length;
   const rest = /^(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.exec(src.slice(end));
@@ -226,7 +226,7 @@ function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
   if (depth >= 24) return [{ t: 'p', c: [lines.join('\n')] }];
   const out: MdBlock[] = [];
   let i = 0;
-  const push = (block: MdBlock, from: number) => { if (top) block.raw = lines.slice(from, i).join('\n'); out.push(block); };
+  const push = (block: MdBlock, from: number, end = '') => { if (top) block.raw = lines.slice(from, i).join('\n') + end; out.push(block); };
   while (i < lines.length) {
     const line = lines[i]!;
     const from = i;
@@ -304,7 +304,10 @@ function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
         list.items.push({ ...(task ? { task: task[1] !== ' ' } : {}), blocks: blocks(body, false, depth + 1) });
         while (i < lines.length && !lines[i]!.trim() && i + 1 < lines.length && ITEM.test(lines[i + 1]!)) i++;
       }
-      push(list, from);
+      // The empty line before what is no item of this list is not in it.
+      if (!lines[i - 1]!.trim()) i--;
+      // A marker alone is a list only with a line after it (see above), so its source has the line break.
+      push(list, from, item[3] === '' && i === from + 1 ? '\n' : '');
       continue;
     }
 
