@@ -5467,6 +5467,26 @@ describe('components', () => {
     await page.evaluate(() => document.getElementById('press')!.remove());
   });
 
+  test('marquee: pointing at a row that goes down, partly above the window, leaves the page where it is', async () => {
+    await pressable(page);
+    await page.locator('#mq-down').evaluate((el) => { (el as HTMLElement & { stop(): void }).stop(); scrollBy(0, el.getBoundingClientRect().top + el.clientHeight / 2); });
+    await updated(page.locator('#mq-down'));
+    const before = await page.evaluate(() => scrollY);
+    const seen = (await places(page, 'mq-down')).filter(({ y }) => y > 20).sort((a, b) => a.y - b.y);
+    expect(seen.filter((p) => p.copy).length).toBeGreaterThan(1);
+    const got: unknown[] = [];
+    // Each is another run than the last one, if it can be: the page's own items change places every time.
+    for (const { x, y } of [...seen, ...[...seen].reverse()]) {
+      await page.mouse.move(x, y);
+      await updated(page.locator('#mq-down'));
+      await page.mouse.down();
+      await page.mouse.up();
+      got.push([...await answer(page), await page.evaluate(() => scrollY)]);
+    }
+    expect(got).toEqual([...seen, ...[...seen].reverse()].map(({ name }) => [name, FOLLOWED[name] ?? '', before]));
+    await page.evaluate(() => { document.getElementById('press')!.remove(); scrollTo(0, 0); });
+  });
+
   test('marquee: a tap on any item works too, without a pointer that was there before', async () => {
     // Firefox has no phone emulation: a touch there is not followed by a click.
     if (BROWSER === 'firefox') return;
