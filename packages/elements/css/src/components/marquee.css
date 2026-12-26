@@ -7,6 +7,9 @@
     position: relative;
     display: flex;
     overflow: hidden;
+    /* The items change places with a copy under the pointer. A browser that holds on to one of them would scroll the
+       page after it, by a whole run where the row goes down. */
+    overflow-anchor: none;
     max-inline-size: 100%;
     /* Room for the items' shadows inside the clip (raised pieces on neumorphic), without moving the items: the
        padding is given back with a negative margin. Across the run only; along it the items scroll off anyway. */

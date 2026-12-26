@@ -3,6 +3,11 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixed
+- `pm-marquee vertical`: pointing at an item or tapping it no longer moves the page. Where the marquee was partly above the window, the browser could scroll the page by a whole run of the items.
+
 ## 0.19.0 (2026-12-25)
 
 Repairs in every group of elements: shadows that were cut off, late changes, double clicks, odd values, narrow screens, pasted text and drawing speed. The [upgrade guide](https://www.prismora.design/docs/upgrading#v0-19) has every step.
