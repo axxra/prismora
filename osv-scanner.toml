@@ -1,0 +1,26 @@
+# Advisories reviewed and accepted, for osv-scanner and OpenSSF Scorecard's Vulnerabilities check. Each entry says
+# why it does not affect Prismora and expires, so it is reviewed again.
+#
+# The four below are about Nuxt, which only examples/nuxt uses: no published package has it. They are fixed in 4.6.2 and
+# 4.6.4, and bun.lock has 4.7.1. The scanner reports them all the same, because their entry for Nuxt 3 names no version
+# that ends it.
+
+[[IgnoredVulns]]
+id = "GHSA-f3x9-2chm-73c8"
+ignoreUntil = 2027-06-30
+reason = "Fixed in nuxt 4.6.4; the lockfile has 4.7.1 (examples/nuxt only)."
+
+[[IgnoredVulns]]
+id = "GHSA-hf59-9xwc-2g4p"
+ignoreUntil = 2027-06-30
+reason = "Fixed in nuxt 4.6.4; the lockfile has 4.7.1 (examples/nuxt only)."
+
+[[IgnoredVulns]]
+id = "GHSA-vjh5-4x84-xrqp"
+ignoreUntil = 2027-06-30
+reason = "Fixed in nuxt 4.6.2; the lockfile has 4.7.1 (examples/nuxt only)."
+
+[[IgnoredVulns]]
+id = "GHSA-96x6-fvhx-49hg"
+ignoreUntil = 2027-06-30
+reason = "Fixed in nuxt 4.6.4; the lockfile has 4.7.1 (examples/nuxt only)."
