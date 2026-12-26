@@ -149,12 +149,25 @@ function cleaned(input: string, outside = false): HTMLElement {
 }
 
 /**
+ * Clean HTML until it stays the same. Whoever reads it can see another document than the one that was written: a
+ * heading ends the heading it stands in. One that was clean already is looked at once.
+ */
+function settled(html: string, once: (html: string) => string): string {
+  for (let times = 0; times < 5; times++) {
+    const next = once(html);
+    if (next === html) break;
+    html = next;
+  }
+  return html;
+}
+
+/**
  * Reduce HTML to the editor's small set of formatting tags. Everything else is unwrapped (its text is kept, on a line
  * of its own where it had one), dangerous elements are removed with their content, and every attribute is dropped
  * except safe link targets. Bold, italic and a line through or under the text that stand in a style become tags, and text
  * that its page hides (`display: none`, `visibility: hidden`, `hidden`, a font size of 0) is left out.
  */
-export const sanitizeRichText = (input: string): string => cleaned(input, true).innerHTML;
+export const sanitizeRichText = (input: string): string => settled(input, (html) => cleaned(html, true).innerHTML);
 
 /** Give loose text a paragraph, and an empty document a line to type on. */
 function complete(box: HTMLElement): void {
@@ -189,13 +202,13 @@ export function savedFormOf(area: HTMLElement): string {
  * The form a document is edited and saved in: clean, every text in a block, never without a line. Text typed into an
  * editable area that has no paragraph would need one while the first word is still being written.
  */
-export function savedForm(input: string): string {
-  const box = cleaned(input);
+export const savedForm = (input: string): string => settled(input, (html) => {
+  const box = cleaned(html);
   // A paragraph with nothing in it, not even an empty line: nobody sees it and no caret gets there.
   for (const nothing of box.querySelectorAll('p:empty')) nothing.remove();
   complete(box);
   return box.innerHTML;
-}
+});
 
 /** What copied or dropped data adds to a document: its HTML, or its plain text when that holds none. */
 export function contentOf(data: DataTransfer): string {

@@ -215,8 +215,10 @@ class Writer {
     for (const child of el.childNodes) {
       if (child instanceof Element && /^[UO]L$/.test(tagOf(child))) {
         // A list straight in a list (Google Docs, older editors) belongs to the item before it.
-        const item = list.lastElementChild ?? list.appendChild(this.#make('li'));
-        this.#within(child, () => item.append(this.#list(child)));
+        this.#within(child, () => {
+          const inner = this.#list(child);
+          if (inner.firstChild) (list.lastElementChild ?? list.appendChild(this.#make('li'))).append(inner);
+        });
         continue;
       }
       const item = child instanceof Element && child.nodeName === 'LI' ? child : undefined;

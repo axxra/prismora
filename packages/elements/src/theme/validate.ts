@@ -50,9 +50,11 @@ const object = (readerOf: (key: string) => Read | undefined, names: readonly str
 const group = (fields: Fields) => object((key) => (Object.hasOwn(fields, key) ? fields[key] : undefined), Object.keys(fields));
 
 export const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/** No number of a theme is larger. What is worked out from one that is (a font size, a share) would be no number any more. */
+const LARGEST = 1e9;
 const number = (value: unknown, path: string) => {
   const n = typeof value === 'string' ? Number(value) : value;
-  return isNumber(n) ? n : refuse(path, 'a number');
+  return isNumber(n) ? Math.min(LARGEST, Math.max(-LARGEST, n)) : refuse(path, 'a number');
 };
 /** A parameter's number. One outside its range is written as the nearest that is inside (controls.ts). */
 const inRange = ({ min, max }: Pick<Param, 'min' | 'max'>): Read => (value, path, tell) => {

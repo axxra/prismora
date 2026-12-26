@@ -71,7 +71,7 @@ export function linearSrgbToOklab(rgb: Rgb): Rgb {
 }
 
 export function oklchToOklab({ l, c, h }: Oklch): Rgb {
-  const r = (h * Math.PI) / 180;
+  const r = ((h % 360) * Math.PI) / 180;
   return [l, c * Math.cos(r), c * Math.sin(r)];
 }
 
