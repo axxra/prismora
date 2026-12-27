@@ -20,54 +20,115 @@ export function detectLang(code: string): Lang {
   return 'text';
 }
 
-type Rule = [cls: string, re: RegExp, sub?: (text: string) => string];
+/** Where the token that starts at a place of the code ends: at the place itself when none starts there. */
+type Find = (code: string, at: number) => number;
+/**
+ * `find` is made for each text: it remembers what it did not find in the rest of it (the end of a comment, of a string).
+ * So a text with many marks that never end is read once, and not once for each of them.
+ */
+type Rule = [cls: string, find: () => Find, sub?: (text: string) => string];
+
+/** A token that one look at its own letters tells. */
+const token = (re: RegExp) => (): Find => (code, at) => { re.lastIndex = at; return re.test(code) ? re.lastIndex : at; };
+/** What goes on to an end mark, wherever that is: a comment. */
+const until = (open: RegExp, close: RegExp) => (): Find => {
+  let none = false;
+  return (code, at) => {
+    open.lastIndex = at;
+    if (none || !open.test(code)) return at;
+    close.lastIndex = open.lastIndex;
+    none = !close.test(code);
+    return none ? at : close.lastIndex;
+  };
+};
+/** A string in these quotes, with `part` between them. The quotes in one that has no end start none either. */
+const quoted = (quote: string, part: RegExp) => (): Find => {
+  let open = 0;
+  return (code, at) => {
+    if (code[at] !== quote || at < open) return at;
+    part.lastIndex = at + 1;
+    part.test(code);
+    const end = part.lastIndex;
+    if (code[end] === quote) return end + 1;
+    open = end;
+    return at;
+  };
+};
+const SINGLE = quoted("'", /(?:\\.|[^'\\\n])*/y);
+const DOUBLE = quoted('"', /(?:\\.|[^"\\\n])*/y);
+const COMMENT = until(/\/\*/y, /\*\//g);
+
+/** The name of a CSS property: a word before a colon whose value ends, where a selector (`a:focus`) goes on to a brace. */
+const property = (): Find => {
+  const name = /(?<![a-z-])[a-z-]+(?=\s*:(?!:))/y;
+  const mark = /[{};\n]|$/g;
+  let next = -1;
+  return (code, at) => {
+    name.lastIndex = at;
+    if (!name.test(code)) return at;
+    const value = code.indexOf(':', name.lastIndex) + 1;
+    if (next < value) { mark.lastIndex = value; next = mark.exec(code)?.index ?? code.length; }
+    return next < code.length && code[next] !== '{' ? name.lastIndex : at;
+  };
+};
 
 const JS_KEYWORDS = /\b(?:import|export|from|default|const|let|var|function|return|if|else|for|while|of|in|new|class|extends|async|await|try|catch|finally|throw|typeof|instanceof|interface|type|as|satisfies|declare|true|false|null|undefined|this|void|yield|switch|case|break|continue)\b/y;
 const js: Rule[] = [
-  ['c', /\/\/[^\n]*|\/\*[\s\S]*?\*\//y],
-  ['s', /`(?:\\[\s\S]|[^`\\])*`|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/y],
+  ['c', token(/\/\/[^\n]*/y)],
+  ['c', COMMENT],
+  ['s', quoted('`', /(?:\\[\s\S]|[^`\\])*/y)],
+  ['s', SINGLE],
+  ['s', DOUBLE],
   // JSX / component tags inside script code
-  ['x', /<\/?[A-Za-z][\w.-]*(?=[\s/>])|\/?>/y],
-  ['k', JS_KEYWORDS],
-  ['n', /\b\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?\b/y],
-  ['f', /\b[A-Za-z_$][\w$]*(?=\s*\()/y],
-  ['a', /\b[a-zA-Z_][\w-]*(?==["{'])/y],
+  ['x', token(/<\/?[A-Za-z][\w.-]*(?=[\s/>])|\/?>/y)],
+  ['k', token(JS_KEYWORDS)],
+  ['n', token(/\b\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?\b/y)],
+  ['f', token(/(?<![\w$])[A-Za-z_$][\w$]*(?=\s*\()/y)],
+  ['a', token(/(?<![\w-])[a-zA-Z_][\w-]*(?==["{'])/y)],
 ];
 const css: Rule[] = [
-  ['c', /\/\*[\s\S]*?\*\//y],
-  ['s', /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/y],
-  ['k', /@[\w-]+/y],
-  ['a', /--[\w-]+|[a-z-]+(?=\s*:(?!:)[^{}]*[;}\n])/y],
-  ['n', /#[0-9a-fA-F]{3,8}\b|-?\b\d*\.?\d+(?:%|[a-z]+)?\b/y],
-  ['f', /\b[a-z-]+(?=\()/y],
+  ['c', COMMENT],
+  ['s', SINGLE],
+  ['s', DOUBLE],
+  ['k', token(/@[\w-]+/y)],
+  ['a', token(/--[\w-]+/y)],
+  ['a', property],
+  ['n', token(/#[0-9a-fA-F]{3,8}\b|-?\b(?:\d+(?:\.\d+)?|\.\d+)(?:%|[a-z]+)?\b/y)],
+  ['f', token(/(?<![\w-])-?[a-z][a-z-]*(?=\()/y)],
 ];
 const shell: Rule[] = [
-  ['c', /#[^\n]*/y],
-  ['s', /'[^'\n]*'|"(?:\\.|[^"\\\n])*"/y],
-  ['k', /(?<=^|\n|&& |\| )\s*(?:npx|bunx|bun|npm|pnpm|yarn|git|cd|curl|claude|node|sudo)\b/y],
-  ['a', /(?<=\s)--?[A-Za-z][\w-]*/y],
+  ['c', token(/#[^\n]*/y)],
+  ['s', token(/'[^'\n]*'/y)],
+  ['s', DOUBLE],
+  ['k', token(/(?<=^|\n|&& |\| )[^\S\n]*(?:npx|bunx|bun|npm|pnpm|yarn|git|cd|curl|claude|node|sudo)\b/y)],
+  ['a', token(/(?<=\s)--?[A-Za-z][\w-]*/y)],
 ];
+/** A string before a colon. */
+const key = (): Find => {
+  const string = DOUBLE();
+  const colon = /\s*:/y;
+  return (code, at) => { const end = string(code, at); colon.lastIndex = end; return end > at && colon.test(code) ? end : at; };
+};
 const json: Rule[] = [
-  ['a', /"(?:\\.|[^"\\\n])*"(?=\s*:)/y],
-  ['s', /"(?:\\.|[^"\\\n])*"/y],
-  ['n', /-?\b\d+(?:\.\d+)?\b/y],
-  ['k', /\b(?:true|false|null)\b/y],
+  ['a', key],
+  ['s', DOUBLE],
+  ['n', token(/-?\b\d+(?:\.\d+)?\b/y)],
+  ['k', token(/\b(?:true|false|null)\b/y)],
 ];
 
 function run(code: string, rules: Rule[]): string {
+  const finds = rules.map(([cls, find, sub]) => ({ find: find(), draw: sub ?? ((text: string) => span(cls, text)) }));
   let out = '';
   let plain = '';
   let i = 0;
   scan: while (i < code.length) {
-    for (const [cls, re, sub] of rules) {
-      re.lastIndex = i;
-      const m = re.exec(code);
-      if (m && m[0]) {
-        if (plain) { out += esc(plain); plain = ''; }
-        out += sub ? sub(m[0]) : span(cls, m[0]);
-        i += m[0].length;
-        continue scan;
-      }
+    for (const { find, draw } of finds) {
+      const end = find(code, i);
+      if (end <= i) continue;
+      if (plain) { out += esc(plain); plain = ''; }
+      out += draw(code.slice(i, end));
+      i = end;
+      continue scan;
     }
     plain += code[i++];
   }
@@ -79,20 +140,20 @@ function tag(text: string): string {
   const m = /^(<\/?)([^\s/>]+)([\s\S]*?)(\/?>)$/.exec(text);
   if (!m) return esc(text);
   const attrs = run(m[3]!, [
-    ['s', /"[^"]*"|'[^']*'/y],
-    ['e', /\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}/y, (t) => `<span class="t-e">${run(t, js)}</span>`],
-    ['a', /[^\s=>/"'{}]+/y],
+    ['s', token(/"[^"]*"|'[^']*'/y)],
+    ['e', token(/\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}/y), (t) => `<span class="t-e">${run(t, js)}</span>`],
+    ['a', token(/[^\s=>/"'{}]+/y)],
   ]);
   return `${span('p', m[1]!)}${span('x', m[2]!)}${attrs}${span('p', m[4]!)}`;
 }
-const TAG = /<\/?[A-Za-z][\w:.-]*(?:\s+(?:[^\s=>/"'{}]+(?:=(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^\s"'=<>`{][^\s"'=<>`]*))?|\{[^{}]*\}))*\s*\/?>/y;
+const TAG = /<\/?[A-Za-z][\w:.-]*(?:\s+(?:[^\s<=>/"'{}]+(?:=(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^\s"'=<>`{][^\s"'=<>`]*))?|\{[^{}]*\}))*\s*\/?>/y;
 const markup: Rule[] = [
-  ['c', /<!--[\s\S]*?-->/y],
+  ['c', until(/<!--/y, /--!?>/g)],
   // <script> and <style> blocks use their own language
-  ['', /<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/iy, (t) => { const m = /^(<script\b[^>]*>)([\s\S]*?)(<\/script\b[^>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, js) + tag(m[3]!); }],
-  ['', /<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/iy, (t) => { const m = /^(<style\b[^>]*>)([\s\S]*?)(<\/style\b[^>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, css) + tag(m[3]!); }],
-  ['', TAG, tag],
-  ['k', /\{[#:/@][a-z]+|\{\/[a-z]+\}/y],
+  ['', until(/<script\b[^<>]*>/iy, /<\/script\b[^<>]*>/gi), (t) => { const m = /^(<script\b[^<>]*>)([\s\S]*)(<\/script\b[^<>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, js) + tag(m[3]!); }],
+  ['', until(/<style\b[^<>]*>/iy, /<\/style\b[^<>]*>/gi), (t) => { const m = /^(<style\b[^<>]*>)([\s\S]*)(<\/style\b[^<>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, css) + tag(m[3]!); }],
+  ['', token(TAG), tag],
+  ['k', token(/\{[#:/@][a-z]+|\{\/[a-z]+\}/y)],
 ];
 
 /** Highlighted HTML (escaped) for `code`. */

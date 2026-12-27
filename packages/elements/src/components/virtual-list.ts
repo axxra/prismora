@@ -8,6 +8,7 @@ import { controlOf } from '../control-of';
 import { beforePaint } from '../look';
 import { EndOfList } from '../scrolling';
 import extrasCss from '../styles/extras';
+import { cssValue } from '../css-value';
 
 export interface PmVirtualListEvents {
   'pm-end': { count: number };
@@ -152,7 +153,7 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
         style="inset-block-start: ${i * h}px; block-size: ${h}px"
         @click=${(e: Event) => { if (!controlOf(e, e.currentTarget)) this.emit('pm-select', { item, index: i }); }}>${typeof out === 'string' ? (this.renderItem ? unsafeHTML(out) : out) : out}</div>`;
     });
-    return html`<div class="pm-vlist" part="base" role=${n ? 'list' : 'status'} tabindex=${n ? '0' : nothing} aria-label=${this.label ?? nothing} style=${this.height ? `--_height: ${this.height}` : nothing}
+    return html`<div class="pm-vlist" part="base" role=${n ? 'list' : 'status'} tabindex=${n ? '0' : nothing} aria-label=${this.label ?? nothing} style=${this.height ? `--_height: ${cssValue(this.height)}` : nothing}
       @scroll=${this.#onScroll} @keydown=${this.#onKey}>
       ${n ? html`<div class="pm-vlist-space" style="block-size: ${n * h}px">${rows}</div>` : html`<div class="pm-vlist-empty">${defaultMessage(this, 'empty-text', this.emptyText, 'Nothing here')}</div>`}
     </div>`;

@@ -8,6 +8,7 @@ import './zoom';
 import { lineIcon } from '../named-icon';
 import { CLOSE } from '../shapes';
 import { openModal } from '../top-layer';
+import { cssValue } from '../css-value';
 
 export interface PmImageEvents {
   'pm-load': void;
@@ -91,7 +92,7 @@ export class PmImage extends PmElement<PmImageEvents> {
   override render() {
     // What stands in for a picture that failed takes the room that was kept for it.
     const ratio = this.ratio?.replaceAll(':', '/') || (this._state === 'error' && this.width && this.height ? `${this.width}/${this.height}` : '');
-    const style = `${ratio ? `--pm-ratio:${ratio};` : ''}${this.fit ? `--pm-image-fit:${this.fit};` : ''}`;
+    const style = `${ratio ? `--pm-ratio:${cssValue(ratio)};` : ''}${this.fit ? `--pm-image-fit:${cssValue(this.fit)};` : ''}`;
     const widest = widestOf(this.srcset);
     // `sizes`, `srcset`, `src`, in this order: WebKit chooses a file with each of them that is set, and loads all it chose.
     return html`<div class="pm-image" part="base" data-state=${this._state ?? nothing} style=${style || nothing}>

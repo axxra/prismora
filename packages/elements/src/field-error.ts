@@ -1,3 +1,5 @@
+import { formFields } from './form-fields';
+
 /** A field, as far as its `error` goes: any element that knows its form. */
 type Field = HTMLElement & { readonly form: HTMLFormElement | null; __pmCheck?: () => string };
 
@@ -12,7 +14,7 @@ const sent = ({ target }: Event) => {
   if (!(target instanceof HTMLFormElement) || target.matches(':invalid')) return;
   waiting.add(target);
   resumed.delete(target);
-  for (const el of [target, ...target.elements]) changed.delete(el);
+  for (const el of [target, ...formFields(target)]) changed.delete(el);
 };
 
 export type FieldError = ReturnType<typeof fieldError>;

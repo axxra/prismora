@@ -10,6 +10,7 @@ import { beforePaint } from '../look';
 import { lineIcon } from '../named-icon';
 import { AFTER, BEFORE, PLUS } from '../shapes';
 import { usable } from '../warn';
+import { cssValue } from '../css-value';
 
 export interface SchedulerEvent {
   id?: string | undefined;
@@ -63,7 +64,9 @@ export function layoutDay(events: SchedulerEvent[], day: Date, startHour: number
   const placed: Placed[] = [];
   let cluster: Placed[] = [];
   let clusterEnd = 0;
-  const close = () => { const n = Math.max(1, ...cluster.map((p) => p.column + 1)); for (const p of cluster) p.columns = n; cluster = []; };
+  /** Where the last event of each column of the cluster ends. */
+  let ends: number[] = [];
+  const close = () => { for (const p of cluster) p.columns = ends.length; cluster = []; ends = []; };
   // A short event is drawn as high as its line of text, so the next one stands beside it, not over it.
   const drawnEnd = (p: Placed) => p.top + Math.max(p.height, LINE);
   for (const it of items) {
@@ -71,10 +74,11 @@ export function layoutDay(events: SchedulerEvent[], day: Date, startHour: number
     const e = Math.max(s + 15, Math.min(it.to, to));
     if (cluster.length && s - from >= clusterEnd) close();
     // First column whose last event has ended.
-    let column = 0;
-    while (cluster.some((p) => p.column === column && drawnEnd(p) > s - from)) column++;
+    const free = ends.findIndex((end) => end <= s - from);
+    const column = free < 0 ? ends.length : free;
     const p: Placed = { event: it.event, start: it.start, end: it.end, top: s - from, height: e - s, column, columns: 1 };
     cluster.push(p); placed.push(p);
+    ends[column] = drawnEnd(p);
     clusterEnd = Math.max(clusterEnd, drawnEnd(p));
   }
   close();
@@ -304,7 +308,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     // Short or all-day events show only their title; the time stays in the accessible name.
     const evButton = (ev: SchedulerEvent, range: string, style?: string, short = !style) => html`<button type="button" class="pm-scheduler-event" part="event" data-tone=${ev.tone ?? 'accent'} style=${style ?? nothing}
       ?data-short=${short} @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class=${short ? 'pm-visually-hidden' : ''}><span class="pm-visually-hidden">, </span>${range}</span></button>`;
-    return html`<section class="pm-scheduler" part="base" aria-label=${defaultMessage(this, 'label', this.label, 'Calendar')} style="--_days: ${mode === 'month' ? (this.hideWeekends ? 5 : 7) : days.length}; ${this.height ? `--_height: ${this.height}` : ''}">
+    return html`<section class="pm-scheduler" part="base" aria-label=${defaultMessage(this, 'label', this.label, 'Calendar')} style="--_days: ${mode === 'month' ? (this.hideWeekends ? 5 : 7) : days.length}; ${this.height ? `--_height: ${cssValue(this.height)}` : ''}">
       <div class="pm-scheduler-bar" part="bar">
         <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" @click=${() => this.today()}>${translate(this, 'Today')}</button>
         <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'month' ? translate(this, 'Previous month') : mode === 'day' ? translate(this, 'Previous day') : translate(this, 'Previous week')} @click=${() => this.step(-1)}>${lineIcon(BEFORE)}</button>

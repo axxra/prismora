@@ -170,6 +170,8 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   #initial = '';
   #lastChange = '';
   #touched = false;
+  /** What a person drags within the document. */
+  #dragged: Node | undefined;
   /** Where "/" was typed, while its menu is open. */
   #slash: { node: Text; start: number } | undefined;
   /** The picture "Upload another picture" swaps, while the file picker is open. */
@@ -339,11 +341,15 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     });
     root.addEventListener('paste', (e) => { if (!this.#locked && e.clipboardData) { e.preventDefault(); this.#take(e.clipboardData, text.block); } });
     // Text dragged within the document is moved by the browser; what comes from outside follows the rules of a paste.
-    let own = false;
-    root.addEventListener('dragstart', () => { own = true; });
-    root.addEventListener('dragend', () => { own = false; });
+    root.addEventListener('dragstart', (e) => { this.#dragged = e.target instanceof Node ? e.target : undefined; });
+    root.addEventListener('dragend', () => { this.#dragged = undefined; });
     root.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
-    root.addEventListener('drop', (e) => { if (!own && !this.#locked && e.dataTransfer) this.#dropped(e, e.dataTransfer); });
+    root.addEventListener('drop', (e) => {
+      // The `dragend` of nodes that are gone, because the app wrote the document anew, reaches nobody.
+      const own = !!this.#dragged && root.contains(this.#dragged);
+      this.#dragged = undefined;
+      if (!own && !this.#locked && e.dataTransfer) this.#dropped(e, e.dataTransfer);
+    });
     let finger = false;
     root.addEventListener('pointerdown', (e) => { finger = e.pointerType !== 'mouse'; });
     root.addEventListener('mousedown', (e) => {
@@ -631,7 +637,6 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     else this.#text.insert(html, text);
   }
   #dropped(e: DragEvent, data: DataTransfer) {
-    if (!data.files.length && !data.getData('text/html')) return;
     e.preventDefault();
     const at = pointUnder(this.#root, e.clientX, e.clientY);
     if (at && this.#root.contains(at.anchor)) document.getSelection()?.collapse(at.anchor, at.anchorOffset);

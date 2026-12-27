@@ -245,6 +245,9 @@ describe('CSV', () => {
     expect(csvField('=SUM(A1)')).toBe("'=SUM(A1)");
     expect(csvField('-1')).toBe("'-1");
     expect(csvField(-1)).toBe('-1');
+    // The full-width forms, which some spreadsheets read as the signs.
+    for (const sign of '＝＋－＠') expect(csvField(`${sign}1`)).toBe(`'${sign}1`);
+    expect(csvField('a;＝1')).toBe(`"a;'＝1"`);
     // Anything but a number is guarded, not only text: a list is written as its items.
     expect(csvField(['=SUM(A1)'])).toBe("'=SUM(A1)");
     expect(csvField(null)).toBe('');

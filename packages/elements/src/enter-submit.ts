@@ -1,3 +1,4 @@
+import { formFields } from './form-fields';
 import { composing } from './composing';
 import { shared } from './shared';
 import { pressDefaultButton, submitButtons } from './submit-button';
@@ -35,6 +36,6 @@ export function enterSubmits(host: HTMLElement, form: () => HTMLFormElement | nu
     const owner = form();
     if (!owner || !(target instanceof HTMLInputElement) || target.getRootNode() !== host.shadowRoot) return;
     done();
-    if (submitButtons(owner).length || [...owner.elements].filter(isTyped).length < 2) pressDefaultButton(owner);
+    if (submitButtons(owner).length || formFields(owner).filter(isTyped).length < 2) pressDefaultButton(owner);
   });
 }

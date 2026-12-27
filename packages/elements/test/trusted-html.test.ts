@@ -21,5 +21,5 @@ test('the elements give the browser text as HTML only through the policy', () =>
     });
   }
   expect(around).toEqual([]);
-  expect([...new Set(found)].sort()).toEqual(['block-editor/content.ts', 'block-editor/document.ts', 'components/editor.ts', 'editor/content.ts']);
+  expect([...new Set(found)].sort()).toEqual(['block-editor/content.ts', 'block-editor/document.ts', 'components/editor.ts', 'editor/content.ts', 'table-core.ts']);
 });

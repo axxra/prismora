@@ -139,10 +139,27 @@ function clean(from: Node, to: HTMLElement, around?: Look): void {
   }
 }
 
+/** How deep elements stand in each other in a document. Pages come to some 30; a browser reads up to 512. */
+const DEEPEST = 64;
+/** What stands deeper than any document goes is its text and its line breaks. Cleaning looks at all that is around a text. */
+function level(body: HTMLElement): void {
+  let row = [...body.children];
+  for (let deep = 1; deep < DEEPEST && row.length; deep++) row = row.flatMap((el) => [...el.children]);
+  for (const el of row) {
+    if (!el.firstElementChild) continue;
+    const kept: Node[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) => (DROP.has(node.nodeName.toUpperCase()) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) if (node instanceof Text || node.nodeName === 'BR') kept.push(node);
+    el.textContent = '';
+    for (const node of kept) el.append(node);
+  }
+}
+
 function cleaned(input: string, outside = false): HTMLElement {
   const box = document.createElement('div');
   // Without a doctype a browser reads a table into the paragraph before it, as very old pages expect.
   const { body } = new DOMParser().parseFromString(trustedHtml(`<!doctype html><body>${input}</body>`), 'text/html');
+  level(body);
   if (outside) dropUnseen(body);
   clean(body, box, outside ? { marks: [], has: [] } : undefined);
   return box;

@@ -8,6 +8,7 @@ import { PmFieldElement } from './field-element';
 import buttonCss from '../styles/button';
 import extrasCss from '../styles/extras';
 import fieldCss from '../styles/field';
+import { cssValue } from '../css-value';
 
 type Point = { x: number; y: number };
 type Size = { width: number; height: number };
@@ -208,7 +209,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
       <span class=${this.hideLabel || !own ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
-      <div class="pm-signature" part="base" @transitionend=${this.#coloured} ?data-invalid=${invalid} ?data-disabled=${this.off} ?data-readonly=${this.readonly} style=${this.height ? `--_height: ${this.height}` : nothing}>
+      <div class="pm-signature" part="base" @transitionend=${this.#coloured} ?data-invalid=${invalid} ?data-disabled=${this.off} ?data-readonly=${this.readonly} style=${this.height ? `--_height: ${cssValue(this.height)}` : nothing}>
         <canvas part="canvas" role="img" tabindex=${this.off ? -1 : 0} aria-labelledby="l" aria-describedby=${this.field.describedBy ?? nothing}
           aria-description=${this._empty ? (this.readonly ? translate(this, 'Empty.') : translate(this, 'Empty. Draw with a pointer or finger.')) : translate(this, 'Signed.')}
           @pointerdown=${this.#down} @pointermove=${this.#move} @pointerup=${this.#up} @pointercancel=${this.#cancel}></canvas>

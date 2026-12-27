@@ -1641,7 +1641,8 @@ describe('what a data table shows', () => {
       const get = (tag: string) => (table.shadowRoot ?? table).querySelector(`td ${tag}`) ?? table.querySelector(`td ${tag}`)!;
       return [get('a').getAttribute('href'), get('img').getAttribute('src'), get('iframe').getAttribute('srcdoc'), get('script').textContent];
     }, to);
-    const rest = ['<b>&lt;i>&quot;a&quot; &amp; b&lt;/i></b>', '{{name}}'];
+    // The page of a `srcdoc` is read before it is filled, so it is written out whole.
+    const rest = ['<html><head></head><body><b>&lt;i&gt;"a" &amp; b&lt;/i&gt;</b></body></html>', '{{name}}'];
     for (const to of ['/files/1', 'javascript-guide.html', 'https://example.com/?a=1&b=2', 'mailto:ann@example.com', '#top']) expect(await cell(to)).toEqual([to, to, ...rest]);
     const picture = 'data:image/svg+xml,%3Csvg%3E%3C/svg%3E';
     expect(await cell(picture)).toEqual([null, picture, ...rest]);

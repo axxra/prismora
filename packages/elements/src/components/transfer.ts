@@ -14,6 +14,7 @@ import listboxCss from '../styles/listbox';
 import pickersCss from '../styles/pickers';
 import { lineIcon } from '../named-icon';
 import { AFTER, BEFORE, CHECK } from '../shapes';
+import { cssValue } from '../css-value';
 
 const ALL_AFTER = 'M6 6l6 6-6 6M13 6l6 6-6 6';
 const ALL_BEFORE = 'M18 6l-6 6 6 6M11 6l-6 6 6 6';
@@ -197,7 +198,7 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
       aria-label=${label} title=${label} ?disabled=${this.off || this.readonly || !values.length} @click=${() => this.move(values, to)}>${lineIcon(arrow)}</button>`;
     return html`<div class="pm-field" part="field">
       <span class=${this.hideLabel || !own ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${name}</span>
-      <div class="pm-transfer-wrap"><div class="pm-transfer" part="base" role="group" aria-labelledby="l" aria-disabled=${this.off ? 'true' : nothing} ?data-invalid=${this.field.invalid} ?data-readonly=${this.readonly} ?data-disabled=${this.off} style=${this.height ? `--_height: ${this.height}` : nothing}>
+      <div class="pm-transfer-wrap"><div class="pm-transfer" part="base" role="group" aria-labelledby="l" aria-disabled=${this.off ? 'true' : nothing} ?data-invalid=${this.field.invalid} ?data-readonly=${this.readonly} ?data-disabled=${this.off} style=${this.height ? `--_height: ${cssValue(this.height)}` : nothing}>
         ${this.#pane('source')}
         <div class="pm-transfer-actions">
           ${btn(translate(this, 'Add all to {label}', { label: targetName }), ALL_AFTER, source, 'target')}

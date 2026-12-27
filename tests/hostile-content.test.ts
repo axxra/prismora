@@ -5,6 +5,7 @@
  * and so does RANDOM_RUNS=50000 for what the readers of it promise.
  */
 import type {} from '../packages/elements/test/browser/hostile-content';
+import type {} from '../packages/elements/test/browser/known-content';
 import type {} from '../packages/elements/test/browser/random-input';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
@@ -63,6 +64,32 @@ describe('what a reader promises for any content', () => {
       const broken = await page.evaluate(([name, runs]) => window.promise(name, runs), [reader, Number(process.env['RANDOM_RUNS'] ?? 500)] as const);
       await page.context().close();
       expect(broken).toBe('');
+    });
+  }
+});
+
+describe('content in its smallest form', () => {
+  for (const [what, gives] of [
+    ['a value in a frame of a cell fills only its own place', ["' class='y", '', false, '/files/1', 'go({{a}})', '<b>x</b><i onclick="go()">y</i>', 0, 'Q & <A>']],
+    ['a value in the style of a cell stays one value', ['width: 5px;', 'width: 5px;', 'color: rgb(1, 2, 3);', 'color: red; width: 5px;']],
+    ['a size stays one value of a style', [[], '2rem']],
+    ['a table with many joined cells is read at once', true],
+    ['a long word is written as Markdown at once', true],
+    ['a form of an answer never leaves the page', [null, true]],
+    ['a form sends its fields under any name', ['city 1', 'elements 1', 'action 1', 'submit 1', 'noValidate 1', '__proto__ 1', 'constructor 1']],
+    ['deeply nested HTML is read at once', ['<p>x</p>', true]],
+    ['a day with many events at one time is laid out at once', [3000, 3000, true]],
+    ['what is dropped after a drag that ended with its text follows the rules of a paste', [true, true, true, true]],
+  ] as const) {
+    test(what, async () => {
+      const built = await Bun.build({ entrypoints: [join(import.meta.dir, '../packages/elements/test/browser/known-content.ts')], target: 'browser' });
+      const page = await (await browser.newContext()).newPage();
+      await page.goto(`http://localhost:${server.port}/tests/fixtures/hostile-content.html`);
+      await page.addScriptTag({ content: await built.outputs[0]!.text(), type: 'module' });
+      await page.waitForFunction(() => 'known' in window);
+      const found = await page.evaluate((name) => window.known[name]?.(), what);
+      await page.context().close();
+      expect(found).toEqual(gives);
     });
   }
 });

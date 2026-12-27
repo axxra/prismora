@@ -24,7 +24,7 @@ export class PmBreadcrumb extends PmElement {
   constructor() { super(); this.label = 'Breadcrumb'; this._expanded = false; }
 
   override render() {
-    return html`<nav aria-label=${defaultMessage(this, 'label', this.label, 'Breadcrumb')} part="base" style=${this.separator ? `--pm-breadcrumb-separator: "${this.separator.replace(/"/g, '')}"` : nothing}>
+    return html`<nav aria-label=${defaultMessage(this, 'label', this.label, 'Breadcrumb')} part="base" style=${this.separator ? `--pm-breadcrumb-separator: "${this.separator.replace(/["\\\n]/g, '')}"` : nothing}>
       <ol class="pm-breadcrumb" role="list"><slot @slotchange=${this.#layout} @pm-expand=${this.#expand}></slot></ol>
     </nav>`;
   }

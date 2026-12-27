@@ -40,6 +40,7 @@ import { escapeTaken } from '../top-layer';
 import type { TransitionName } from '../transition';
 import { arrowIcon } from '../named-icon';
 import { AFTER } from '../shapes';
+import { cssValue } from '../css-value';
 
 export type { Row, SortState, SortDirection } from '../table-core';
 export type { DataTableColumn, DataTableQuery, DataTableResult, DataTableState, DataTableStrings };
@@ -478,7 +479,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       for (const key of s.hidden) this.#vis.set(key, false);
     }
     if (s.pins) this.#pins = new Map(Object.entries(s.pins));
-    if (s.widths) this.#widths = new Map(Object.entries(s.widths));
+    if (s.widths) this.#widths = new Map(Object.entries(s.widths).filter(([, width]) => Number.isFinite(width)));
     if (s.order) this.#order = [...s.order];
     if ('groupBy' in s) this.groupBy = s.groupBy || undefined;
     if (s.pageSize !== undefined) this.pageSize = s.pageSize;
@@ -1182,7 +1183,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const level = this.sorts.length > 1 ? i + 1 : 0;
     const p = this.#pinAttrs(c.key);
     const w = this.#widths.get(c.key);
-    const style = p.style + (w ? `inline-size:${w}px;min-inline-size:${w}px;max-inline-size:${w}px;` : c.width ? `inline-size:${c.width};` : '');
+    const style = p.style + (w ? `inline-size:${w}px;min-inline-size:${w}px;max-inline-size:${w}px;` : c.width ? `inline-size:${cssValue(c.width)};` : '');
     const resizable = c.resizable !== false;
     const head = headerContent(c, this);
     // `label` names the column, not all that its head holds (the menu, the handle). A sort button with content of the app
@@ -1547,7 +1548,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       ${this.#remote.error && !this.#busy ? html`<div class="pm-dt-alert" role="alert" part="error">${this.#t('loadError')}
         <button type="button" class="pm-dt-btn" @click=${() => this.#remote.retry()}>${this.#t('retry')}</button></div>` : nothing}
       <div class="pm-data-table-scroll pm-table-scroll" part="scroll" role="region" aria-label=${this.label ?? translate(this, 'Table')}
-        style=${this.maxHeight ? `--pm-table-max-height:${this.maxHeight}` : nothing} @scroll=${this.#onScroll}>
+        style=${this.maxHeight ? `--pm-table-max-height:${cssValue(this.maxHeight)}` : nothing} @scroll=${this.#onScroll}>
         <table class="pm-table" role="grid" ?data-striped=${this.striped} data-hover ?data-fixed=${!!widths} aria-busy=${String(this.#busy)}
           aria-rowcount=${this.groupBy ? nothing : matching + headRows + (hasFilters ? 1 : 0)} aria-colcount=${span}
           aria-multiselectable=${this.selectable && this.selection !== 'single' ? 'true' : nothing}

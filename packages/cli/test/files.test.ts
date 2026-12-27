@@ -5,7 +5,7 @@
  */
 import { EXPORT_FORMATS, exportTheme, figmaLibrary } from '@prismora/elements/theme';
 import { describe, expect, test } from 'bun:test';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { loses } from '../src/files';
 import { HTML, cli, doctor, init, pkg, read, tree, workspace, write } from './workspace';
@@ -31,6 +31,73 @@ function runs(dir: string, args: string[]) {
   expect(r.code, `${args.join(' ')}\n${r.err}`).toBe(0);
   return r;
 }
+
+describe('a place outside the project', () => {
+  const settings = (value: object) => ({ 'prismora.json': JSON.stringify(value), 'prismora.theme.json': '{ "seed": "#16a34a" }' });
+  test('that prismora.json names is left alone', () => {
+    const dir = app('outside', settings({ css: '../elsewhere/theme.css', pages: '../elsewhere/pages' }));
+    stops(dir, ['theme', 'build'], '../elsewhere/theme.css is outside the project', '"css" in prismora.json');
+    stops(dir, ['add', 'pricing', '--write'], 'outside the project');
+    stops(dir, ['theme', 'build', '--force'], 'outside the project');
+    expect(existsSync(join(dir, '../elsewhere'))).toBe(false);
+  });
+  test('behind a link is left alone', () => {
+    const dir = app('outside-link', settings({ css: 'styles/theme.css' }));
+    const other = app('outside-link-other');
+    symlinkSync(join(other, 'src'), join(dir, 'styles'));
+    const r = cli(dir, ['theme', 'build']);
+    expect([r.code, existsSync(join(other, 'src/theme.css'))]).toEqual([1, false]);
+  });
+  for (const [name, links] of [
+    ['a link', { 'theme.css': '../OTHER/new.css' }],
+    ['a chain of links', { 'theme.css': 'one.css', 'one.css': 'two.css', 'two.css': '../OTHER/new.css' }],
+    ['a linked folder', { styles: '../OTHER/new' }],
+  ] as const) test(`that is not there yet, behind ${name}, is left alone`, () => {
+    const id = `outside-new-${name.replaceAll(' ', '-')}`;
+    const dir = app(id, settings({ css: 'styles' in links ? 'styles/theme.css' : 'theme.css' }));
+    const other = app(`${id}-other`);
+    for (const [link, target] of Object.entries(links)) symlinkSync(target.replace('OTHER', `${id}-other`), join(dir, link));
+    const before = tree(other);
+    for (const force of [[], ['--force']]) {
+      const r = cli(dir, ['theme', 'build', ...force]);
+      expect([r.code, r.err.includes('is outside the project')]).toEqual([1, true]);
+    }
+    expect(tree(other)).toEqual(before);
+  });
+  test('links that lead in a circle are named', () => {
+    const dir = app('outside-circle', settings({ css: 'theme.css' }));
+    symlinkSync('other.css', join(dir, 'theme.css'));
+    symlinkSync('theme.css', join(dir, 'other.css'));
+    for (const args of [[], ['--force'], ['-o', 'other.css']]) {
+      const r = cli(dir, ['theme', 'build', ...args]);
+      expect([r.code, r.err.includes('leads in a circle'), r.err.includes('pass --force')]).toEqual([1, true, false]);
+    }
+  });
+  test('gets no copy of a file that --force replaces', () => {
+    const dir = app('outside-copy', { ...settings({ css: 'theme.css' }), 'theme.css': 'a { color: red }\n' });
+    const other = app('outside-copy-other');
+    symlinkSync('../outside-copy-other/new.css', join(dir, 'theme.css.bak'));
+    runs(dir, ['theme', 'build', '--force']);
+    expect([existsSync(join(other, 'new.css')), read(dir, 'theme.css.bak2')]).toEqual([false, 'a { color: red }\n']);
+  });
+  test('is written through a link that the command names, and a link inside the project is followed', () => {
+    const dir = app('outside-named-link', settings({ css: 'inside.css' }));
+    const other = app('outside-named-link-other');
+    symlinkSync('../outside-named-link-other/new.css', join(dir, 'theme.css'));
+    symlinkSync('real.css', join(dir, 'inside.css'));
+    runs(dir, ['theme', 'build', '-o', 'theme.css']);
+    expect(read(other, 'new.css')).toStartWith('/* Prismora theme:');
+    runs(dir, ['theme', 'build']);
+    expect(read(dir, 'real.css')).toStartWith('/* Prismora theme:');
+  });
+  test('is written when the command names it, or when it is a part of the same workspace', () => {
+    const root = app('outside-workspace', { 'package.json': '{ "workspaces": ["apps/*"] }', ...Object.fromEntries(Object.entries(settings({ css: '../../shared/theme.css' })).map(([file, text]) => [`apps/shop/${file}`, text])) });
+    runs(join(root, 'apps/shop'), ['theme', 'build']);
+    expect(read(root, 'shared/theme.css')).toStartWith('/* Prismora theme:');
+    const dir = app('outside-named', settings({}));
+    runs(dir, ['theme', 'build', '-o', '../outside-named.css']);
+  });
+});
 
 describe('prismora init and a stylesheet that is there', () => {
   const INIT = ['init', '--no-install'];
