@@ -35,8 +35,8 @@
     color: var(--pm-color-fg); line-height: var(--pm-line-height-relaxed, 1.65); overflow-wrap: anywhere;
     &:where([data-empty])::before { content: attr(data-placeholder); color: var(--pm-color-fg-muted); pointer-events: none; float: inline-start; block-size: 0; }
     & :where(p, ul, ol, blockquote, pre, h2, h3) { margin: 0 0 var(--pm-space-2); }
-    & :where(h2) { line-height: 1.25; }
-    & :where(h3) { line-height: 1.3; }
+    & :where(h2) { line-height: max(1.25, var(--pm-heading-leading-min, 0)); }
+    & :where(h3) { line-height: max(1.3, var(--pm-heading-leading-min, 0)); }
     & :where(ul, ol) { padding-inline-start: 1.5em; list-style: revert; }
     & :where(blockquote) { padding-inline-start: var(--pm-space-3); border-inline-start: var(--pm-border-width-strong) solid var(--pm-color-border-strong); color: var(--pm-color-fg-muted); }
     & :where(code) { padding: 0.1em 0.35em; background: var(--pm-sf-well); font-family: var(--pm-font-mono); font-size: var(--pm-code-size, 0.9em); unicode-bidi: isolate; }

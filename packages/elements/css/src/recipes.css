@@ -463,8 +463,9 @@
     :where(.pm-scheduler) :where(.pm-scheduler-title), .pm-wizard-title, :where(.pm-tour-card) :where(.pm-tour-title),
     :where(.pm-kanban) :where(.pm-kanban-heading), .pm-app-bar-title) {
     font-family: var(--pm-font-display);
-    line-height: var(--pm-heading-leading, revert-layer);
-    letter-spacing: var(--pm-heading-tracking, revert-layer);
+    /* A script that needs a least line height, or no spacing, comes first. */
+    line-height: var(--pm-heading-leading-min, var(--pm-heading-leading, revert-layer));
+    letter-spacing: var(--pm-script-tracking, var(--pm-heading-tracking, revert-layer));
   }
   :where(:where(.pm-command) :where(.pm-option)) { min-block-size: var(--pm-control-height-md); }
   :where(:where(.pm-compare) :where(.pm-compare-handle)) { block-size: var(--pm-control-height-md); }

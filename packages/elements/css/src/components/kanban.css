@@ -62,8 +62,8 @@
     & :where(.pm-kanban-title:has(+ .pm-kanban-move)) { padding-inline-end: var(--pm-space-6); }
     /* The card under the pointer is a copy in the top layer; the real one waits out of sight. */
     &:where([data-source]) { display: none; }
-    & :where(.pm-kanban-title) { font-weight: var(--pm-font-weight-medium); line-height: 1.35; overflow-wrap: anywhere; }
-    & :where(.pm-kanban-text) { margin: 0; color: var(--pm-color-fg-muted); line-height: 1.45; overflow-wrap: anywhere; }
+    & :where(.pm-kanban-title) { font-weight: var(--pm-font-weight-medium); line-height: max(1.35, var(--pm-body-leading-min, 0)); overflow-wrap: anywhere; }
+    & :where(.pm-kanban-text) { margin: 0; color: var(--pm-color-fg-muted); line-height: max(1.45, var(--pm-body-leading-min, 0)); overflow-wrap: anywhere; }
     & :where(.pm-kanban-foot) { display: flex; align-items: center; gap: var(--pm-space-2); }
     /* Tags on their own line; under them the date or size at the start and the owner at the end. */
     & :where(.pm-kanban-tags) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1); min-inline-size: 0; & > * { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; } }

@@ -12,7 +12,7 @@
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-fg);
-    font: inherit;
+    font: inherit; line-height: var(--pm-control-leading, inherit);
     font-size: var(--pm-font-size-sm);
 
     &::placeholder { color: var(--pm-color-fg-muted); opacity: 1; }

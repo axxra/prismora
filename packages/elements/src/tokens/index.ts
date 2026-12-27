@@ -315,6 +315,50 @@ function typeStep(step: number): string {
 }
 
 /**
+ * Line heights and letter spacing from their parameters. A language with a tall script has a least line height, and one
+ * whose letters join or stack is never spaced (`scriptsCss`).
+ */
+export function lineDeclarations(): string[] {
+  const heading = controlVar('--pm-heading-leading');
+  const body = controlVar('--pm-body-leading');
+  const atLeast = (value: string, kind: 'heading' | 'body') => `max(${value}, var(--pm-${kind}-leading-min, 0))`;
+  const ht = controlVar('--pm-heading-tracking');
+  const bt = controlVar('--pm-body-tracking');
+  const spaced = (value: string) => `var(--pm-script-tracking, ${value})`;
+  return [
+    `--pm-line-height-tight: ${atLeast(heading, 'heading')};`,
+    `--pm-line-height-snug: ${atLeast(`${heading} + 0.15`, 'heading')};`,
+    `--pm-line-height-normal: ${atLeast(body, 'body')};`,
+    `--pm-line-height-relaxed: ${atLeast(`${body} + 0.15`, 'body')};`,
+    `--pm-tracking-tighter: ${spaced(`calc(${ht} * 2)`)};`,
+    `--pm-tracking-tight: ${spaced(ht)};`,
+    `--pm-tracking-normal: ${spaced(bt)};`,
+    ...(['wide', 'wider', 'widest'] as const).map((k) => `--pm-tracking-${k}: ${spaced(`calc(${bt} + ${tracking[k]})`)};`),
+  ];
+}
+
+/**
+ * What the letters of a script need: the least line height of a heading and of text, measured with the Noto fonts so
+ * that the marks of one line stay clear of the next. Every other script fits the theme's own line heights.
+ */
+export const SCRIPTS: readonly { languages: readonly string[]; heading: number; body: number }[] = [
+  {
+    // Arabic, the scripts of India and Sri Lanka, Ethiopic, Thai and Lao, Thaana.
+    languages: [
+      ...['ar', 'fa', 'ps', 'ckb', 'sd', 'ug', 'azb', 'dv'],
+      ...['hi', 'mr', 'ne', 'sa', 'mai', 'bho', 'kok', 'doi', 'bn', 'as', 'gu', 'pa', 'or', 'ta', 'te', 'kn', 'ml', 'si'],
+      ...['am', 'ti', 'th', 'lo'],
+    ],
+    heading: 1.55,
+    body: 1.65,
+  },
+  // Burmese, Shan, Mon, Khmer, Tibetan and Dzongkha: vowels and stacked consonants above and below.
+  { languages: ['my', 'shn', 'mnw', 'km', 'bo', 'dz'], heading: 1.8, body: 2 },
+  // Nastaliq: a word runs down from its first letter to its last.
+  { languages: ['ur', 'pnb', 'ks', 'skr', 'pa-Arab'], heading: 2.3, body: 2.3 },
+];
+
+/**
  * The tokens worked out from the parameters (the style controls of the groups radius, space, typography, icon and
  * motion): the radius scale and roles, the spacing scale, control heights, the type scale and heading sizes, weights,
  * line heights, letter spacing, icon sizes and durations. Every value is a calc() of a parameter, never a value looked up
@@ -341,13 +385,7 @@ export function tunedDeclarations(): string[] {
     d.push(`--pm-font-size-${k}: ${named ? `var(--pm-font-size-${named})` : typeStep(step)};`);
   }
   d.push(`--pm-font-weight-heading: ${controlVar('--pm-heading-weight')};`);
-  const heading = controlVar('--pm-heading-leading');
-  const body = controlVar('--pm-body-leading');
-  d.push(`--pm-line-height-tight: ${heading};`, `--pm-line-height-snug: calc(${heading} + 0.15);`, `--pm-line-height-normal: ${body};`, `--pm-line-height-relaxed: calc(${body} + 0.15);`);
-  const ht = controlVar('--pm-heading-tracking');
-  const bt = controlVar('--pm-body-tracking');
-  d.push(`--pm-tracking-tighter: calc(${ht} * 2);`, `--pm-tracking-tight: ${ht};`, `--pm-tracking-normal: ${bt};`);
-  for (const k of ['wide', 'wider', 'widest'] as const) d.push(`--pm-tracking-${k}: calc(${bt} + ${tracking[k]});`);
+  d.push(...lineDeclarations());
   // On touch screens (pointer: coarse) base.css sets --pm-touch-min / --pm-touch-min-sm so controls meet native
   // 44 px hit targets at every size; set them to 0px to opt out.
   for (const [k, v] of Object.entries(controlSteps))

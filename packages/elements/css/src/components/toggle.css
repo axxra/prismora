@@ -14,7 +14,7 @@
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     background: var(--pm-sf-control-bg);
     color: var(--pm-color-fg-muted);
-    font: inherit;
+    font: inherit; line-height: var(--pm-control-leading, inherit);
     font-size: var(--pm-font-size-sm);
     font-weight: var(--pm-font-weight-medium);
     white-space: nowrap;

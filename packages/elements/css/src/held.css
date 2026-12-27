@@ -298,7 +298,7 @@
     }
     &:where(pm-result) {
       --_pic: calc(4rem + var(--pm-space-5)); --_half: 16rem; row-gap: var(--pm-space-3);
-      &::before { font-size: var(--pm-font-size-2xl); line-height: 1.2; }
+      &::before { font-size: var(--pm-font-size-2xl); line-height: max(1.2, var(--pm-heading-leading-min, 0)); }
       &:where([code])::before { content: attr(code) "\a" attr(heading); white-space: pre-line; }
       & > :where([slot="extra"]) { order: 1; flex: 0 0 100%; margin-block-start: var(--pm-space-4); text-align: start; }
     }
