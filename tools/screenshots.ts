@@ -48,11 +48,11 @@ function difference(a: PNG, b: PNG): { share: number; image: PNG } {
       const inB = x < b.width && y < b.height;
       const ia = (y * a.width + x) * 4;
       const ib = (y * b.width + x) * 4;
-      const off = !inA || !inB || [0, 1, 2].some((c) => Math.abs(a.data[ia + c]! - b.data[ib + c]!) > 8);
+      const off = !inA || !inB || [0, 1, 2].some((c) => Math.abs((a.data[ia + c] ?? 0) - (b.data[ib + c] ?? 0)) > 8);
       if (off) changed++;
-      image.data[i] = off ? 255 : (inB ? b.data[ib]! : 0) / 4;
-      image.data[i + 1] = off ? 0 : (inB ? b.data[ib + 1]! : 0) / 4;
-      image.data[i + 2] = off ? 0 : (inB ? b.data[ib + 2]! : 0) / 4;
+      image.data[i] = off ? 255 : (inB ? b.data[ib] ?? 0 : 0) / 4;
+      image.data[i + 1] = off ? 0 : (inB ? b.data[ib + 1] ?? 0 : 0) / 4;
+      image.data[i + 2] = off ? 0 : (inB ? b.data[ib + 2] ?? 0 : 0) / 4;
       image.data[i + 3] = 255;
     }
   }

@@ -31,10 +31,10 @@ const BUDGETS: Record<Area, Partial<Record<Escape, number>>> = {
   'packages/brand': {},
   'packages/cli': { 'cast to a named type': 10, 'non-null assertion': 18, 'JSON taken as a type': 2 },
   'packages/mcp': { 'as unknown as': 1, 'cast to a named type': 17, 'non-null assertion': 37, 'JSON taken as a type': 1 },
-  'apps/site': { 'as unknown as': 1, 'cast to a named type': 88, 'non-null assertion': 74 },
+  'apps/site': { 'cast to a named type': 6, 'non-null assertion': 13 },
   'examples': { 'cast to a named type': 2, 'non-null assertion': 2 },
   'playgrounds': {},
-  'tools': { 'as unknown as': 2, 'cast to a named type': 51, 'non-null assertion': 48, 'JSON taken as a type': 1 },
+  'tools': { 'as unknown as': 2, 'cast to a named type': 4 },
   'tests': { 'as unknown as': 401, 'as never': 8, 'cast to a named type': 816, 'non-null assertion': 2710, 'definite assignment': 1, 'suppressed error': 4, 'JSON taken as a type': 2 },
 };
 

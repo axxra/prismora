@@ -7,6 +7,7 @@
  *   bun tools/build-patterns.ts          write the file
  *   bun tools/build-patterns.ts --check  exit 1 when the committed file is out of date
  */
+import { readJson, textEntries } from './json';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
@@ -15,7 +16,7 @@ import { classSheets } from '../packages/elements/src/class-sheets';
 const root = join(import.meta.dir, '../packages/elements');
 const dir = join(root, 'src/patterns');
 const out = join(dir, 'sources.ts');
-const exportMap = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { exports: Record<string, string> }).exports;
+const exportMap = textEntries(readJson(join(root, 'package.json')).exports);
 
 /** The app shell's files: an app gets them in `prismora/app-shell/`, beside the folders of its templates. */
 const SHELL = '../app-shell/';

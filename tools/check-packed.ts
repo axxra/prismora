@@ -10,6 +10,8 @@
  *
  * Run by `bun run pack`; alone: `bun tools/check-packed.ts` after a pack.
  */
+import { isRecord } from '../packages/elements/src/utils/validate';
+import { jsonOf, readJson } from './json';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Pkg } from './pack';
@@ -38,8 +40,8 @@ function linkModules(pkgs: Pkg[]) {
   const missing: string[] = [];
   for (const p of pkgs) link(p.name, join(OUT, p.dir));
   for (const p of pkgs) {
-    const staged = JSON.parse(readFileSync(join(OUT, p.dir, 'package.json'), 'utf8')) as { dependencies?: object | undefined; peerDependencies?: object };
-    for (const dep of Object.keys({ ...staged.dependencies, ...staged.peerDependencies })) {
+    const staged = readJson(join(OUT, p.dir, 'package.json'));
+    for (const dep of Object.keys({ ...jsonOf(staged.dependencies), ...jsonOf(staged.peerDependencies) })) {
       if (dep.startsWith('@prismora/')) continue;
       const from = [join(ROOT, 'packages', p.dir, 'node_modules', dep), join(ROOT, 'examples/angular/node_modules', dep), join(ROOT, 'node_modules', dep)].find(existsSync);
       if (from) link(dep, realpathSync(from)); else missing.push(`${p.name} → ${dep}`);
@@ -55,14 +57,14 @@ function linkModules(pkgs: Pkg[]) {
 
 /** Import specifiers of a staged package: every export whose target is a .js file (`./*` patterns are expanded). */
 function entries(p: Pkg): string[] {
-  const json = JSON.parse(readFileSync(join(OUT, p.dir, 'package.json'), 'utf8')) as { exports?: Record<string, unknown> | undefined };
+  const json = readJson(join(OUT, p.dir, 'package.json'));
   const specs: string[] = [];
-  const target = (v: unknown): string | undefined => (typeof v === 'string' ? v : v && typeof v === 'object' ? target((v as Record<string, unknown>).default ?? (v as Record<string, unknown>).import) : undefined);
-  for (const [key, value] of Object.entries(json.exports ?? {})) {
+  const target = (v: unknown): string | undefined => (typeof v === 'string' ? v : isRecord(v) ? target(v.default ?? v.import) : undefined);
+  for (const [key, value] of Object.entries(jsonOf(json.exports))) {
     const file = target(value);
     if (!file?.endsWith('.js')) continue;
     if (!key.includes('*')) { specs.push(key === '.' ? p.name : `${p.name}/${key.slice(2)}`); continue; }
-    const [before, after] = file.split('*') as [string, string];
+    const [before = '', after = ''] = file.split('*');
     const dir = join(OUT, p.dir, before);
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir)) if (f.endsWith(after)) specs.push(`${p.name}/${key.slice(2).replaceAll('*', f.slice(0, -after.length))}`);
@@ -132,7 +134,7 @@ ${typed.map((name, i) => `import * as p${i} from '${name}';`).join('\n')}\nexpor
   const tsc = Bun.spawnSync(['bun', '--bun', join(ROOT, 'node_modules/.bin/tsc'), '-p', join(dir, 'tsconfig.json')], { cwd: dir, stdout: 'pipe', stderr: 'pipe' });
   // Only errors in our own declarations count: third-party .d.ts files are checked too with skipLibCheck off.
   const errors = `${tsc.stdout.toString()}${tsc.stderr.toString()}`.split('\n').filter((l) => /error TS/.test(l));
-  const ours = errors.filter((l) => !/node_modules\/(?!@prismora\/)/.test(l.split('(')[0]!) || l.startsWith('consumer.ts'));
+  const ours = errors.filter((l) => !/node_modules\/(?!@prismora\/)/.test(l.split('(')[0] ?? '') || l.startsWith('consumer.ts'));
   if (ours.length) throw new Error(`Staged declarations fail a strict type check (skipLibCheck: false):\n${ours.slice(0, 30).join('\n')}`);
   console.log(`✓ ${typed.length} entries type-check with skipLibCheck off${errors.length ? ` (${errors.length} errors in third-party types ignored)` : ''}`);
   if (missing.length) console.log(`  note: not linked (not installed in the workspace): ${missing.join(', ')}`);

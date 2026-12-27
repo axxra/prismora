@@ -27,7 +27,11 @@ export const COPIES: Record<string, string[]> = {
   'examples/astro/public': ['favicon.svg'],
   'examples/html': ['favicon.svg'],
 };
-const content = (f: string) => (f === 'manifest.webmanifest' ? webManifest() : ASSETS[f]!);
+const content = (f: string): string => {
+  const text = f === 'manifest.webmanifest' ? webManifest() : ASSETS[f];
+  if (text === undefined) throw new Error(`COPIES names ${f}, which is no asset of the brand`);
+  return text;
+};
 
 if (import.meta.main) {
   let n = 0;

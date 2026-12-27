@@ -24,6 +24,8 @@
  * - `usedBy`: element → the apps of this repository that use it (site, examples, templates) and how: by its tag, its
  *   CSS class or an import (tools/registry-usage.ts). Not followed by any unit: it says who would notice a change.
  */
+import { isRecord } from '../packages/elements/src/utils/validate';
+import { jsonOf, readJson, textOf, textsOf } from './json';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import ts from 'typescript';
@@ -106,8 +108,8 @@ function biomeGlob(pattern: string): RegExp {
 
 /** The files biome lints: biome.json's `files.includes`, its `!` patterns taken out. */
 export function biomeFiles(files: string[], root = ROOT): string[] {
-  const config = JSON.parse(readFileSync(join(root, 'biome.json'), 'utf8')) as { files?: { includes?: string[] | undefined } };
-  const patterns = config.files?.includes ?? ['**'];
+  const listed = textsOf(jsonOf(readJson(join(root, 'biome.json')).files).includes);
+  const patterns = listed.length ? listed : ['**'];
   const keep = patterns.filter((p) => !p.startsWith('!')).map(biomeGlob);
   const drop = patterns.filter((p) => p.startsWith('!')).map((p) => biomeGlob(p.slice(1)));
   return files.filter((f) => keep.some((r) => r.test(f)) && !drop.some((r) => r.test(f)));
@@ -270,7 +272,7 @@ function resolver(files: Set<string>, artifacts: Record<string, { out: string[];
   const json = new Map<string, Record<string, unknown>>();
   const pkgJson = (dir: string) => {
     let j = json.get(dir);
-    if (!j) { j = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')) as Record<string, unknown>; json.set(dir, j); }
+    if (!j) { j = readJson(join(root, dir, 'package.json')); json.set(dir, j); }
     return j;
   };
   const artifactOf = (path: string) => {
@@ -299,18 +301,14 @@ function resolver(files: Set<string>, artifacts: Record<string, { out: string[];
   };
   const pick = (target: unknown): string | undefined => {
     if (typeof target === 'string') return target;
-    if (target && typeof target === 'object') {
-      const t = target as Record<string, unknown>;
-      for (const key of ['default', 'import', 'svelte', 'browser', 'types']) { const v = pick(t[key]); if (v) return v; }
-    }
+    if (isRecord(target)) for (const key of ['default', 'import', 'svelte', 'browser', 'types']) { const v = pick(target[key]); if (v) return v; }
     return undefined;
   };
   /** A subpath through an `exports` or `imports` map, with `*` patterns. */
   const through = (map: unknown, key: string): string | undefined => {
-    if (!map || typeof map !== 'object') return key === '.' ? pick(map) : undefined;
-    const m = map as Record<string, unknown>;
-    if (m[key] !== undefined) return pick(m[key]);
-    for (const [pattern, target] of Object.entries(m)) {
+    if (!isRecord(map)) return key === '.' ? pick(map) : undefined;
+    if (map[key] !== undefined) return pick(map[key]);
+    for (const [pattern, target] of Object.entries(map)) {
       const star = pattern.indexOf('*');
       if (star < 0) continue;
       const [head, tail] = [pattern.slice(0, star), pattern.slice(star + 1)];
@@ -380,12 +378,13 @@ export function generate(root = ROOT, files = listFiles(root)): Registry {
   const fileSet = new Set(files);
   const artifacts = artifactsOf(files);
   // Packages: every package.json of the workspace, by name.
-  const rootJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { name: string; workspaces?: string[] | undefined };
-  const workspaceDirs = files.filter((f) => f.endsWith('/package.json') && (rootJson.workspaces ?? []).some((w) => new RegExp(`^${w.replaceAll('*', '[^/]+')}/package\\.json$`).test(f))).map((f) => posix.dirname(f));
-  const packages = new Map<string, string>([[rootJson.name, '.']]);
-  for (const dir of workspaceDirs) packages.set((JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')) as { name: string }).name, dir);
+  const rootJson = readJson(join(root, 'package.json'));
+  const rootName = textOf(rootJson, 'name');
+  const workspaceDirs = files.filter((f) => f.endsWith('/package.json') && textsOf(rootJson.workspaces).some((w) => new RegExp(`^${w.replaceAll('*', '[^/]+')}/package\\.json$`).test(f))).map((f) => posix.dirname(f));
+  const packages = new Map<string, string>([[rootName, '.']]);
+  for (const dir of workspaceDirs) packages.set(textOf(readJson(join(root, dir, 'package.json')), 'name'), dir);
   const packageOf = (path: string) => {
-    let best = rootJson.name;
+    let best = rootName;
     let length = -1;
     for (const [name, dir] of packages) if (dir !== '.' && path.startsWith(`${dir}/`) && dir.length > length) { best = name; length = dir.length; }
     return best;
@@ -582,9 +581,14 @@ export function format(reg: Registry): string {
   return `{\n  "about": ${JSON.stringify(reg.about)},\n${section('packages', reg.packages)}${section('areas', reg.areas)}${section('modules', reg.modules)}${section('artifacts', reg.artifacts)}${section('units', reg.units)}${section('usedBy', reg.usedBy)}${section('files', reg.files, true)}}\n`;
 }
 
+const isRegistry = (v: unknown): v is Registry => isRecord(v) && typeof v.about === 'string'
+  && [v.packages, v.areas, v.modules, v.artifacts, v.units, v.usedBy, v.files].every((part) => isRecord(part));
+
 /** The checked-in registry. */
 export function load(root = ROOT): Registry {
-  return JSON.parse(readFileSync(join(root, REGISTRY_FILE), 'utf8')) as Registry;
+  const written: unknown = readJson(join(root, REGISTRY_FILE));
+  if (!isRegistry(written)) throw new Error(`${REGISTRY_FILE} has another shape: write it again with bun tools/registry.ts`);
+  return written;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -621,7 +625,7 @@ export function closure(reg: Registry, id: string, files: string[] = Object.keys
   else if (step && typeof step === 'object') {
     let roots: string[] = [];
     if ('biome' in step) roots = [...biomeFiles(files), 'biome.json'];
-    else if ('code' in step) roots = files.filter((f) => CODE.includes(ext(f)) && (!step.under || step.under.some((u) => matches(u, f))));
+    else if ('code' in step) roots = files.filter((f) => (CODE.includes(ext(f)) && (!step.under || step.under.some((u) => matches(u, f)))) || step.also?.some((u) => matches(u, f)));
     else roots = files.filter((f) => step.under.some((u) => matches(u, f)));
     for (const r of roots) push(r, id, 'input');
   }

@@ -104,6 +104,6 @@ export function utilityCss(): string {
 /** Every class name, for the docs and tests. */
 export function utilityClasses(): string[] {
   const names = new Set<string>();
-  for (const m of utilityCss().matchAll(/\.(pm-[a-z0-9-]+)/g)) names.add(m[1]!);
+  for (const [, name = ''] of utilityCss().matchAll(/\.(pm-[a-z0-9-]+)/g)) names.add(name);
   return [...names].sort();
 }

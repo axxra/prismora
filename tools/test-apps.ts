@@ -116,7 +116,7 @@ async function main() {
     }
   }
   console.log('\nSummary');
-  for (const r of results) console.log(`  ${r.ok ? '✓' : '✗'} ${r.id}${r.ok ? '' : `: ${r.error!.split('\n')[0]}`}`);
+  for (const r of results) console.log(`  ${r.ok ? '✓' : '✗'} ${r.id}${r.ok ? '' : `: ${r.error?.split('\n')[0]}`}`);
   process.exit(results.every((r) => r.ok) ? 0 : 1);
 }
 

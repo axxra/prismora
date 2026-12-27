@@ -21,6 +21,8 @@
  *
  * Release steps: docs/RELEASING.md.
  */
+import { isRecord } from '../packages/elements/src/utils/validate';
+import { type Json, jsonOf, readJson, textEntries, textOf, textsOf } from './json';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
@@ -31,20 +33,19 @@ const OUT = join(ROOT, '.publish');
 const TARBALLS = join(OUT, 'tarballs');
 const REPO = REPO_URL;
 
-type Json = Record<string, unknown>;
 type Exports = string | { [k: string]: Exports };
+const isExports = (v: unknown): v is Exports => typeof v === 'string' || (isRecord(v) && Object.values(v).every(isExports));
 export interface Pkg { dir: string; name: string; version: string; json: Json }
 
-const readJson = (p: string) => JSON.parse(readFileSync(p, 'utf8')) as Json;
 
 /** Public packages in dependency order (a package comes after everything it depends on). */
 export function publicPackages(): Pkg[] {
   const all = readdirSync(join(ROOT, 'packages'))
     .filter((d) => existsSync(join(ROOT, 'packages', d, 'package.json')))
-    .map((dir) => { const json = readJson(join(ROOT, 'packages', dir, 'package.json')); return { dir, name: json.name as string, version: json.version as string, json }; })
+    .map((dir) => { const json = readJson(join(ROOT, 'packages', dir, 'package.json')); return { dir, name: textOf(json, 'name'), version: textOf(json, 'version'), json }; })
     .filter((p) => !p.json.private);
   const names = new Set(all.map((p) => p.name));
-  const deps = (p: Pkg) => Object.keys({ ...(p.json.dependencies as Json), ...(p.json.peerDependencies as Json) }).filter((n) => names.has(n));
+  const deps = (p: Pkg) => Object.keys({ ...jsonOf(p.json.dependencies), ...jsonOf(p.json.peerDependencies) }).filter((n) => names.has(n));
   const done: Pkg[] = [];
   while (done.length < all.length) {
     const next = all.find((p) => !done.includes(p) && deps(p).every((d) => done.some((q) => q.name === d)));
@@ -203,8 +204,9 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   for (const f of ['license', 'description'] as const) if (!j[f]) throw new Error(`${p.name}: package.json has no "${f}"`);
   j.version = version;
   for (const field of ['dependencies', 'peerDependencies'] as const) {
-    const deps = j[field] as Record<string, string> | undefined;
-    if (!deps) continue;
+    if (!j[field]) continue;
+    const deps = textEntries(j[field]);
+    j[field] = deps;
     for (const [n, v] of Object.entries(deps)) if (v.startsWith('workspace:')) {
       if (!names.has(n)) throw new Error(`${p.name} depends on private ${n}`);
       deps[n] = p.name === 'create-prismora' ? version : `^${version}`;
@@ -212,26 +214,23 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   }
   delete j.devDependencies;
   delete j.scripts;
-  for (const names of ['exports', 'imports']) if (j[names] && p.dir !== 'cli') j[names] = mapExports(j[names] as Exports);
+  for (const names of ['exports', 'imports']) if (isExports(j[names]) && p.dir !== 'cli') j[names] = mapExports(j[names]);
   if (p.dir === 'cli') delete j.exports; // command-line tool only; nothing to import
   if (p.dir === 'mcp') j.bin = { 'prismora-mcp': './dist/bin.js' };
   // npm stores bin paths without a leading ./ (and warns when publishing otherwise).
-  if (j.bin && typeof j.bin === 'object') j.bin = Object.fromEntries(Object.entries(j.bin as Record<string, string>).map(([k, v]) => [k, v.replace(/^\.\//, '')]));
+  if (isRecord(j.bin)) j.bin = Object.fromEntries(Object.entries(textEntries(j.bin)).map(([k, v]) => [k, v.replace(/^\.\//, '')]));
   // Old resolvers (and the npm site) look at main/types.
-  const dot = (j.exports as Json | undefined)?.['.'];
-  if (dot && typeof dot === 'object') {
-    const d = dot as Json;
-    j.types = d.types; j.main = d.default ?? d.svelte;
-  }
-  if (Array.isArray(j.sideEffects)) j.sideEffects = [...new Set((j.sideEffects as string[]).map((s) => s.startsWith('./src/') ? toDist(s, '.js') : s))];
-  const keep = (j.files as string[] | undefined)?.filter((f) => f !== 'src' && f !== 'dist') ?? [];
+  const dot = jsonOf(j.exports)['.'];
+  if (isRecord(dot)) { j.types = dot.types; j.main = dot.default ?? dot.svelte; }
+  if (Array.isArray(j.sideEffects)) j.sideEffects = [...new Set(textsOf(j.sideEffects).map((s) => s.startsWith('./src/') ? toDist(s, '.js') : s))];
+  const keep = textsOf(j.files).filter((f) => f !== 'src' && f !== 'dist');
   if (p.dir === 'cli' || p.dir === 'elements') keep.push('THIRD-PARTY-LICENSES');
   j.files = p.name === 'create-prismora' ? keep : [...new Set(['dist', ...keep])];
   j.author = 'Aravind Kumar';
   j.homepage = SITE_URL;
   j.repository = { type: 'git', url: `git+${REPO}.git`, directory: `packages/${p.dir}` };
   j.bugs = { url: `${REPO}/issues` };
-  j.keywords = [...new Set(['prismora', 'design-system', ...((j.keywords as string[]) ?? []), ...KEYWORDS[p.dir] ?? []])];
+  j.keywords = [...new Set(['prismora', 'design-system', ...textsOf(j.keywords), ...KEYWORDS[p.dir] ?? []])];
   j.publishConfig = { access: 'public' };
   // Stable key order for a readable package.json on npm.
   const order = ['name', 'version', 'description', 'keywords', 'homepage', 'bugs', 'repository', 'license', 'author', 'type', 'main', 'types', 'svelte', 'bin', 'exports', 'imports', 'files', 'sideEffects', 'engines', 'dependencies', 'peerDependencies', 'peerDependenciesMeta', 'publishConfig'];
@@ -267,7 +266,7 @@ export function stage(p: Pkg, version: string, names: Set<string>): string {
   } else if (p.name !== 'create-prismora') compileTs(p, dist);
   if (existsSync(dist) && p.dir !== 'cli') fixSpecifiers(dist);
   // Extra files the package lists besides src/dist (the fonts' css, the elements' manifests and css: sources and build).
-  for (const f of (p.json.files as string[] | undefined) ?? []) {
+  for (const f of textsOf(p.json.files)) {
     if (['src', 'dist', 'bin'].includes(f) || f.includes('*')) continue;
     if (existsSync(join(src, f))) cpSync(join(src, f), join(dest, f), { recursive: true });
   }
@@ -300,8 +299,8 @@ export function stage(p: Pkg, version: string, names: Set<string>): string {
 if (import.meta.main) {
   const pkgs = publicPackages();
   const versions = new Set(pkgs.map((p) => p.version));
-  if (versions.size !== 1) throw new Error(`Packages have different versions (${[...versions].join(', ')}): run bun tools/version.ts <version>`);
-  const version = [...versions][0]!;
+  const [version] = versions;
+  if (!version || versions.size !== 1) throw new Error(`Packages have different versions (${[...versions].join(', ')}): run bun tools/version.ts <version>`);
   const names = new Set(pkgs.map((p) => p.name));
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(TARBALLS, { recursive: true });

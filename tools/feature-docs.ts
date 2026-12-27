@@ -41,7 +41,7 @@ export function unreleased(changelog: string): Entry[] {
     if (line.startsWith('## ')) break;
     if (line.startsWith('### ')) heading = line.slice(4).trim();
     else if (line.startsWith('- ')) entries.push({ heading, text: line.slice(2).trim() });
-    else if (/^\s+\S/.test(line) && entries.length) entries.at(-1)!.text += ` ${line.trim()}`;
+    else if (/^\s+\S/.test(line)) { const last = entries.at(-1); if (last) last.text += ` ${line.trim()}`; }
   }
   return entries;
 }

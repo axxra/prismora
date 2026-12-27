@@ -228,7 +228,8 @@ const layers = read('layers.css');
 const tone = stripComments(toneCss());
 const typography = read('typography.css');
 const [builtIn] = resolveThemes(DEFAULT_THEME);
-const theme = stripComments(followingMarks(buildThemeCss(DEFAULT_THEME), builtIn!));
+if (!builtIn) throw new Error('The default theme resolves to no theme');
+const theme = stripComments(followingMarks(buildThemeCss(DEFAULT_THEME), builtIn));
 const utilities = stripComments(read('utilities.css'));
 const split = utilities.indexOf('.pm-visually-hidden');
 if (split < 0) throw new Error('Missing visually hidden utility');
@@ -259,7 +260,7 @@ writeCss(join(dist, 'typography.css'), `${layers}\n${typography}`);
 writeCss(join(dist, 'tone.css'), tone);
 // Opt-in utility classes: their own file, never part of the bundles above. A name the core already defines would
 // make two sources of truth, so the build refuses it.
-const coreClasses = new Set([...core.matchAll(/\.(pm-[a-z0-9-]+)/g)].map((m) => m[1]!));
+const coreClasses = new Set([...core.matchAll(/\.(pm-[a-z0-9-]+)/g)].map(([, name]) => name));
 const clash = utilityClasses().filter((c) => coreClasses.has(c));
 if (clash.length) throw new Error(`tools/utilities-css.ts repeats classes of the core CSS: ${clash.join(', ')}`);
 writeCss(join(dist, 'utilities.css'), `${layers}\n${stripComments(utilityCss())}`);
@@ -272,12 +273,13 @@ const keyframes = new Map<string, { body: string; from: string }>();
 const sources: [string, string][] = [['utilities', utilityCss()], ['recipes.css', recipes], ['typography.css', typography], ['base.css', read('base.css')], ['layout.css', read('layout.css')], ['utilities.css', read('utilities.css')], ...componentFiles.map((f): [string, string] => [`components/${f}`, read(`components/${f}`)])];
 for (const [from, css] of sources) {
   for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+    const [, name = ''] = m;
     let depth = 1, i = m.index + m[0].length;
     for (; i < css.length && depth; i++) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;
     const body = css.slice(m.index + m[0].length, i - 1).replace(/\s+/g, '');
-    const seen = keyframes.get(m[1]!);
-    if (seen && seen.body !== body) throw new Error(`@keyframes ${m[1]} is defined differently in ${seen.from} and ${from}: give one of them its own name`);
-    keyframes.set(m[1]!, { body, from });
+    const seen = keyframes.get(name);
+    if (seen && seen.body !== body) throw new Error(`@keyframes ${name} is defined differently in ${seen.from} and ${from}: give one of them its own name`);
+    keyframes.set(name, { body, from });
   }
 }
 
@@ -320,10 +322,11 @@ output.set(join(stylesDir, 'undrawn.ts'), `${HEAD}export default unsafeCSS(${JSO
 export const sharedKeyframes = (css: string): Map<string, string> => {
   const out = new Map<string, string>();
   for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+    const [, name = ''] = m;
     let depth = 0;
     for (let j = m.index + m[0].length - 1; j < css.length; j++) {
       if (css[j] === '{') depth++;
-      else if (css[j] === '}' && --depth === 0) { out.set(m[1]!, css.slice(m.index, j + 1)); break; }
+      else if (css[j] === '}' && --depth === 0) { out.set(name, css.slice(m.index, j + 1)); break; }
     }
   }
   return out;

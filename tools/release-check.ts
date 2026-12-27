@@ -3,6 +3,7 @@
  *   bun tools/release-check.ts v0.2.0           every public package has that version, and CHANGELOG.md has its section
  *   bun tools/release-check.ts v0.2.0 --notes   print that section (the text of the GitHub Release)
  */
+import { objectsOf, readJson, textOf } from './json';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { publicPackages } from './pack';
@@ -31,7 +32,12 @@ export function releaseProblems(tag: string, versions: { name: string; version: 
 /* ---- The site of each earlier release line (apps/site/src/lib/versions.json) ---- */
 
 export interface ArchivedLine { line: string; version: string; url: string }
-/** The address of the frozen site of a release line: v0-1.prismora.design for 0.1. */
+export const VERSIONS_FILE = join(root, 'apps/site/src/lib/versions.json');
+/** What versions.json holds: the site's address and its earlier lines. */
+export function archivedLines(file = VERSIONS_FILE): { site: string; archived: ArchivedLine[] } {
+  const list = readJson(file);
+  return { site: textOf(list, 'site'), archived: objectsOf(list.archived).map((v) => ({ line: textOf(v, 'line'), version: textOf(v, 'version'), url: textOf(v, 'url') })) };
+}
 /** A line's copy is a subdomain of the site's domain: https://www.prismora.design → https://v0-3.prismora.design. */
 const archiveUrl = (line: string, site: string) => site.replace(/^https:\/\/(www\.)?/, `https://v${line.replaceAll('.', '-')}.`);
 
@@ -58,8 +64,8 @@ if (import.meta.main) {
   if (process.argv.includes('--notes')) {
     console.log(changelogSection(changelog, tag.slice(1)) ?? `See CHANGELOG.md for ${tag}.`);
   } else {
-    const versions = publicPackages().map((p) => ({ name: p.name, version: (JSON.parse(readFileSync(join(root, 'packages', p.dir, 'package.json'), 'utf8')) as { version: string }).version }));
-    const archived = (JSON.parse(readFileSync(join(root, 'apps/site/src/lib/versions.json'), 'utf8')) as { archived: ArchivedLine[] }).archived;
+    const versions = publicPackages().map((p) => ({ name: p.name, version: p.version }));
+    const archived = archivedLines().archived;
     const problems = [...releaseProblems(tag, versions, changelog), ...archiveProblems(tag, archived)];
     for (const problem of problems) console.error(problem);
     if (problems.length) process.exit(1);
