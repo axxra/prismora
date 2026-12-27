@@ -52,15 +52,14 @@
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmLoad, onPmLoadError, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmInput, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmLoad = (e: Event) => { if (!ownEvent(e)) return; onPmLoad?.(e as CustomEvent); };
-  const handlePmLoadError = (e: Event) => { if (!ownEvent(e)) return; onPmLoadError?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
-  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmInput?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmLoad = (e: CustomEvent<EventDetail<PmSelect, 'pm-load'>>) => { if (!ownEvent(e)) return; onPmLoad?.(e); };
+  const handlePmLoadError = (e: CustomEvent<EventDetail<PmSelect, 'pm-load-error'>>) => { if (!ownEvent(e)) return; onPmLoadError?.(e); };
+  const handlePmOpenStart = (e: CustomEvent<EventDetail<PmSelect, 'pm-open-start'>>) => { if (!ownEvent(e)) return; onPmOpenStart?.(e); };
+  const handlePmOpenEnd = (e: CustomEvent<EventDetail<PmSelect, 'pm-open-end'>>) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e); };
+  const handlePmCloseStart = (e: CustomEvent<EventDetail<PmSelect, 'pm-close-start'>>) => { if (!ownEvent(e)) return; onPmCloseStart?.(e); };
+  const handlePmCloseEnd = (e: CustomEvent<EventDetail<PmSelect, 'pm-close-end'>>) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e); };
+  const handlePmInput = (e: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmInput?.(e); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmSelect, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { optionsPath: 'options-path', valueKey: 'value-key', labelKey: 'label-key', groupKey: 'group-key', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   const out = $derived(split(rest, ATTR));

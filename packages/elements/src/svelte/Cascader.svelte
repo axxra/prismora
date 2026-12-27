@@ -37,8 +37,7 @@
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmCascader, 'pm-change'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', anyLevel: 'any-level', hideLabel: 'hide-label', readonly: 'readonly' };
   const out = $derived(split(rest, ATTR));

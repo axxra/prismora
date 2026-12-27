@@ -28,7 +28,7 @@
   }
 
   let { ref = $bindable(), children, onPmFilter, ...rest }: Props = $props();
-  const handlePmFilter = (e: Event) => { if (!ownEvent(e)) return; onPmFilter?.(e as CustomEvent); };
+  const handlePmFilter = (e: CustomEvent<EventDetail<PmNavFilter, 'pm-filter'>>) => { if (!ownEvent(e)) return; onPmFilter?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { countLabel: 'count-label', emptyLabel: 'empty-label' };
   const out = $derived(split(rest, ATTR));

@@ -36,8 +36,8 @@
   }
 
   let { ref = $bindable(), children, onPmBack, onPmNavToggle, start, search, end, ...rest }: Props = $props();
-  const handlePmBack = (e: Event) => { if (!ownEvent(e)) return; onPmBack?.(e as CustomEvent); };
-  const handlePmNavToggle = (e: Event) => { if (!ownEvent(e)) return; onPmNavToggle?.(e as CustomEvent); };
+  const handlePmBack = (e: CustomEvent<EventDetail<PmAppBar, 'pm-back'>>) => { if (!ownEvent(e)) return; onPmBack?.(e); };
+  const handlePmNavToggle = (e: CustomEvent<EventDetail<PmAppBar, 'pm-nav-toggle'>>) => { if (!ownEvent(e)) return; onPmNavToggle?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { showBack: 'show-back', navToggle: 'nav-toggle', titleMode: 'title-mode', menuLabel: 'menu-label', backLabel: 'back-label' };
   const out = $derived(split(rest, ATTR));

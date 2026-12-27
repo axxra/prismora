@@ -20,7 +20,7 @@
   }
 
   let { ref = $bindable(), children, onPmReorder, ...rest }: Props = $props();
-  const handlePmReorder = (e: Event) => { if (!ownEvent(e)) return; onPmReorder?.(e as CustomEvent); };
+  const handlePmReorder = (e: CustomEvent<EventDetail<PmSortable, 'pm-reorder'>>) => { if (!ownEvent(e)) return; onPmReorder?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { disabled: 'disabled' };
   let element: PmSortable | undefined = $state();

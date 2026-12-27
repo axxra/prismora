@@ -269,14 +269,17 @@ test('generated wrappers type data props by the element: JSON attributes, proper
   // `options` of pm-combobox has no attribute (`attribute: false`): it is still a prop, set as a property.
   expect(react).toContain("options?: PmCombobox['options'];");
   expect(react).toContain("'options values loader mapOption', ");
-  expect(vue).toContain("options: { type: null as unknown as PropType<PmCombobox['options']>, default: undefined },");
-  expect(vue).toContain('p[`.${k}`] = v;');
+  expect(vue).toContain("    options: PmCombobox['options'];\n");
+  expect(vue).toContain('    options: null,\n');
+  expect(vue).toContain("options: '.options', values: '.values', loader: '.loader', mapOption: '.mapOption' };");
+  expect(vue).toContain('...handed(props, NAMES)');
+  expect(wrapper('vue/components/AppBar.ts')).toContain("...handed(props, NAMES, ['mobile'])");
   expect(wrapper('react/components/Tour.ts')).toContain("steps?: NonNullable<PmTour['steps']>;");
   // v-model takes what `value` takes: the comma-joined string for pm-transfer (its list is `values`), a number for
   // pm-rating.
-  expect(wrapper('vue/components/Transfer.ts')).toContain('modelValue: { type: String as PropType<string>, default: undefined },');
+  expect(wrapper('vue/components/Transfer.ts')).toMatch(/    modelValue: string;\n[\s\S]*    modelValue: String,\n/);
   expect(wrapper('react/components/Transfer.ts')).toContain("values?: PmTransfer['values'];");
-  expect(wrapper('vue/components/Rating.ts')).toContain('modelValue: { type: Number as PropType<number>, default: undefined },');
+  expect(wrapper('vue/components/Rating.ts')).toMatch(/    modelValue: number;\n[\s\S]*    modelValue: Number,\n/);
   expect(wrapper('react/index.ts')).toMatch(/export type \{[^}]*\bTourStep\b[^}]*\} from '@prismora\/elements';/);
 });
 
@@ -296,32 +299,32 @@ test('every event has a typed detail, and the generated wrappers read it from th
   for (const c of COMPONENTS.filter((x) => x.events.length)) {
     const name = pascalName(c.tag);
     // A generic element (`PmTable<R>`) keeps its row type where the wrapper is generic too (React, Svelte, and what
-    // Vue's `tableOf<R>()` returns), taken by its own fields so that an interface fits; elsewhere it is any row.
+    // Vue's `tableOf<R>()` returns), taken by its own fields so that an interface fits (`RowOf`); elsewhere it is any row.
     const of = (args: (p: string) => string) => `${c.className}${c.typeParameters ? `<${c.typeParameters.map(args).join(', ')}>` : ''}`;
-    const element = of(() => 'any');
-    const kept = of((p) => `object extends ${p} ? (${c.className} extends ${c.className}<infer T0> ? T0 : never) : { [K in keyof ${p}]: ${p}[K] }`);
+    const [any, given, row] = [of(() => 'AnyRow'), of((p) => p), of((p) => `RowOf<${p}>`)];
     const [react, vue, svelte] = [wrapper(`react/components/${name}.ts`), wrapper(`vue/components/${name}.ts`), wrapper(`svelte/${name}.svelte`)];
     for (const e of c.events) {
-      const event = `(event: CustomEvent<EventDetail<${element}, '${e.name}'>>) =>`;
-      const typed = `(event: CustomEvent<EventDetail<${kept}, '${e.name}'>>) =>`;
+      const typed = `(event: CustomEvent<EventDetail<${row}, '${e.name}'>>) =>`;
       const prop = eventProp(e.name);
       expect(react, `React ${name} ${e.name}`).toContain(`  ${prop}?: ${typed} void;`);
       expect(svelte, `Svelte ${name} ${e.name}`).toContain(`    ${prop}?: ${typed} void;`);
-      expect(vue, `Vue ${name} ${e.name}`).toContain(`    '${e.name}': ${event} true;`);
-      if (c.typeParameters) expect(vue, `Vue ${name} ${e.name}, typed`).toContain(`    '${e.name}': ${typed} true;`);
-      expect(solid, `Solid ${c.tag} ${e.name}`).toContain(`'on:${e.name}'?: ${event} void;`);
+      expect(vue, `Vue ${name} ${e.name}`).toContain(`    '${e.name}': emitted<CustomEvent<EventDetail<${given}, '${e.name}'>>>,`);
+      expect(solid, `Solid ${c.tag} ${e.name}`).toContain(`'on:${e.name}'?: (event: CustomEvent<EventDetail<${any}, '${e.name}'>>) => void;`);
     }
     for (const code of [react, vue, svelte]) expect(code, name).not.toMatch(/\((?:event|ev): CustomEvent\)/);
   }
   expect(solid).not.toContain('(event: CustomEvent) =>');
-  // No row is `any` in the React and Svelte wrappers: the tables are the generic elements.
+  // No row is `any` in the props and events of the React and Svelte wrappers: the tables are the generic elements.
   expect(COMPONENTS.filter((c) => c.typeParameters).map((c) => c.tag)).toEqual(['pm-data-table', 'pm-table']);
-  for (const name of ['DataTable', 'Table']) for (const code of [wrapper(`react/components/${name}.ts`), wrapper(`svelte/${name}.svelte`)]) expect(code, name).not.toMatch(/<any>/);
-  // v-model is typed like the prop it writes, and the list of names is still what runs (no validators).
+  for (const name of ['DataTable', 'Table']) for (const code of [wrapper(`react/components/${name}.ts`), wrapper(`svelte/${name}.svelte`)]) expect(code, name).not.toMatch(/(?:\?|event): .*AnyRow/);
+  const table = wrapper('vue/components/Table.ts');
+  expect(table).toContain('export const Table = /* @__PURE__ */ define<AnyRow>();');
+  expect(table).toContain('export const tableOf = <R extends object = object>(): ReturnType<typeof define<RowOf<R>>> => Table;');
+  // v-model is typed like the prop it writes.
   const input = wrapper('vue/components/Input.ts');
-  expect(input).toContain("emits: ['pm-clear', 'pm-input', 'pm-change', 'update:modelValue'] as unknown as {");
-  expect(input).toContain("    'update:modelValue': (value: string) => true;");
-  expect(wrapper('vue/components/Rating.ts')).toContain("    'update:modelValue': (value: number) => true;");
+  expect(input).toContain("    'update:modelValue': emitted<string>,");
+  expect(input).toContain("const entered = (field: EventTarget | null) => emit('update:modelValue', textIn(field));");
+  expect(wrapper('vue/components/Rating.ts')).toContain("    'update:modelValue': emitted<number>,");
   // The event maps and `EventDetail` come with the data types.
   for (const fw of ['react', 'vue', 'svelte', 'solid', 'angular']) expect(wrapper(`${fw}/index.ts`), fw).toMatch(/export type \{[^}]*\bEventDetail\b[^}]*\bPmInputEvents\b[^}]*\} from '@prismora\/elements';/);
 });

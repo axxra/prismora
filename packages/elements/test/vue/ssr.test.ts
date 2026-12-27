@@ -47,5 +47,5 @@ test('v-model is carried by an event the element fires', async () => {
     expect(MANIFEST.components.find((c) => c.tag === tag)!.events.map((e) => e.name), tag).not.toContain('pm-input');
   }
   const source = await Bun.file(new URL('../../src/vue/components/DatePicker.ts', import.meta.url)).text();
-  expect(source).toMatch(/p\['onPm-change'\] = .*emit\('update:modelValue'/);
+  expect(source).toMatch(/p\['onPm-change'\] = .*entered\(ev\.target\)/);
 });

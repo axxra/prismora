@@ -54,10 +54,9 @@
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmClear, onPmInput, onPmChange, end, start, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmClear = (e: Event) => { if (!ownEvent(e)) return; onPmClear?.(e as CustomEvent); };
-  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmInput?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmClear = (e: CustomEvent<EventDetail<PmInput, 'pm-clear'>>) => { if (!ownEvent(e)) return; onPmClear?.(e); };
+  const handlePmInput = (e: CustomEvent<EventDetail<PmInput, 'pm-input'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmInput?.(e); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmInput, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { strength: 'strength', iconStart: 'icon-start', iconEnd: 'icon-end', clearable: 'clearable', passwordToggle: 'password-toggle', showCount: 'show-count', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   const out = $derived(split(rest, ATTR));

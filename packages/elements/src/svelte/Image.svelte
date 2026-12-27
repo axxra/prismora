@@ -34,8 +34,8 @@
   }
 
   let { ref = $bindable(), children, onPmLoad, onPmError, fallback, ...rest }: Props = $props();
-  const handlePmLoad = (e: Event) => { if (!ownEvent(e)) return; onPmLoad?.(e as CustomEvent); };
-  const handlePmError = (e: Event) => { if (!ownEvent(e)) return; onPmError?.(e as CustomEvent); };
+  const handlePmLoad = (e: CustomEvent<EventDetail<PmImage, 'pm-load'>>) => { if (!ownEvent(e)) return; onPmLoad?.(e); };
+  const handlePmError = (e: CustomEvent<EventDetail<PmImage, 'pm-error'>>) => { if (!ownEvent(e)) return; onPmError?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { zoomable: 'zoomable' };
   let element: PmImage | undefined = $state();

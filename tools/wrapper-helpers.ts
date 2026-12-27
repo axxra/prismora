@@ -18,6 +18,8 @@ if (typeof document !== 'undefined' && document.querySelector(':not(:defined)'))
 const useLayout = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
 /** Props React handles itself on any element. */
 const OWN = /^(style|className|dangerouslySetInnerHTML|key|ref|on[A-Z].*)$/;
+/** An element of the package, with whatever properties its props name. */
+type Host = HTMLElement & Record<string, unknown>;
 
 /**
  * Wrap a custom element as a React component: forwards refs and maps camelCase \`onPmX\` props to DOM event listeners.
@@ -64,28 +66,28 @@ export function createComponent<E extends HTMLElement, P extends object>(
   const saysOff = off ? off.split(' ') : [];
   const names: Record<string, string> = Object.fromEntries(attrs.split(' ').map((a) => a.split(':')));
   const Component = React.forwardRef<E, P & { children?: React.ReactNode }>(function PrismoraComponent(props, forwarded) {
-    const local = React.useRef<E | null>(null);
+    const local = React.useRef<(E & Host) | null>(null);
     const [held, hold] = React.useReducer((n: number) => n + 1, 0);
     // Of the first render only: what a person enters is not written over later.
     const [start] = React.useState(() => field?.start(props));
-    const handlers: Record<string, ((e: Event) => void) | undefined> = {};
+    const handlers: Record<string, unknown> = {};
     // One that has started all the same (in a chunk that ran first) has attributes that are not in the props.
     const rest: Record<string, unknown> = { suppressHydrationWarning: !!globalThis.customElements?.get(tag), ...start };
     const late: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(props)) {
-      if (k in events) handlers[events[k] as string] = v as unknown as (e: Event) => void;
+    for (const [k, v] of Object.entries<unknown>(props)) {
+      if (k in events) handlers[events[k] ?? k] = v;
       else if (/^(children|default(Value|Checked))$/.test(k)) continue;
       else if (OWN.test(k)) rest[k === 'className' ? 'class' : k] = v;
       // "true" and "false" are words in ARIA. React writes them on its own elements, but "" and nothing on a custom one.
       else if (typeof v === 'boolean' && /^(aria|data)-/.test(k)) rest[k] = String(v);
-      else if (v === false || (v != null && (typeof v === 'object' || typeof v === 'function' || propertyOnly.includes(k)))) {
+      else if (v === false || v === Object(v) || (v != null && propertyOnly.includes(k))) {
         late[k] = v;
         if (v === false && saysOff.includes(k)) rest[names[k] ?? k] = 'false';
       } else rest[names[k] ?? k] = v;
     }
-    if (own) rest['class'] = rest['class'] ? \`\${own} \${rest['class'] as string}\` : own;
+    if (own) rest['class'] = rest['class'] ? \`\${own} \${rest['class']}\` : own;
     if (waits) rest['defer-hydration'] = '';
-    const shown = React.useRef<Shown>({ handlers, late, props: props as Record<string, unknown>, set: {}, written: {}, held, el: null });
+    const shown = React.useRef<Shown>({ handlers, late, props: {}, set: {}, written: {}, held, el: null });
     // What counts is the render on the screen: while a transition waits, React also renders what nobody sees yet, and may
     // drop it. An insertion effect and not a layout effect, because React resets a form after its action between the two.
     React.useInsertionEffect(() => { Object.assign(shown.current, { handlers, late, props }); });
@@ -93,7 +95,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
       startElements();
       const s = shown.current;
       const apply = () => {
-        const el = local.current as unknown as (HTMLElement & Record<string, unknown>) | null;
+        const el: Host | null = local.current;
         if (!el) return;
         // A property that was set and is gone from the props goes back to the element's own default (not when it is
         // now an attribute), and so does a form reset later: the attribute of the first render goes too. That is all for
@@ -128,7 +130,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
       for (const name of Object.values(events)) local.current?.addEventListener(name, (e) => {
         const s = shown.current;
         const handle = s.handlers[name];
-        if (!handle || !ownEvent(e)) return;
+        if (typeof handle !== 'function' || !ownEvent(e)) return;
         // If the application handles a removal, its renderer owns the DOM change.
         if (/^pm-(tag pm-remove|tabs pm-close)$/.test(\`\${tag} \${name}\`)) e.preventDefault();
         handle(e);
@@ -138,7 +140,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
       return () => gone.abort();
     }, []);
     const cleanup = React.useRef<(() => void) | undefined>(undefined);
-    const setRef = React.useCallback((el: E | null) => {
+    const setRef = React.useCallback((el: (E & Host) | null) => {
       local.current = el;
       if (typeof forwarded === 'function') {
         const release = cleanup.current;
@@ -148,7 +150,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
           const result: unknown = forwarded(el);
           if (el && typeof result === 'function') cleanup.current = () => { result(); };
         }
-      } else if (forwarded) (forwarded as React.MutableRefObject<E | null>).current = el;
+      } else if (forwarded) forwarded.current = el;
     }, [forwarded]);
     return React.createElement(tag, { ...rest, ref: setRef }, props.children);
   });
@@ -197,7 +199,7 @@ export const REACT_LATER = `import { same } from '../own';
 
 /** What a wrapper keeps of the render on the screen: \`set\` and \`written\` are the props and the properties its element has. */
 export interface Shown {
-  handlers: Record<string, ((e: Event) => void) | undefined>;
+  handlers: Record<string, unknown>;
   late: Record<string, unknown>;
   props: Record<string, unknown>;
   set: Record<string, unknown>;
@@ -222,10 +224,34 @@ export function whenLoaded(load: () => Promise<unknown>): Later {
 `;
 
 /** `src/vue/prop-defaults.ts`. */
-export const VUE_HELPERS = `import { nextTick, type VNode } from 'vue';
+export const VUE_HELPERS = `import { nextTick, type PropType, type VNode } from 'vue';
 import { afterReset, showGiven } from '../form-reset';
 import { ownProperty } from '../own';
-export { ownEvent } from '../own';
+export { checkedIn, numberIn, ownEvent, textIn } from '../own';
+
+/** A boolean. The default says that one not given is not given: Vue's own is \`false\` then. */
+export const flag = { type: Boolean, default: undefined };
+type Checked = StringConstructor | NumberConstructor | typeof flag | (ArrayConstructor | ObjectConstructor | StringConstructor | NumberConstructor)[] | null;
+/** The props of a wrapper, with their types. These say more than Vue can check: \`'sm' | 'md'\` is text to Vue, and a list of columns a list. */
+export const typed = <P extends object>(props: Record<keyof P, Checked>) => props as { [K in keyof P]: { type: PropType<P[K]>; default: undefined } };
+/** An event for \`emits\`, with what its handlers get. There is nothing to check. */
+export const emitted = <T>(_event: T): true => true;
+
+/**
+ * The props of a wrapper as Vue sets them on its element: \`names\` has each one that is not called as the prop is. Text,
+ * numbers and booleans go out as the element's attributes (\`icon-start\`): right in server-rendered HTML and before the element
+ * is defined. A prop without an attribute has nowhere else to go: under \`.name\` Vue sets the property.
+ * One that is on goes out without a value, as the element writes it itself: Vue compares the two when it takes over a
+ * server's page. Not \`once\`: a text under a name with \`on\` is an event attribute to Vue.
+ * What is not given is left out: Vue would write the empty text, or a zero, over what the element starts with. So is a
+ * \`false\` that says nothing. It says "off" for the names in \`off\`: an inherited one (\`mobile\`), and one that is on unless
+ * switched off (\`columnMenu\`).
+ */
+export const handed = (props: Record<string, unknown>, names: Record<string, string> = {}, off: readonly string[] = []): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(props).filter(([k, v]) => v != null && k !== 'modelValue' && (v !== false || off.includes(k))).map(([k, v]) => {
+    const name = names[k] ?? k;
+    return [v === Object(v) && name[0] !== '.' ? k : name, v === true && !/^(\\.|on[a-z])/.test(name) ? '' : v === false && name !== k ? 'false' : v];
+  }));
 
 /** Vue coerces a removed numeric DOM property to zero. Restore the element's actual default. */
 export function restoreDefaults(next: VNode, prior: VNode | null) {
@@ -233,8 +259,8 @@ export function restoreDefaults(next: VNode, prior: VNode | null) {
   if (!(el instanceof HTMLElement) || !prior?.props) return;
   let blank: HTMLElement | undefined;
   for (const key of Object.keys(prior.props)) {
-    if (prior.props[key] == null || next.props?.[key] != null || /^on[A-Z]|^(?:class|style|ref|key)$/.test(key)) continue;
-    const property = key.startsWith('.') ? key.slice(1) : key;
+    if (prior.props[key] == null || next.props?.[key] != null || /^(on[A-Z].*|class|style|ref|key)$/.test(key)) continue;
+    const property = key.replace(/^\\./, '');
     if (property in el && ownProperty(property)) Reflect.set(el, property, Reflect.get(blank ??= document.createElement(el.localName), property));
   }
 }
@@ -243,10 +269,10 @@ export function restoreDefaults(next: VNode, prior: VNode | null) {
  * After a form reset. What the app gives as \`:value\` is shown again, as on Vue's own fields. A \`v-model\` follows the field,
  * which is back at its default. (Vue leaves that of its own fields as it was: the old text is back with the next drawing.)
  */
-export const followReset = <T>(props: Record<string, unknown>, prop = '', follow?: (value: T) => void) => ({ el }: VNode) => {
+export const followReset = (props: Record<string, unknown>, prop = '', follow?: (field: HTMLElement) => void) => ({ el }: VNode) => {
   if (el instanceof HTMLElement) afterReset(el, () => {
     showGiven(el, props);
-    follow?.(Reflect.get(el, prop));
+    follow?.(el);
     // Given in the same step as the reset (\`form.reset(); name.value = data.name\`): Vue may have written that value before.
     void nextTick(() => showGiven(el, { [prop]: props.modelValue }));
   });

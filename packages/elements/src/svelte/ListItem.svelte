@@ -41,8 +41,8 @@
   }
 
   let { ref = $bindable(), children, onPmSwipe, onPmSelect, swipeStart, swipeEnd, start, end, ...rest }: Props = $props();
-  const handlePmSwipe = (e: Event) => { if (!ownEvent(e)) return; onPmSwipe?.(e as CustomEvent); };
-  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
+  const handlePmSwipe = (e: CustomEvent<EventDetail<PmListItem, 'pm-swipe'>>) => { if (!ownEvent(e)) return; onPmSwipe?.(e); };
+  const handlePmSelect = (e: CustomEvent<EventDetail<PmListItem, 'pm-select'>>) => { if (!ownEvent(e)) return; onPmSelect?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { iconStart: 'icon-start', iconEnd: 'icon-end', interactive: 'interactive', selected: 'selected', disabled: 'disabled' };
   const out = $derived(split(rest, ATTR));

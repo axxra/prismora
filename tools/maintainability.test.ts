@@ -14,7 +14,7 @@ const BUDGETS: Record<Tree, Record<keyof Report, number>> = {
   'packages/cli': { files: 0, functions: 1, duplicates: 0 },
   'packages/mcp': { files: 0, functions: 1, duplicates: 0 },
   'apps/site': { files: 0, functions: 11, duplicates: 2 },
-  tools: { files: 0, functions: 3, duplicates: 0 },
+  tools: { files: 0, functions: 2, duplicates: 0 },
 };
 
 for (const tree of TREES)

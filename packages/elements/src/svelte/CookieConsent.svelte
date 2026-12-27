@@ -34,7 +34,7 @@
   }
 
   let { ref = $bindable(), children, onPmConsent, ...rest }: Props = $props();
-  const handlePmConsent = (e: Event) => { if (!ownEvent(e)) return; onPmConsent?.(e as CustomEvent); };
+  const handlePmConsent = (e: CustomEvent<EventDetail<PmCookieConsent, 'pm-consent'>>) => { if (!ownEvent(e)) return; onPmConsent?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { open: 'open', storageKey: 'storage-key', inline: 'inline', acceptLabel: 'accept-label', rejectLabel: 'reject-label', customizeLabel: 'customize-label', saveLabel: 'save-label' };
   const out = $derived(split(rest, ATTR));

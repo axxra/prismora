@@ -30,11 +30,11 @@
   }
 
   let { ref = $bindable(), children, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmSelect, ...rest }: Props = $props();
-  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
-  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: CustomEvent<EventDetail<PmMenu, 'pm-open-start'>>) => { if (!ownEvent(e)) return; onPmOpenStart?.(e); };
+  const handlePmOpenEnd = (e: CustomEvent<EventDetail<PmMenu, 'pm-open-end'>>) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e); };
+  const handlePmCloseStart = (e: CustomEvent<EventDetail<PmMenu, 'pm-close-start'>>) => { if (!ownEvent(e)) return; onPmCloseStart?.(e); };
+  const handlePmCloseEnd = (e: CustomEvent<EventDetail<PmMenu, 'pm-close-end'>>) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e); };
+  const handlePmSelect = (e: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => { if (!ownEvent(e)) return; onPmSelect?.(e); };
   let element: PmMenu | undefined = $state();
   $effect(() => { ref = element; return () => { ref = undefined; }; });
   let shown: Given = { props: {}, all: {} };

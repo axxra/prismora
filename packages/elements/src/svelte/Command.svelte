@@ -60,16 +60,16 @@
   }
 
   let { ref = $bindable(), children, onPmSelect, onPmOpen, onPmRequestClose, onPmClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmLoad, onPmLoadError, ...rest }: Props = $props();
-  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
-  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
-  const handlePmRequestClose = (e: Event) => { if (!ownEvent(e)) return; onPmRequestClose?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
-  const handlePmLoad = (e: Event) => { if (!ownEvent(e)) return; onPmLoad?.(e as CustomEvent); };
-  const handlePmLoadError = (e: Event) => { if (!ownEvent(e)) return; onPmLoadError?.(e as CustomEvent); };
+  const handlePmSelect = (e: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => { if (!ownEvent(e)) return; onPmSelect?.(e); };
+  const handlePmOpen = (e: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => { if (!ownEvent(e)) return; onPmOpen?.(e); };
+  const handlePmRequestClose = (e: CustomEvent<EventDetail<PmCommand, 'pm-request-close'>>) => { if (!ownEvent(e)) return; onPmRequestClose?.(e); };
+  const handlePmClose = (e: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => { if (!ownEvent(e)) return; onPmClose?.(e); };
+  const handlePmOpenStart = (e: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => { if (!ownEvent(e)) return; onPmOpenStart?.(e); };
+  const handlePmOpenEnd = (e: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e); };
+  const handlePmCloseStart = (e: CustomEvent<EventDetail<PmCommand, 'pm-close-start'>>) => { if (!ownEvent(e)) return; onPmCloseStart?.(e); };
+  const handlePmCloseEnd = (e: CustomEvent<EventDetail<PmCommand, 'pm-close-end'>>) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e); };
+  const handlePmLoad = (e: CustomEvent<EventDetail<PmCommand, 'pm-load'>>) => { if (!ownEvent(e)) return; onPmLoad?.(e); };
+  const handlePmLoadError = (e: CustomEvent<EventDetail<PmCommand, 'pm-load-error'>>) => { if (!ownEvent(e)) return; onPmLoadError?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { open: 'open', keepOpen: 'keep-open', emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', iconKey: 'icon-key', imageKey: 'image-key', metaKey: 'meta-key', groupDisplay: 'group-display', minChars: 'min-chars' };
   const out = $derived(split(rest, ATTR));

@@ -4,6 +4,7 @@
 import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmDataTable } from '@prismora/elements/data-table';
+import type { AnyRow, RowOf } from '../../own';
 import { createComponent } from '../create-component';
 import { whenLoaded } from '../later';
 
@@ -12,15 +13,15 @@ export interface DataTableProps<R extends object = object> extends Omit<React.HT
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Column definitions: key, label, type, sorting, filters, pinning, grouping, merging, editing and rendering. */
-  columns?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>;
+  columns?: NonNullable<PmDataTable<RowOf<R>>['columns']>;
   /** Row objects (or a JSON string). In `manual` mode, the current page from your server. */
-  rows?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>;
+  rows?: NonNullable<PmDataTable<RowOf<R>>['rows']>;
   /** Accessible name (caption). */
   label?: string;
   /** Field that identifies a row (default "id"), so the focus, an edit and a selection stay with their row when `rows` is
 replaced. A row without it is known by its position, and a selection made that way is dropped then. With a row type,
 a field of it; `Row` (or `YourRow & Row`) takes any name. */
-  rowKey?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rowKey']>;
+  rowKey?: NonNullable<PmDataTable<RowOf<R>>['rowKey']>;
   /** Narrow containers (< 36rem): `auto` shows rows as labelled cards; `never` keeps a horizontally scrolling table. */
   stack?: 'auto' | 'never';
   /** Show row checkboxes (see `selection` for single or multiple). */
@@ -58,7 +59,7 @@ a field of it; `Row` (or `YourRow & Row`) takes any name. */
   /** Add a toggle that shows `renderDetail(row)` under the row. */
   expandable?: boolean;
   /** Row keys pinned to the top (always visible, stay under the header while scrolling). */
-  pinnedRows?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['pinnedRows']>;
+  pinnedRows?: NonNullable<PmDataTable<RowOf<R>>['pinnedRows']>;
   /** BCP 47 locale for number/date formatting. */
   locale?: string;
   /** Scroll inside the table past this height, e.g. "28rem" (sticky header and footer). Rows that would overflow it by
@@ -69,7 +70,7 @@ card layout, where cards flow with the page. */
 goes before what the table starts with (`sorts`, `filters`…); what you set later stands. */
   persist?: string;
   /** Rows-per-page choices shown in the footer, e.g. [10, 25, 50]. */
-  pageSizes?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['pageSizes']>;
+  pageSizes?: NonNullable<PmDataTable<RowOf<R>>['pageSizes']>;
   /** Server URL for rows; the query is added as parameters (or fills `{placeholders}`). Response: JSON. Implies `manual`. */
   src?: string;
   /** Where the rows are in the response (dotted path; default: the response if it is an array, else `rows`, `data` or `items`). */
@@ -91,39 +92,39 @@ goes before what the table starts with (`sorts`, `filters`…); what you set lat
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   /** Selected row keys. A key without a row is kept, and not counted until its row is there. */
-  selected?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['selected'];
+  selected?: PmDataTable<RowOf<R>>['selected'];
   /** Sort levels, first wins. */
-  sorts?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sorts'];
+  sorts?: PmDataTable<RowOf<R>>['sorts'];
   /** Column filters by key. A number filter holds plain numbers in the unit of the data, whatever the page's language:
 `>=1000.5`, `0.2..0.3` for 20 to 30 percent. */
-  filters?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['filters'];
+  filters?: PmDataTable<RowOf<R>>['filters'];
   /** What an open row shows under it (`expandable`): text, a node or a Lit template. */
-  renderDetail?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['renderDetail'];
+  renderDetail?: PmDataTable<RowOf<R>>['renderDetail'];
   /** Override UI text (see DATA_TABLE_STRINGS). */
-  strings?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['strings'];
+  strings?: PmDataTable<RowOf<R>>['strings'];
   /** Your own server loader (takes precedence over `src`). Implies `manual`. It is asked when the query changes, or when it
 is another function. The same function made anew (written inline in a framework) is used from the next request on:
 call `reload()` when a value changes that it only closes over. */
-  loader?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['loader'];
+  loader?: PmDataTable<RowOf<R>>['loader'];
   /** Turn one server row into the row object the columns read. */
-  mapRow?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['mapRow'];
+  mapRow?: PmDataTable<RowOf<R>>['mapRow'];
   /** First sort level (kept for single-sort code). */
-  sort?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sort'];
+  sort?: PmDataTable<RowOf<R>>['sort'];
   /** The user's current view; assign a saved one to restore it. */
-  state?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['state'];
-  onPmSort?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-sort'>>) => void;
-  onPmFilter?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-filter'>>) => void;
-  onPmSelectionChange?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-selection-change'>>) => void;
-  onPmExport?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-export'>>) => void;
-  onPmPage?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-page'>>) => void;
-  onPmRowClick?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => void;
-  onPmExpand?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-expand'>>) => void;
-  onPmCellEdit?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-cell-edit'>>) => void;
-  onPmStateChange?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-state-change'>>) => void;
-  onPmColumnResize?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-column-resize'>>) => void;
-  onPmLoad?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-load'>>) => void;
-  onPmLoadError?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-load-error'>>) => void;
-  onPmEndReached?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-end-reached'>>) => void;
+  state?: PmDataTable<RowOf<R>>['state'];
+  onPmSort?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-sort'>>) => void;
+  onPmFilter?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-filter'>>) => void;
+  onPmSelectionChange?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-selection-change'>>) => void;
+  onPmExport?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-export'>>) => void;
+  onPmPage?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-page'>>) => void;
+  onPmRowClick?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-row-click'>>) => void;
+  onPmExpand?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-expand'>>) => void;
+  onPmCellEdit?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-cell-edit'>>) => void;
+  onPmStateChange?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-state-change'>>) => void;
+  onPmColumnResize?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-column-resize'>>) => void;
+  onPmLoad?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-load'>>) => void;
+  onPmLoadError?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-load-error'>>) => void;
+  onPmEndReached?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-end-reached'>>) => void;
   children?: React.ReactNode;
 }
-export const DataTable = /* @__PURE__ */ createComponent<PmDataTable, DataTableProps>('pm-data-table', { onPmSort: 'pm-sort', onPmFilter: 'pm-filter', onPmSelectionChange: 'pm-selection-change', onPmExport: 'pm-export', onPmPage: 'pm-page', onPmRowClick: 'pm-row-click', onPmExpand: 'pm-expand', onPmCellEdit: 'pm-cell-edit', onPmStateChange: 'pm-state-change', onPmColumnResize: 'pm-column-resize', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmEndReached: 'pm-end-reached' }, 'rowKey:row-key pageSize:page-size emptyText:empty-text rowClickable:row-clickable columnPicker:column-picker columnMenu:column-menu groupBy:group-by pinnedRows:pinned-rows maxHeight:max-height pageSizes:page-sizes rowsPath:rows-path totalPath:total-path', 'selected sorts filters renderDetail strings loader mapRow sort state', 'columnMenu', false, '', undefined, whenLoaded(() => import('#element/data-table'))) as unknown as <R extends object = object>(props: DataTableProps<R> & React.RefAttributes<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>>) => React.ReactElement | null;
+export const DataTable: <R extends object = object>(props: DataTableProps<R> & React.RefAttributes<PmDataTable<RowOf<R>>>) => ReturnType<React.FunctionComponent> = /* @__PURE__ */ createComponent<PmDataTable<AnyRow>, DataTableProps<AnyRow>>('pm-data-table', { onPmSort: 'pm-sort', onPmFilter: 'pm-filter', onPmSelectionChange: 'pm-selection-change', onPmExport: 'pm-export', onPmPage: 'pm-page', onPmRowClick: 'pm-row-click', onPmExpand: 'pm-expand', onPmCellEdit: 'pm-cell-edit', onPmStateChange: 'pm-state-change', onPmColumnResize: 'pm-column-resize', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmEndReached: 'pm-end-reached' }, 'rowKey:row-key pageSize:page-size emptyText:empty-text rowClickable:row-clickable columnPicker:column-picker columnMenu:column-menu groupBy:group-by pinnedRows:pinned-rows maxHeight:max-height pageSizes:page-sizes rowsPath:rows-path totalPath:total-path', 'selected sorts filters renderDetail strings loader mapRow sort state', 'columnMenu', false, '', undefined, whenLoaded(() => import('#element/data-table')));

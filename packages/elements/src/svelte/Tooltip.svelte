@@ -29,10 +29,10 @@
   }
 
   let { ref = $bindable(), children, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, ...rest }: Props = $props();
-  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: CustomEvent<EventDetail<PmTooltip, 'pm-open-start'>>) => { if (!ownEvent(e)) return; onPmOpenStart?.(e); };
+  const handlePmOpenEnd = (e: CustomEvent<EventDetail<PmTooltip, 'pm-open-end'>>) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e); };
+  const handlePmCloseStart = (e: CustomEvent<EventDetail<PmTooltip, 'pm-close-start'>>) => { if (!ownEvent(e)) return; onPmCloseStart?.(e); };
+  const handlePmCloseEnd = (e: CustomEvent<EventDetail<PmTooltip, 'pm-close-end'>>) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e); };
   let element: PmTooltip | undefined = $state();
   $effect(() => { ref = element; return () => { ref = undefined; }; });
   let shown: Given = { props: {}, all: {} };

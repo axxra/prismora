@@ -31,8 +31,8 @@
   }
 
   let { ref = $bindable(), children, onPmSearch, onPmClear, end, ...rest }: Props = $props();
-  const handlePmSearch = (e: Event) => { if (!ownEvent(e)) return; onPmSearch?.(e as CustomEvent); };
-  const handlePmClear = (e: Event) => { if (!ownEvent(e)) return; onPmClear?.(e as CustomEvent); };
+  const handlePmSearch = (e: CustomEvent<EventDetail<PmFilterBar, 'pm-search'>>) => { if (!ownEvent(e)) return; onPmSearch?.(e); };
+  const handlePmClear = (e: CustomEvent<EventDetail<PmFilterBar, 'pm-clear'>>) => { if (!ownEvent(e)) return; onPmClear?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { clearLabel: 'clear-label', disabled: 'disabled' };
   const out = $derived(split(rest, ATTR));

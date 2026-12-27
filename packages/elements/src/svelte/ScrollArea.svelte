@@ -27,7 +27,7 @@
   }
 
   let { ref = $bindable(), children, onPmScrollEnd, ...rest }: Props = $props();
-  const handlePmScrollEnd = (e: Event) => { if (!ownEvent(e)) return; onPmScrollEnd?.(e as CustomEvent); };
+  const handlePmScrollEnd = (e: CustomEvent<EventDetail<PmScrollArea, 'pm-scroll-end'>>) => { if (!ownEvent(e)) return; onPmScrollEnd?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { arrows: 'arrows' };
   let element: PmScrollArea | undefined = $state();

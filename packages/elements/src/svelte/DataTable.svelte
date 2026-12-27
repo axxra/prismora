@@ -3,17 +3,18 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmDataTable } from '@prismora/elements/data-table';
+  import type { AnyRow, RowOf } from '../own';
   import '#element/data-table';
   import { give, ownEvent, split, type Given } from './props';
 
   let { ref = $bindable(), children, onPmSort, onPmFilter, onPmSelectionChange, onPmExport, onPmPage, onPmRowClick, onPmExpand, onPmCellEdit, onPmStateChange, onPmColumnResize, onPmLoad, onPmLoadError, onPmEndReached, empty, toolbar, ...rest }: {
     /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
-    ref?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }> | undefined;
+    ref?: PmDataTable<RowOf<R>> | undefined;
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
-    columns?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>;
-    rows?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>;
+    columns?: NonNullable<PmDataTable<RowOf<R>>['columns']>;
+    rows?: NonNullable<PmDataTable<RowOf<R>>['rows']>;
     label?: string;
-    rowKey?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rowKey']>;
+    rowKey?: NonNullable<PmDataTable<RowOf<R>>['rowKey']>;
     stack?: 'auto' | 'never';
     selectable?: boolean;
     selection?: 'single' | 'multiple';
@@ -32,11 +33,11 @@
     columnMenu?: boolean;
     groupBy?: string;
     expandable?: boolean;
-    pinnedRows?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['pinnedRows']>;
+    pinnedRows?: NonNullable<PmDataTable<RowOf<R>>['pinnedRows']>;
     locale?: string;
     maxHeight?: string;
     persist?: string;
-    pageSizes?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['pageSizes']>;
+    pageSizes?: NonNullable<PmDataTable<RowOf<R>>['pageSizes']>;
     src?: string;
     rowsPath?: string;
     totalPath?: string;
@@ -48,39 +49,39 @@
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     /** Selected row keys. A key without a row is kept, and not counted until its row is there. */
-    selected?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['selected'];
+    selected?: PmDataTable<RowOf<R>>['selected'];
     /** Sort levels, first wins. */
-    sorts?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sorts'];
+    sorts?: PmDataTable<RowOf<R>>['sorts'];
     /** Column filters by key. A number filter holds plain numbers in the unit of the data, whatever the page's language:
 `>=1000.5`, `0.2..0.3` for 20 to 30 percent. */
-    filters?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['filters'];
+    filters?: PmDataTable<RowOf<R>>['filters'];
     /** What an open row shows under it (`expandable`): text, a node or a Lit template. */
-    renderDetail?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['renderDetail'];
+    renderDetail?: PmDataTable<RowOf<R>>['renderDetail'];
     /** Override UI text (see DATA_TABLE_STRINGS). */
-    strings?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['strings'];
+    strings?: PmDataTable<RowOf<R>>['strings'];
     /** Your own server loader (takes precedence over `src`). Implies `manual`. It is asked when the query changes, or when it
 is another function. The same function made anew (written inline in a framework) is used from the next request on:
 call `reload()` when a value changes that it only closes over. */
-    loader?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['loader'];
+    loader?: PmDataTable<RowOf<R>>['loader'];
     /** Turn one server row into the row object the columns read. */
-    mapRow?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['mapRow'];
+    mapRow?: PmDataTable<RowOf<R>>['mapRow'];
     /** First sort level (kept for single-sort code). */
-    sort?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sort'];
+    sort?: PmDataTable<RowOf<R>>['sort'];
     /** The user's current view; assign a saved one to restore it. */
-    state?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['state'];
-    onPmSort?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-sort'>>) => void;
-    onPmFilter?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-filter'>>) => void;
-    onPmSelectionChange?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-selection-change'>>) => void;
-    onPmExport?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-export'>>) => void;
-    onPmPage?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-page'>>) => void;
-    onPmRowClick?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => void;
-    onPmExpand?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-expand'>>) => void;
-    onPmCellEdit?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-cell-edit'>>) => void;
-    onPmStateChange?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-state-change'>>) => void;
-    onPmColumnResize?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-column-resize'>>) => void;
-    onPmLoad?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-load'>>) => void;
-    onPmLoadError?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-load-error'>>) => void;
-    onPmEndReached?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-end-reached'>>) => void;
+    state?: PmDataTable<RowOf<R>>['state'];
+    onPmSort?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-sort'>>) => void;
+    onPmFilter?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-filter'>>) => void;
+    onPmSelectionChange?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-selection-change'>>) => void;
+    onPmExport?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-export'>>) => void;
+    onPmPage?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-page'>>) => void;
+    onPmRowClick?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-row-click'>>) => void;
+    onPmExpand?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-expand'>>) => void;
+    onPmCellEdit?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-cell-edit'>>) => void;
+    onPmStateChange?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-state-change'>>) => void;
+    onPmColumnResize?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-column-resize'>>) => void;
+    onPmLoad?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-load'>>) => void;
+    onPmLoadError?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-load-error'>>) => void;
+    onPmEndReached?: (event: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-end-reached'>>) => void;
     /** Snippet for the `empty` slot — Content when there are no rows. */
     empty?: Snippet;
     /** Snippet for the `toolbar` slot — Extra content in the toolbar (filters, bulk actions). */
@@ -88,24 +89,24 @@ call `reload()` when a value changes that it only closes over. */
     children?: Snippet;
     [key: string]: unknown;
   } = $props();
-  const handlePmSort = (e: Event) => { if (!ownEvent(e)) return; onPmSort?.(e as CustomEvent); };
-  const handlePmFilter = (e: Event) => { if (!ownEvent(e)) return; onPmFilter?.(e as CustomEvent); };
-  const handlePmSelectionChange = (e: Event) => { if (!ownEvent(e)) return; onPmSelectionChange?.(e as CustomEvent); };
-  const handlePmExport = (e: Event) => { if (!ownEvent(e)) return; onPmExport?.(e as CustomEvent); };
-  const handlePmPage = (e: Event) => { if (!ownEvent(e)) return; onPmPage?.(e as CustomEvent); };
-  const handlePmRowClick = (e: Event) => { if (!ownEvent(e)) return; onPmRowClick?.(e as CustomEvent); };
-  const handlePmExpand = (e: Event) => { if (!ownEvent(e)) return; onPmExpand?.(e as CustomEvent); };
-  const handlePmCellEdit = (e: Event) => { if (!ownEvent(e)) return; onPmCellEdit?.(e as CustomEvent); };
-  const handlePmStateChange = (e: Event) => { if (!ownEvent(e)) return; onPmStateChange?.(e as CustomEvent); };
-  const handlePmColumnResize = (e: Event) => { if (!ownEvent(e)) return; onPmColumnResize?.(e as CustomEvent); };
-  const handlePmLoad = (e: Event) => { if (!ownEvent(e)) return; onPmLoad?.(e as CustomEvent); };
-  const handlePmLoadError = (e: Event) => { if (!ownEvent(e)) return; onPmLoadError?.(e as CustomEvent); };
-  const handlePmEndReached = (e: Event) => { if (!ownEvent(e)) return; onPmEndReached?.(e as CustomEvent); };
+  const handlePmSort = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-sort'>>) => { if (!ownEvent(e)) return; onPmSort?.(e); };
+  const handlePmFilter = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-filter'>>) => { if (!ownEvent(e)) return; onPmFilter?.(e); };
+  const handlePmSelectionChange = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-selection-change'>>) => { if (!ownEvent(e)) return; onPmSelectionChange?.(e); };
+  const handlePmExport = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-export'>>) => { if (!ownEvent(e)) return; onPmExport?.(e); };
+  const handlePmPage = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-page'>>) => { if (!ownEvent(e)) return; onPmPage?.(e); };
+  const handlePmRowClick = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-row-click'>>) => { if (!ownEvent(e)) return; onPmRowClick?.(e); };
+  const handlePmExpand = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-expand'>>) => { if (!ownEvent(e)) return; onPmExpand?.(e); };
+  const handlePmCellEdit = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-cell-edit'>>) => { if (!ownEvent(e)) return; onPmCellEdit?.(e); };
+  const handlePmStateChange = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-state-change'>>) => { if (!ownEvent(e)) return; onPmStateChange?.(e); };
+  const handlePmColumnResize = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-column-resize'>>) => { if (!ownEvent(e)) return; onPmColumnResize?.(e); };
+  const handlePmLoad = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-load'>>) => { if (!ownEvent(e)) return; onPmLoad?.(e); };
+  const handlePmLoadError = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-load-error'>>) => { if (!ownEvent(e)) return; onPmLoadError?.(e); };
+  const handlePmEndReached = (e: CustomEvent<EventDetail<PmDataTable<RowOf<R>>, 'pm-end-reached'>>) => { if (!ownEvent(e)) return; onPmEndReached?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { rowKey: 'row-key', selectable: 'selectable', pageSize: 'page-size', manual: 'manual', loading: 'loading', striped: 'striped', emptyText: 'empty-text', rowClickable: 'row-clickable', searchable: 'searchable', columnPicker: 'column-picker', exportable: 'exportable', columnMenu: 'column-menu', groupBy: 'group-by', expandable: 'expandable', pinnedRows: 'pinned-rows', maxHeight: 'max-height', pageSizes: 'page-sizes', rowsPath: 'rows-path', totalPath: 'total-path' };
   const out = $derived(split(rest, ATTR, ['columnMenu']));
-  let element: HTMLElement | undefined = $state();
-  $effect(() => { ref = element as typeof ref; return () => { ref = undefined; }; });
+  let element: PmDataTable<AnyRow> | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
   let shown: Given = { props: {}, all: {} };
   $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>

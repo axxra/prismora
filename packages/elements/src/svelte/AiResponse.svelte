@@ -35,7 +35,7 @@
   }
 
   let { ref = $bindable(), children, onPmAction, ...rest }: Props = $props();
-  const handlePmAction = (e: Event) => { if (!ownEvent(e)) return; onPmAction?.(e as CustomEvent); };
+  const handlePmAction = (e: CustomEvent<EventDetail<PmAiResponse, 'pm-action'>>) => { if (!ownEvent(e)) return; onPmAction?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { streaming: 'streaming', headingLevel: 'heading-level' };
   const out = $derived(split(rest, ATTR));

@@ -132,8 +132,10 @@ export function escapes(file: string, text: string): Found[] {
   const tree = ts.createSourceFile(file.replace(/\.svelte$/, '.ts'), source, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const found: Found[] = [];
   const add = (kind: Escape, at: number, words: string) => found.push({ kind, line: tree.getLineAndCharacterOfPosition(at).line + 1, text: words.replace(/\s+/g, ' ').slice(0, 160) });
-  // The words stand at the start of a comment, as the compiler reads them: a comment that speaks of them is none.
-  const suppressed = (range: ts.CommentRange) => /^\/[/*]\s*@ts-(?:ignore|expect-error|nocheck)\b/.test(source.slice(range.pos, range.end));
+  // The words stand at the start of a comment, as the compiler reads them: a comment that speaks of them is none. In a type
+  // test (`types.ts`, `events.types.ts`) an expected error is what is tested.
+  const words = /(?:^|\/)(?:[\w-]+\.)?types\.(?:tsx?|svelte)$/i.test(file) ? /^\/[/*]\s*@ts-(?:ignore|nocheck)\b/ : /^\/[/*]\s*@ts-(?:ignore|expect-error|nocheck)\b/;
+  const suppressed = (range: ts.CommentRange) => words.test(source.slice(range.pos, range.end));
   const seen = new Set<number>();
   const visit = (node: ts.Node): void => {
     for (const range of ts.getLeadingCommentRanges(source, node.pos) ?? [])

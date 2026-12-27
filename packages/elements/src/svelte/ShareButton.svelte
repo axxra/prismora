@@ -31,8 +31,8 @@
   }
 
   let { ref = $bindable(), children, onPmShare, onPmError, ...rest }: Props = $props();
-  const handlePmShare = (e: Event) => { if (!ownEvent(e)) return; onPmShare?.(e as CustomEvent); };
-  const handlePmError = (e: Event) => { if (!ownEvent(e)) return; onPmError?.(e as CustomEvent); };
+  const handlePmShare = (e: CustomEvent<EventDetail<PmShareButton, 'pm-share'>>) => { if (!ownEvent(e)) return; onPmShare?.(e); };
+  const handlePmError = (e: CustomEvent<EventDetail<PmShareButton, 'pm-error'>>) => { if (!ownEvent(e)) return; onPmError?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { shareTitle: 'share-title', iconOnly: 'icon-only', disabled: 'disabled' };
   const out = $derived(split(rest, ATTR));

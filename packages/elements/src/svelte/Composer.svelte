@@ -38,10 +38,10 @@
   }
 
   let { ref = $bindable(), children, onPmSend, onPmStop, onPmInput, onPmMention, start, top, ...rest }: Props = $props();
-  const handlePmSend = (e: Event) => { if (!ownEvent(e)) return; onPmSend?.(e as CustomEvent); };
-  const handlePmStop = (e: Event) => { if (!ownEvent(e)) return; onPmStop?.(e as CustomEvent); };
-  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; onPmInput?.(e as CustomEvent); };
-  const handlePmMention = (e: Event) => { if (!ownEvent(e)) return; onPmMention?.(e as CustomEvent); };
+  const handlePmSend = (e: CustomEvent<EventDetail<PmComposer, 'pm-send'>>) => { if (!ownEvent(e)) return; onPmSend?.(e); };
+  const handlePmStop = (e: CustomEvent<EventDetail<PmComposer, 'pm-stop'>>) => { if (!ownEvent(e)) return; onPmStop?.(e); };
+  const handlePmInput = (e: CustomEvent<EventDetail<PmComposer, 'pm-input'>>) => { if (!ownEvent(e)) return; onPmInput?.(e); };
+  const handlePmMention = (e: CustomEvent<EventDetail<PmComposer, 'pm-mention'>>) => { if (!ownEvent(e)) return; onPmMention?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { disabled: 'disabled', busy: 'busy', sendLabel: 'send-label', mentionsLabel: 'mentions-label' };
   const out = $derived(split(rest, ATTR));

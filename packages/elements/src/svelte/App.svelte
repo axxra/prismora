@@ -37,10 +37,10 @@
   }
 
   let { ref = $bindable(), children, onPmLayoutChange, onPmCollapse, onPmNavToggle, onPmDetailToggle, ...rest }: Props = $props();
-  const handlePmLayoutChange = (e: Event) => { if (!ownEvent(e)) return; onPmLayoutChange?.(e as CustomEvent); };
-  const handlePmCollapse = (e: Event) => { if (!ownEvent(e)) return; onPmCollapse?.(e as CustomEvent); };
-  const handlePmNavToggle = (e: Event) => { if (!ownEvent(e)) return; onPmNavToggle?.(e as CustomEvent); };
-  const handlePmDetailToggle = (e: Event) => { if (!ownEvent(e)) return; onPmDetailToggle?.(e as CustomEvent); };
+  const handlePmLayoutChange = (e: CustomEvent<EventDetail<PmApp, 'pm-layout-change'>>) => { if (!ownEvent(e)) return; onPmLayoutChange?.(e); };
+  const handlePmCollapse = (e: CustomEvent<EventDetail<PmApp, 'pm-collapse'>>) => { if (!ownEvent(e)) return; onPmCollapse?.(e); };
+  const handlePmNavToggle = (e: CustomEvent<EventDetail<PmApp, 'pm-nav-toggle'>>) => { if (!ownEvent(e)) return; onPmNavToggle?.(e); };
+  const handlePmDetailToggle = (e: CustomEvent<EventDetail<PmApp, 'pm-detail-toggle'>>) => { if (!ownEvent(e)) return; onPmDetailToggle?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { collapsible: 'collapsible', collapsed: 'collapsed', mobileNav: 'mobile-nav', tabletNav: 'tablet-nav', maxTabs: 'max-tabs', detailOpen: 'detail-open' };
   const out = $derived(split(rest, ATTR));

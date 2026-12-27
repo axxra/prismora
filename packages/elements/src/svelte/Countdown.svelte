@@ -27,7 +27,7 @@
   }
 
   let { ref = $bindable(), children, onPmComplete, ...rest }: Props = $props();
-  const handlePmComplete = (e: Event) => { if (!ownEvent(e)) return; onPmComplete?.(e as CustomEvent); };
+  const handlePmComplete = (e: CustomEvent<EventDetail<PmCountdown, 'pm-complete'>>) => { if (!ownEvent(e)) return; onPmComplete?.(e); };
   let element: PmCountdown | undefined = $state();
   $effect(() => { ref = element; return () => { ref = undefined; }; });
   let shown: Given = { props: {}, all: {} };

@@ -9,8 +9,10 @@ import { ownCheck } from '../own-check';
 // Components that use <pm-*> tags add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` (from @angular/core) themselves: Angular's
 // compiler reads schemas statically and cannot see the value of a constant exported by a compiled library.
 
-/** The empty value of the controls whose value is not text (a new one each time: a list must not be shared). */
-const EMPTY: Record<string, () => unknown> = { 'pm-rating': () => 0 };
+/** What the event of a field says that it holds now. To Angular each of them is a plain `Event`. */
+const told = (e: Event, name: 'value' | 'checked'): unknown => Reflect.get(Object(Reflect.get(e, 'detail')), name);
+/** The empty value of the controls whose value is not text. */
+const EMPTY: Record<string, unknown> = { 'pm-rating': 0 };
 
 /** ngModel / formControl support for value-based Prismora controls. The value has the type of the control's `value`. */
 @Directive({
@@ -28,14 +30,13 @@ export class PmValueAccessor implements ControlValueAccessor {
   writeValue(v: unknown) {
     this.#model = v;
     const el = this.#el.nativeElement;
-    const empty = EMPTY[el.localName];
-    el.value = v ?? (empty ? empty() : '');
+    el.value = v ?? EMPTY[el.localName] ?? '';
   }
   registerOnChange(fn: (v: unknown) => void) { this.#onChange = fn; }
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
   @HostListener('pm-input', ['$event']) @HostListener('pm-change', ['$event'])
-  onEvent(e: Event) { if (e.target === this.#el.nativeElement) this.#onChange(this.#model = (e as CustomEvent<{ value?: unknown }>).detail?.value ?? this.#el.nativeElement.value); }
+  onEvent(e: Event) { if (e.target === this.#el.nativeElement) this.#onChange(this.#model = told(e, 'value') ?? this.#el.nativeElement.value); }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 
@@ -55,7 +56,7 @@ export class PmCheckedAccessor implements ControlValueAccessor {
   registerOnChange(fn: (v: boolean) => void) { this.#onChange = fn; }
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
-  @HostListener('pm-change', ['$event']) onEvent(e: Event) { if (e.target === this.#el.nativeElement) this.#onChange(this.#model = (e as CustomEvent<{ checked?: boolean }>).detail?.checked ?? this.#el.nativeElement.checked); }
+  @HostListener('pm-change', ['$event']) onEvent(e: Event) { if (e.target === this.#el.nativeElement) this.#onChange(this.#model = Boolean(told(e, 'checked') ?? this.#el.nativeElement.checked)); }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 

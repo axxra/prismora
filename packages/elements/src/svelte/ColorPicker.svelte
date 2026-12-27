@@ -42,11 +42,10 @@
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmOpen, onPmClose, onPmInput, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
-  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmInput?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmOpen = (e: CustomEvent<EventDetail<PmColorPicker, 'pm-open'>>) => { if (!ownEvent(e)) return; onPmOpen?.(e); };
+  const handlePmClose = (e: CustomEvent<EventDetail<PmColorPicker, 'pm-close'>>) => { if (!ownEvent(e)) return; onPmClose?.(e); };
+  const handlePmInput = (e: CustomEvent<EventDetail<PmColorPicker, 'pm-input'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmInput?.(e); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmColorPicker, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { alpha: 'alpha', inline: 'inline', open: 'open', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   const out = $derived(split(rest, ATTR));

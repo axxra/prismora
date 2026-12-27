@@ -37,7 +37,7 @@
   }
 
   let { ref = $bindable(), children, onPmToggle, iconSlot, labelSlot, end, ...rest }: Props = $props();
-  const handlePmToggle = (e: Event) => { if (!ownEvent(e)) return; onPmToggle?.(e as CustomEvent); };
+  const handlePmToggle = (e: CustomEvent<EventDetail<PmTreeItem, 'pm-toggle'>>) => { if (!ownEvent(e)) return; onPmToggle?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { expanded: 'expanded', selected: 'selected', disabled: 'disabled', checked: 'checked', indeterminate: 'indeterminate', lazy: 'lazy', loading: 'loading' };
   let element: PmTreeItem | undefined = $state();

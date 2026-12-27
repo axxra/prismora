@@ -31,8 +31,8 @@
   }
 
   let { ref = $bindable(), children, onPmChange, onPmFinish, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
-  const handlePmFinish = (e: Event) => { if (!ownEvent(e)) return; onPmFinish?.(e as CustomEvent); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmTypewriter, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
+  const handlePmFinish = (e: CustomEvent<EventDetail<PmTypewriter, 'pm-finish'>>) => { if (!ownEvent(e)) return; onPmFinish?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { deleteSpeed: 'delete-speed', once: 'once', paused: 'paused', noCursor: 'no-cursor' };
   const out = $derived(split(rest, ATTR));

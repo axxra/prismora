@@ -4,19 +4,20 @@
 import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTable } from '@prismora/elements/table';
+import type { AnyRow, RowOf } from '../../own';
 import { createComponent } from '../create-component';
 import '#element/table';
 
 /** Basic table: columns and rows in, an accessible table out. — `<pm-table>` */
 export interface TableProps<R extends object = object> extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Column definitions: key, label, type, sorting, formatting and rendering. */
-  columns?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>;
+  columns?: NonNullable<PmTable<RowOf<R>>['columns']>;
   /** Row objects (or a JSON string). */
-  rows?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>;
+  rows?: NonNullable<PmTable<RowOf<R>>['rows']>;
   /** Accessible name (caption). */
   label?: string;
   /** Current sort: `{ key, direction }`. */
-  sort?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sort']>;
+  sort?: NonNullable<PmTable<RowOf<R>>['sort']>;
   /** Shade alternate rows. */
   striped?: boolean;
   /** Show a loading state (and mark the region busy for assistive tech). */
@@ -45,8 +46,8 @@ export interface TableProps<R extends object = object> extends Omit<React.HTMLAt
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmSort?: (event: CustomEvent<EventDetail<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-sort'>>) => void;
-  onPmRowClick?: (event: CustomEvent<EventDetail<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => void;
+  onPmSort?: (event: CustomEvent<EventDetail<PmTable<RowOf<R>>, 'pm-sort'>>) => void;
+  onPmRowClick?: (event: CustomEvent<EventDetail<PmTable<RowOf<R>>, 'pm-row-click'>>) => void;
   children?: React.ReactNode;
 }
-export const Table = /* @__PURE__ */ createComponent<PmTable, TableProps>('pm-table', { onPmSort: 'pm-sort', onPmRowClick: 'pm-row-click' }, 'emptyText:empty-text maxHeight:max-height rowClickable:row-clickable') as unknown as <R extends object = object>(props: TableProps<R> & React.RefAttributes<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>>) => React.ReactElement | null;
+export const Table: <R extends object = object>(props: TableProps<R> & React.RefAttributes<PmTable<RowOf<R>>>) => ReturnType<React.FunctionComponent> = /* @__PURE__ */ createComponent<PmTable<AnyRow>, TableProps<AnyRow>>('pm-table', { onPmSort: 'pm-sort', onPmRowClick: 'pm-row-click' }, 'emptyText:empty-text maxHeight:max-height rowClickable:row-clickable');

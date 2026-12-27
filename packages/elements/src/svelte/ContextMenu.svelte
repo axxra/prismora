@@ -26,8 +26,8 @@
   }
 
   let { ref = $bindable(), children, onPmClose, onPmOpen, ...rest }: Props = $props();
-  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
-  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: CustomEvent<EventDetail<PmContextMenu, 'pm-close'>>) => { if (!ownEvent(e)) return; onPmClose?.(e); };
+  const handlePmOpen = (e: CustomEvent<EventDetail<PmContextMenu, 'pm-open'>>) => { if (!ownEvent(e)) return; onPmOpen?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { disabled: 'disabled' };
   let element: PmContextMenu | undefined = $state();
