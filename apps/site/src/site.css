@@ -108,8 +108,8 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .site-foot-brand p { margin: 0; }
 .site-foot nav { display: grid; gap: var(--pm-space-2); align-content: start; font-size: var(--pm-font-size-sm); }
 .site-foot nav h2 { margin: 0 0 var(--pm-space-1); font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); }
-.site-foot nav a { color: var(--pm-color-fg); text-decoration: none; inline-size: fit-content; }
-@media (hover: hover) { .site-foot nav a:hover { color: var(--pm-color-accent-text); text-decoration: underline; } }
+.site-foot nav a { color: var(--pm-color-fg); text-decoration-line: none; inline-size: fit-content; }
+@media (hover: hover) { .site-foot nav a:hover { color: var(--pm-color-accent-text); text-decoration-line: underline; } }
 @media (width < 48rem) { .site-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); } .site-foot-brand { grid-column: 1 / -1; } }
 
 /* A panel of the page that is a bottom sheet on a phone (PanelSheet.tsx). Its content is styled by the page. */
