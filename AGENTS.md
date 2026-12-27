@@ -231,6 +231,12 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   (`tests/treeshake.test.ts`, `tests/budget.test.ts`) are recorded: a higher number fails, a lower one must be
   written down. Never raise one to make a change pass; make the change smaller. Checks: the same tests, in
   `bun run test` and so in the preflight.
+- **Nothing is told to the type checker.** `any`, casts, `!`, suppressed errors, guards that check nothing and `JSON.parse`
+  taken as a type are counted per area from the syntax tree, generated files too (`tools/types.test.ts`), and so are
+  files over 800 lines, functions over 120 and repeated blocks (`tools/maintainability.test.ts`). These counts only
+  fall as well. Write a guard, `instanceof`, a typed query, `satisfies` or a `Map` instead. `bun tools/type-escapes.ts
+  <area>` and `bun tools/maintainability.ts` list each place. An area without `any` and `!` is held there by Biome
+  too (`noExplicitAny`, `noNonNullAssertion` in `biome.json`): add an area to that list when its count is 0.
 - **Strict types for apps.** The package ships its TypeScript, so an app checks it with the app's settings:
   `tests/consumer` type-checks every entry with the strictest ones (`exactOptionalPropertyTypes`,
   `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, …) in `bun run typecheck`; `tools/consumer-types.test.ts`
