@@ -96,6 +96,30 @@ describe('a day in a setting', () => {
       'pm-scheduler date="soon"', 'pm-scheduler end-hour="30"', 'pm-scheduler start-hour="x"', 'pm-scheduler view="year"', 'pm-scheduler week-start="8"',
     ]);
   }));
+
+  test('a calendar ends with the years that a date can have, and one after them is no setting', () => on(`
+    <pm-calendar id="last" value="9999-12-31"></pm-calendar><pm-calendar id="two" months="2" value="9999-12-31"></pm-calendar><pm-calendar id="first" value="0001-01-01"></pm-calendar>
+    <pm-date-picker label="Day" min="275760-09-13"></pm-date-picker><pm-scheduler label="Plan" date="275760-09-13"></pm-scheduler>`, async (page, said) => {
+    const look = (id: string) => page.locator(`#${id}`).evaluate((el) => {
+      const all = (selector: string) => [...(el.shadowRoot?.querySelectorAll(selector) ?? [])];
+      return { title: all('.pm-calendar-title')[0]?.textContent.trim(), days: all('.pm-day:not([data-blank]):not([data-outside])').length, chosen: all('[aria-selected="true"]').map((day) => day.ariaLabel), ends: all('.nav button').map((arrow) => arrow.ariaDisabled) };
+    });
+    const last = { title: 'December 9999', days: 31, chosen: ['Friday, December 31, 9999'], ends: [null, 'true'] };
+    expect(await look('last')).toEqual(last);
+    for (const key of ['ArrowRight', 'ArrowDown', 'PageDown', 'Shift+PageDown']) await page.locator('#last .pm-day[tabindex="0"]').press(key);
+    await updated(page);
+    expect(await look('last')).toEqual(last);
+    expect(await look('two')).toEqual({ ...last, title: 'November 9999 – December 9999', days: 61 });
+    expect(await look('first')).toEqual({ title: 'January 1', days: 31, chosen: ['Monday, January 1, 1'], ends: ['true', null] });
+    await page.locator('#first .pm-day[tabindex="0"]').press('ArrowUp');
+    await page.locator('#first .nav button').last().click();
+    await updated(page);
+    expect(await look('first')).toEqual({ title: 'February 1', days: 28, chosen: [], ends: [null, null] });
+    await type(page, 'pm-date-picker', '2026-12-24');
+    expect(await field(page, 'pm-date-picker')).toMatchObject({ value: '2026-12-24', wrong: '' });
+    expect(await page.locator('.pm-scheduler-title').textContent()).toContain('2026');
+    expect(said.map((text) => /<(\S+)> cannot use (\S+)=/.exec(text)?.slice(1).join(' ')).sort()).toEqual(['pm-date-picker min', 'pm-scheduler date']);
+  }));
 });
 
 describe('a range of days', () => {

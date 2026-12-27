@@ -28,14 +28,14 @@ export function localDay(value: Date | string | number): string {
 
 /**
  * The day in a setting of an element (`min`, `max`, `date`): a moment is the day it has where the reader is, and
- * `2026-5-1` is read as well, as is a month (`2026-05`, its first day). What is no date is as if it was not there (see
- * `usable`).
+ * `2026-5-1` is read as well, as is a month (`2026-05`, its first day). What is no date, or one after the year 9999, is as
+ * if it was not there (see `usable`).
  */
 export function dayOf(el: Element, name: string, value?: string): string | undefined {
   if (!value) return undefined;
   const [, y, m = 1, d = 1] = /^\s*(\d{4})(?:-(\d\d?)(?:-(\d\d?))?)?\s*$/.exec(value) ?? [];
   const day = y ? isoDate(Number(y), Number(m), Number(d)) : localDay(value);
-  return usable(el, name, day, day !== '' && localDay(day) === day);
+  return usable(el, name, day, isDay(day) && localDay(day) === day);
 }
 
 /**

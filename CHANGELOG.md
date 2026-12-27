@@ -3,6 +3,12 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixed
+- `pm-calendar`, `pm-date-picker`: the days that end a calendar work, as a database writes them for "no end" (`9999-12-31`) or "no beginning" (`0001-01-01`). Paging on from December 9999 left the calendar broken, and the year 1 was drawn as 1901. The arrows stop there now.
+- `min`, `max` and `date` of `pm-calendar`, `pm-date-picker` and `pm-scheduler`: a day after the year 9999 is no setting, and the console says so. The element stayed empty.
+
 ## 0.20.0 (2026-12-27)
 
 ### Added
