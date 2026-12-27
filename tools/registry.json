@@ -563,6 +563,7 @@
     "mobile": {"kind":"suite","suite":"mobile","engines":["chromium","firefox","webkit"],"roots":["tests/mobile.test.ts"]},
     "a11y": {"kind":"suite","suite":"a11y","engines":["chromium"],"roots":["tests/a11y.test.ts"]},
     "rtl": {"kind":"suite","suite":"rtl","engines":["chromium","firefox","webkit"],"roots":["tests/rtl.test.ts"]},
+    "scripts": {"kind":"suite","suite":"scripts","engines":["chromium","firefox","webkit"],"roots":["tests/scripts.test.ts"]},
     "templates": {"kind":"suite","suite":"templates","engines":["chromium","firefox","webkit"],"roots":["tests/templates.test.ts"]},
     "template-rules": {"kind":"suite","suite":"template-rules","engines":["chromium","firefox","webkit"],"roots":["tests/template-rules.test.ts"]},
     "template-presses": {"kind":"suite","suite":"template-presses","engines":["chromium","firefox","webkit"],"roots":["tests/template-presses.test.ts"]},
