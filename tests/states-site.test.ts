@@ -1,0 +1,40 @@
+/**
+ * Every part in every state (tests/states.ts) on the pages of the docs site, as they are built.
+ */
+import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
+import type { Browser } from 'playwright-core';
+import { SITE_BUILD, sitePages } from '../tools/browser';
+import { addLooks } from './looks';
+import { hydrated, launch, serve } from './serve';
+import { add, addStates, dress, faultsOf, nothing, together } from './states';
+
+setDefaultTimeout(240_000);
+let browser: Browser;
+let site: ReturnType<typeof serve>;
+beforeAll(async () => { site = serve(SITE_BUILD); browser = await launch(); }, 60_000);
+afterAll(async () => { await browser?.close(); site?.stop(true); });
+
+test('every part in every state is right on every page of the site', async () => {
+  // The preview pages are those of the templates, which are measured from their source (tests/states-motion.test.ts).
+  const pages = sitePages(SITE_BUILD).filter((p) => !/^\/examples\/.+\/|preview/.test(p));
+  const lots = Array.from({ length: 4 }, (_, k) => pages.filter((_, i) => i % 4 === k));
+  const found = await together(lots.map((lot) => async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    await addLooks(page);
+    const got = nothing();
+    const seen: string[] = [];
+    for (const path of lot) {
+      await page.goto(`http://localhost:${site.port}${path}`, { waitUntil: 'load' });
+      await hydrated(page).catch(() => { /* A page without elements has nothing to wait for. */ });
+      await dress(page, {});
+      await addStates(page);
+      await add(page, got, seen, path, {});
+    }
+    await context.close();
+    return got;
+  }), 4);
+  expect(found.flatMap((s) => faultsOf(s, 'site'))).toEqual([]);
+  expect(pages.length).toBeGreaterThan(150);
+  expect(found.reduce((n, s) => n + s.parts, 0)).toBeGreaterThan(800);
+});

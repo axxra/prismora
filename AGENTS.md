@@ -177,6 +177,8 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   their colour, small marks by growing. A new part joins one of its lists; a sheet writes no look for `:hover`, and what
   is off keeps its pointer events (the cursor says that it is off). Checks: `test/css/ratchet.test.ts` (the exceptions,
   each with its reason) and `tests/consistency.test.ts` (a real mouse over every part of every demo).
+  `tests/states*.test.ts` measure every part in every state by what it is, not by its name: a new element is in them with
+  its demo, and what is meant to differ is in `MEANT` of `tests/states.ts` with its reason.
 - **What ships of an element's CSS.** Its sheets in `src/styles` leave the order of the layers to the foundation
   (first in every shadow root) and to `styles/layers` (first of what `register.ts` adopts into the document); the
   transition sheets join an element's styles through `src/transition-sheet.ts`; and its own `css\`…\`` carries no comments (they ship as text: write them above, as `//`). Checks:
