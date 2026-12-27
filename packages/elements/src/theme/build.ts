@@ -298,12 +298,10 @@ function scriptsCss(): string {
   const all = any(SCRIPTS.flatMap((s) => s.languages));
   const none = ['--pm-heading-leading-min: initial;', '--pm-body-leading-min: initial;', '--pm-script-tracking: initial;'];
   return [
+    // The line height of text is inherited as a number: a part of the page in another language takes its own.
     `:where([lang])${all}, ${all} :where([lang]) {
   ${[...none, ...lineDeclarations()].join('\n  ')}
-}
-/* The line height of text is inherited as a number: a part in another language takes its own. */
-:where(main, article, section, aside, blockquote, p):where([lang])${all}, ${all} :where(main, article, section, aside, blockquote, p):where([lang]) {
-  line-height: var(--pm-line-height-normal); letter-spacing: var(--pm-tracking-normal);
+  &:where(main, article, section, aside, blockquote, p) { line-height: var(--pm-line-height-normal); letter-spacing: var(--pm-tracking-normal); }
 }`,
     ...SCRIPTS.map((s) => `:where(:root, [lang])${any(s.languages)} { --pm-heading-leading-min: ${s.heading}; --pm-body-leading-min: ${s.body}; --pm-script-tracking: 0em; }`),
     `:where([lang*="-Latn" i]) { ${none.join(' ')} }`,

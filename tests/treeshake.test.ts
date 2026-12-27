@@ -117,7 +117,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.1 (0.2.0): Enter in the field submits the form (enter-submit.ts).
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   // Unreleased: as elements-button. Measured: 14.20 KB before, 13.83 after.
-  { entry: 'elements-input', keep: ['input'], maxGzipKB: 18.7 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts) +0.15 (Unreleased): one look for the labels of all fields that draw together.
+  { entry: 'elements-input', keep: ['input'], maxGzipKB: 18.72 }, // +0.02 (Unreleased): a field's line has the height of its script; incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts) +0.15 (Unreleased): one look for the labels of all fields that draw together.
   // +0.1 (2026-12-11, audit): 12569 to 12744 bytes. A button reads a fieldset that is off apart from `disabled`, and the React wrapper puts a released prop back to the element's default and writes `false` for props that say "off".
   // Unreleased: as elements-button. Measured: 12.47 KB before, 12.00 after.
   // With live theme updates CI measured 12929 bytes gzip (12.63 KB rounded up).
@@ -177,7 +177,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.05 (Unreleased): 21.84 KB on CI (its Bun, packageManager's): the listbox and the field read an app's
   // --pm-listbox-max and icons before their own defaults.
   // +0.1 (Unreleased): as react-button. Measured: 22.05 KB before, 22.27 after.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 27.92 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button) +0.17 (Unreleased): labels (see elements-input).
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 27.93 }, // +0.01 (Unreleased): the same line; + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button) +0.17 (Unreleased): labels (see elements-input).
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -186,7 +186,8 @@ describe('tree-shaking (Vite production builds)', () => {
     expect(has('elements-menu', 'lit-html')).toBe(false);
     // 0.17.0: 9.5 KB to 10.7. The recipes of a menu's rows (tests/budget.test.ts), a page that keeps its place behind a
     // phone sheet (hold-page.ts), the focus given back to where it was (focused.ts), parameters in `style` (tuned.ts).
-    expect(out['elements-menu']!.gzip).toBeLessThan(11_340);
+    // +10 bytes (Unreleased): the line of a control follows the script of its language. Measured: 11,343.
+    expect(out['elements-menu']!.gzip).toBeLessThan(11_350);
     expect(has('elements-kbd', 'pm-kbd')).toBe(true);
     expect(out['elements-kbd']!.gzip).toBeLessThan(10_840);
   });
