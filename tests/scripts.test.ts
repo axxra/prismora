@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { PNG } from 'pngjs';
 import { SCRIPTS } from '../packages/elements/src/tokens';
-import { launch, serve } from './serve';
+import { elementsDefined, launch, serve } from './serve';
 
 setDefaultTimeout(30_000);
 
@@ -102,8 +102,11 @@ describe('languages with tall scripts', () => {
     const heights = async (lang: string) => {
       await page.goto(`http://localhost:${server.port}/tests/fixtures/heights.html`);
       await page.waitForFunction(() => document.querySelectorAll('#rows .pm-input').length > 0);
+      await elementsDefined(page);
+      // One font for all: a browser takes another one by the language, and Firefox draws no field lower than its font.
+      await page.addStyleTag({ content: '* { font-family: "DejaVu Sans", "Liberation Sans" !important } .row { flex-wrap: nowrap !important; inline-size: max-content }' });
       await page.evaluate((l) => { document.documentElement.lang = l; }, lang);
-      return page.evaluate(() => [...document.querySelectorAll('#rows *')].filter((el) => !/^(pm-icon|svg|path)/.test(el.localName) && !el.matches('.pm-search-trigger-text') /* text in a box: as high as its script */).map((el) => `${el.localName}.${el.getAttribute('class') ?? ''} ${Math.round(el.getBoundingClientRect().height * 10) / 10}`));
+      return page.evaluate(() => [...document.querySelectorAll('#rows *')].filter((el) => !/^(pm-icon|svg|path)/.test(el.localName) && !el.matches('.pm-search-trigger-text') /* text in a box: as high as its script */).map((el) => `${el.localName}.${el.getAttribute('class') ?? ''} ${Math.round(el.getBoundingClientRect().height)}`));
     };
     const usual = await heights('en');
     expect(usual.length).toBeGreaterThan(20);
