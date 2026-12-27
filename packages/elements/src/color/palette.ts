@@ -1,6 +1,7 @@
 import { contrastRatio, solveLightness } from './contrast';
 import { type Oklch, gamutMap } from './convert';
 import { parseColor } from './format';
+import { type Steps, steps } from './tuples';
 
 export type Mode = 'light' | 'dark';
 /** 12 steps, index 0 = step 1. */
@@ -21,10 +22,11 @@ export interface ScaleOptions {
  *  6-8 borders (subtle/normal/strong — 8 meets 3:1 vs 1-5) · 9-10 solid fills (normal/hover)
  *  11 low-contrast text (≥4.5:1 vs 1-5) · 12 high-contrast text (≥7:1 normal, ≥10:1 'more')
  */
-const LIGHT_L = [0.993, 0.979, 0.954, 0.93, 0.905, 0.872, 0.825, 0.74, 0, 0, 0.5, 0.29];
-const DARK_L = [0.165, 0.195, 0.245, 0.283, 0.318, 0.362, 0.425, 0.53, 0, 0, 0.8, 0.94];
-const CHROMA_K = [0.06, 0.12, 0.25, 0.34, 0.44, 0.52, 0.62, 0.78, 1, 1, 0.9, 0.42];
-const DARK_CHROMA_K = [0.12, 0.17, 0.32, 0.42, 0.5, 0.56, 0.64, 0.78, 1, 1, 0.75, 0.3];
+/** Each step's lightness and its share of the seed's chroma. The solid steps (9, 10) take their lightness from the seed. */
+const STEPS: Record<Mode, Steps<readonly [lightness: number, chroma: number]>> = {
+  light: [[0.993, 0.06], [0.979, 0.12], [0.954, 0.25], [0.93, 0.34], [0.905, 0.44], [0.872, 0.52], [0.825, 0.62], [0.74, 0.78], [0, 1], [0, 1], [0.5, 0.9], [0.29, 0.42]],
+  dark: [[0.165, 0.12], [0.195, 0.17], [0.245, 0.32], [0.283, 0.42], [0.318, 0.5], [0.362, 0.56], [0.425, 0.64], [0.53, 0.78], [0, 1], [0, 1], [0.8, 0.75], [0.94, 0.3]],
+};
 
 /** How much colour the greys carry when `neutralChroma` is not set. */
 export const NEUTRAL_CHROMA = { light: 0.011, dark: 0.014 } as const;
@@ -34,12 +36,8 @@ export function generateScale(seedInput: Oklch | string, opts: ScaleOptions): Sc
   const seed = typeof seedInput === 'string' ? parseColor(seedInput) : seedInput;
   const { mode, contrast = 'normal', neutral = false } = opts;
   const dark = mode === 'dark';
-  const Ls = dark ? DARK_L : LIGHT_L;
-  const Ks = dark ? DARK_CHROMA_K : CHROMA_K;
   const h = seed.h;
   const nc = opts.neutralChroma ?? NEUTRAL_CHROMA[mode];
-
-  const chromaAt = (i: number) => clamp(neutral ? nc * (i >= 8 ? 1.25 : 1) : seed.c * (Ks[i] ?? 1), 0, 1);
 
   // Solid (step 9): the seed itself for accents, clamped into a usable band per mode.
   const solidL = neutral
@@ -49,31 +47,29 @@ export function generateScale(seedInput: Oklch | string, opts: ScaleOptions): Sc
     : dark
       ? clamp(seed.l, 0.55, 0.82)
       : clamp(seed.l, 0.42, 0.88);
-  const steps: Oklch[] = Ls.map((l, i) => {
-    if (i === 8) return { l: solidL, c: chromaAt(8), h };
-    if (i === 9) {
-      // Hover: move away from the background so it reads as "more".
-      const l10 = dark ? solidL + 0.045 : solidL > 0.75 ? solidL - 0.035 : solidL - 0.045;
-      return { l: l10, c: chromaAt(9), h };
-    }
-    return { l, c: chromaAt(i), h };
-  });
+  // Hover: move away from the background so it reads as "more".
+  const hoverL = dark ? solidL + 0.045 : solidL > 0.75 ? solidL - 0.035 : solidL - 0.045;
+  const scale: Scale = steps(STEPS[mode], ([lightness, k], i) => ({
+    l: i === 8 ? solidL : i === 9 ? hoverL : lightness,
+    c: clamp(neutral ? nc * (i >= 8 ? 1.25 : 1) : seed.c * k, 0, 1),
+    h,
+  }));
 
-  const bg = gamutMap(steps[1] as Oklch);
-  const canvas = gamutMap(steps[0] as Oklch);
+  const bg = gamutMap(scale[1]);
+  const canvas = gamutMap(scale[0]);
 
-  const hover = gamutMap(steps[3] as Oklch);
-  const pressed = gamutMap(steps[4] as Oklch);
+  const hover = gamutMap(scale[3]);
+  const pressed = gamutMap(scale[4]);
   // Leave headroom for CSS precision and byte rounding on 8-bit displays.
   // Step 8: strong border must meet 3:1 (WCAG 1.4.11) against every background, a pressed row's too.
-  steps[7] = ensure(steps[7] as Oklch, [canvas, bg, hover, pressed], contrast === 'more' ? 4.6 : 3.1, dark);
+  scale[7] = ensure(scale[7], [canvas, bg, hover, pressed], contrast === 'more' ? 4.6 : 3.1, dark);
   // Step 11: muted text ≥ 4.5:1 (≥ 7 for 'more') against steps 1–5.
-  const s3 = gamutMap(steps[2] as Oklch);
-  steps[10] = ensure(steps[10] as Oklch, [canvas, bg, s3, hover, pressed], contrast === 'more' ? 7.15 : 4.65, dark);
+  const s3 = gamutMap(scale[2]);
+  scale[10] = ensure(scale[10], [canvas, bg, s3, hover, pressed], contrast === 'more' ? 7.15 : 4.65, dark);
   // Step 12: body text ≥ 7:1 (≥ 10 for 'more').
-  steps[11] = ensure(steps[11] as Oklch, [canvas, bg, s3], contrast === 'more' ? 10 : 7.2, dark);
+  scale[11] = ensure(scale[11], [canvas, bg, s3], contrast === 'more' ? 10 : 7.2, dark);
 
-  return steps.map((s) => gamutMap(s)) as Scale;
+  return steps(scale, (s) => gamutMap(s));
 }
 
 /** Push lightness away from the backgrounds until contrast target is met against all of them. */

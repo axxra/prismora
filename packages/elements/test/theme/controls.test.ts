@@ -27,6 +27,15 @@ describe('style controls', () => {
     }
   });
 
+  test('a colour is written in every form that a theme takes: text and { l, c, h }', () => {
+    for (const { group, key, token } of STYLE_COLORS) {
+      for (const colour of ['oklch(0.3 0.1 20)', { l: 0.3, c: 0.1, h: 20 }]) {
+        expect(styleDeclarations({ [group]: { [key]: colour } })).toEqual([`${token}: oklch(30% 0.1 20);`]);
+        expect(buildThemeCss({ seed: '#7c5cff', [group]: { [key]: colour } })).toContain(`${token}: oklch(30% 0.1 20);`);
+      }
+    }
+  });
+
   test('every control is read by the CSS, with what applies when it is not set', () => {
     const css = `${theme}\n${sheets}`;
     for (const c of STYLE_CONTROLS) {

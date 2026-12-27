@@ -146,12 +146,12 @@ export async function flip(els: Iterable<Element>, mutate: () => void | Promise<
   if (ms <= 0) return;
   for (const el of list) {
     const was = before.get(el);
-    if (!was || !el.isConnected || typeof (el as HTMLElement).animate !== 'function') continue;
+    if (!was || !el.isConnected || typeof el.animate !== 'function') continue;
     const now = el.getBoundingClientRect();
     const dx = was.left - now.left;
     const dy = was.top - now.top;
     if (!dx && !dy) continue;
-    (el as HTMLElement).animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: ms, easing });
+    el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: ms, easing });
   }
 }
 
@@ -173,17 +173,15 @@ export async function withViewTransition(
   update: () => void | Promise<void>,
   opts: { types?: string[] | undefined } = {},
 ): Promise<void> {
-  const doc = document as Document & {
-    startViewTransition?: ((arg: unknown) => unknown) | undefined;
-  };
+  // Not in every browser.
+  const doc: Partial<Pick<Document, 'startViewTransition'>> = document;
   if (!doc.startViewTransition || motionLevel() !== 'full') {
     await update();
     return;
   }
-  type VT = { ready: Promise<void>; updateCallbackDone: Promise<void>; finished: Promise<void> };
-  let vt: VT;
+  let vt: ViewTransition;
   try {
-    vt = (opts.types ? doc.startViewTransition({ update, types: opts.types }) : doc.startViewTransition(update)) as VT;
+    vt = opts.types ? doc.startViewTransition({ update, types: opts.types }) : doc.startViewTransition(update);
   } catch {
     // A browser without transition types refuses the object: the change is made without one.
     await update();

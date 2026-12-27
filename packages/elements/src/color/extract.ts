@@ -38,14 +38,14 @@ export function extractColors(pixels: ArrayLike<number>, opts: ExtractOptions = 
   // Deterministic k-means++-lite init: spread seeds across sorted lightness.
   const sorted = [...samples].sort((a, b) => a[0] - b[0]);
   const k = Math.min(count, samples.length);
-  let centers: Rgb[] = Array.from({ length: k }, (_, i) => {
-    const s = sorted[Math.floor(((i + 0.5) / k) * sorted.length)] as Rgb;
-    return [...s] as Rgb;
+  let centers: Rgb[] = Array.from({ length: k }).flatMap((_, i) => {
+    const s = sorted[Math.floor(((i + 0.5) / k) * sorted.length)];
+    return s ? [s] : [];
   });
   const assign = new Int32Array(samples.length);
 
   for (let iter = 0; iter < 12; iter++) {
-    const sums = centers.map(() => [0, 0, 0, 0]);
+    const groups = centers.map((center) => ({ center, l: 0, a: 0, b: 0, n: 0 }));
     samples.forEach((p, i) => {
       let best = 0;
       let bestD = Number.POSITIVE_INFINITY;
@@ -57,24 +57,20 @@ export function extractColors(pixels: ArrayLike<number>, opts: ExtractOptions = 
         }
       });
       assign[i] = best;
-      const s = sums[best] as number[];
-      s[0] = (s[0] ?? 0) + p[0];
-      s[1] = (s[1] ?? 0) + p[1];
-      s[2] = (s[2] ?? 0) + p[2];
-      s[3] = (s[3] ?? 0) + 1;
+      const group = groups[best];
+      if (!group) return;
+      group.l += p[0];
+      group.a += p[1];
+      group.b += p[2];
+      group.n++;
     });
-    centers = centers.map((c, j) => {
-      const s = sums[j] as [number, number, number, number];
-      return s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : c;
-    });
+    centers = groups.map(({ center, l, a, b, n }) => (n ? [l / n, a / n, b / n] : center));
   }
 
-  const counts = new Array(k).fill(0);
-  for (const a of assign) counts[a]++;
   return centers
     .map((c, j) => {
       const color = oklabToOklch(c);
-      const weight = counts[j] / samples.length;
+      const weight = assign.filter((a) => a === j).length / samples.length;
       const midness = 1 - Math.abs(color.l - 0.6) * 1.4;
       return { color, weight, score: weight ** 0.5 * color.c * Math.max(0.05, midness) };
     })

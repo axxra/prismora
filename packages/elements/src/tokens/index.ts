@@ -221,7 +221,7 @@ export function pairingDeclarations(id: FontPairingId): string[] {
  * A custom property is worked out on the element that declares it. So these, and everything built from them, are
  * declared again wherever a theme or a surface is set: a control changed there moves the shadows below it.
  */
-export const shadowVector = (name = 'shadow', angle = '0deg'): string[] => [
+export const shadowVector = (name = 'shadow', angle = '0deg'): [x: string, y: string] => [
   `--pm-${name}-x: calc((0 - sin(var(--pm-light-angle, ${angle}))) * var(--pm-shadow-depth, 1));`,
   `--pm-${name}-y: calc(cos(var(--pm-light-angle, ${angle})) * var(--pm-shadow-depth, 1));`,
 ];

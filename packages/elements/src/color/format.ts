@@ -1,4 +1,5 @@
 import { type Gamut, type Oklch, type Rgb, gamutMap, oklchToRgb, rgbToOklch } from './convert';
+import { channels } from './tuples';
 
 const round = (v: number, d: number) => {
   const p = 10 ** d;
@@ -29,22 +30,22 @@ export function parseColor(input: string): Oklch {
   const parts = comma ? main.split(',').map(v => v.trim()) : main.trim().split(/\s+/);
   const alphaRaw = comma && parts.length === 4 ? parts.pop() : alphaPart?.trim();
   if (extra !== undefined || parts.length !== 3 || (comma && (name === 'oklch' || alphaPart !== undefined))) throw new Error('Invalid colour components');
+  const [first = '', second = '', third = ''] = parts;
   const alpha = alphaRaw === undefined ? undefined : Math.min(1, Math.max(0, num(alphaRaw, 1)));
 
   if (name === 'oklch') {
-    const l = num(parts[0] ?? '0', 1);
-    const c = Math.max(0, num(parts[1] ?? '0', 0.4));
-    const h = angle(parts[2]!);
+    const l = num(first, 1);
+    const c = Math.max(0, num(second, 0.4));
+    const h = angle(third);
     return alpha === undefined ? { l, c, h } : { l, c, h, alpha };
   }
   if (name === 'rgb' || name === 'rgba') {
-    const rgb = parts.slice(0, 3).map((p) => frac(p, 255)) as Rgb;
-    return rgbToOklch(rgb, 'srgb', alpha);
+    return rgbToOklch([frac(first, 255), frac(second, 255), frac(third, 255)], 'srgb', alpha);
   }
   // hsl
-  const h = angle(parts[0]!);
-  const sat = frac(parts[1] ?? '0', 100);
-  const lig = frac(parts[2] ?? '0', 100);
+  const h = angle(first);
+  const sat = frac(second, 100);
+  const lig = frac(third, 100);
   return rgbToOklch(hslToRgb(h, sat, lig), 'srgb', alpha);
 }
 
@@ -78,9 +79,7 @@ function hslToRgb(h: number, s: number, l: number): Rgb {
 
 /** Gamut-mapped, clipped, gamma-encoded sRGB channels 0..1. */
 export function toSrgb(color: Oklch): Rgb {
-  return oklchToRgb(gamutMap(color, 'srgb'), 'srgb').map((v) =>
-    Math.min(1, Math.max(0, v)),
-  ) as Rgb;
+  return channels(oklchToRgb(gamutMap(color, 'srgb'), 'srgb'), (v) => Math.min(1, Math.max(0, v)));
 }
 
 /** How opaque a colour is, from 0 to 1, whatever number it was given. */

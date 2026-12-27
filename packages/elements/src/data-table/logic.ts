@@ -159,19 +159,15 @@ export function mergeSpans<R extends Row>(cols: DataTableColumn<R>[], items: Dat
     if (!c.merge) continue;
     const eq = typeof c.merge === 'function' ? c.merge : (a: R, b: R) => same(a[c.key], b[c.key]);
     const arr = new Array<number>(items.length).fill(1);
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i]!;
-      if (it.type !== 'row' || arr[i] === 0) continue;
-      let j = i + 1;
-      while (j < items.length) {
-        const next = items[j]!;
-        const prev = items[j - 1]!;
-        if (next.type !== 'row' || (prev.type === 'row' && breakAfter(prev.row, next.row)) || !eq(it.row, next.row)) break;
-        arr[j] = 0;
-        j++;
-      }
-      arr[i] = j - i;
-    }
+    /** The first row of the run, and the one before this. */
+    let run: { at: number; row: R } | undefined;
+    let last: R | undefined;
+    items.forEach((it, i) => {
+      if (it.type !== 'row') { run = undefined; return; }
+      if (run && last && !breakAfter(last, it.row) && eq(run.row, it.row)) { arr[i] = 0; arr[run.at] = i + 1 - run.at; }
+      else run = { at: i, row: it.row };
+      last = it.row;
+    });
     spans.set(c.key, arr);
   }
   return spans;
