@@ -984,7 +984,7 @@
     .pm-toc a, .pm-toc-toggle, .pm-tree-row
   ) { --_give: var(--pm-press-scale-sm); }
   :where(
-    .pm-accordion-item > summary, .pm-breadcrumb-link, .pm-check-label:is(:not([data-card]), :has(:disabled)), .pm-code-more, .pm-color-alpha, .pm-color-hue,
+    .pm-accordion-item > summary, .pm-check-label:is(:not([data-card]), :has(:disabled)), .pm-code-more, .pm-color-alpha, .pm-color-hue,
     .pm-details > summary, .pm-dt-select, .pm-image-zoom, .pm-list-main, .pm-number-step, .pm-phone-country, .pm-picker-trigger,
     .pm-range-input, .pm-select, .pm-slider, .pm-step-hit, .pm-switch
   ) { --_give: none; }
