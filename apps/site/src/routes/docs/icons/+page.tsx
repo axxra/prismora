@@ -69,7 +69,7 @@ export default function IconsPage(props: { data: PageData }) {
     /** Every word of the query must be in the icon's name or search words ("delete", "bin" → trash). */
     const matches = (n: string, words: string[]) => { const hay = `${n} ${keywords.value[n] ?? BRAND_TITLE.value[n]?.toLowerCase() ?? ''}`; return words.every((w) => hay.includes(w)); };
     const found = computed(() => {
-      if (!q.value) return [] as string[];
+      if (!q.value) return [];
       const words = q.value.split(/[\s-]+/).filter(Boolean);
 
       const pool = group.value === 'brands'
@@ -101,9 +101,11 @@ export default function IconsPage(props: { data: PageData }) {
 
     /** The icon whose detail panel is open. */
     const current = state('');
-    const panel = state<HTMLElement & { show(): void }>();
+    const panel = state<HTMLElementTagNameMap['pm-dialog']>();
     const open = (n: string) => { current.value = n; void customElements.whenDefined('pm-dialog').then(() => panel.value?.show()); };
     const isBrand = (n: string) => !(n in ICONS);
+    /** The markup of an icon of the set; a brand's comes from its file. */
+    const svgOf = (n: string, size: number) => { const data = ICONS[n]; return data ? icon(data, { size }) : ''; };
     /** The SVG of the brand whose dialog is open, fetched when it opens. */
     const brandSvg = state('');
     watch(() => {
@@ -115,7 +117,7 @@ export default function IconsPage(props: { data: PageData }) {
     const SNIPPETS = [
       { id: 'import', label: 'Import', text: (n: string) => `import { ${iconExportName(n)} } from '@prismora/icons${isBrand(n) ? '/brands' : ''}';` },
       { id: 'tag', label: 'Element', text: (n: string) => `<pm-icon name="${n}"${isBrand(n) ? ` label="${BRAND_TITLE.value[n]}"` : ''}></pm-icon>` },
-      { id: 'svg', label: 'SVG', text: (n: string) => (isBrand(n) ? brandSvg.value : icon(ICONS[n]!, { size: 24 })) },
+      { id: 'svg', label: 'SVG', text: (n: string) => (isBrand(n) ? brandSvg.value : svgOf(n, 24)) },
     ];
   const searchField = (label: boolean, id = 'icon-q') => (<><div class="pm-field find s-icons-page"><label class={label ? undefined : 'pm-visually-hidden'} for={id}>Search{' '}{(ICON_NAMES.length + props.data.brandCount).toLocaleString('en')}{' '}icons</label>{' '}
 <input class="pm-input" id={id} type="search" value={query.value} onInput={(e) => (query.value = e.currentTarget.value)} placeholder={label ? 'e.g. delete, money, calendar, github' : 'Search icons'} /></div></>)
@@ -142,9 +144,10 @@ The stroke icons are drawn by{' '}
 <Code code={`import { icon, iconElement, iconDataUrl, trash, checkCircle, search } from '@prismora/icons';
 
 button.innerHTML = icon(trash) + ' Delete';                 // decorative (aria-hidden)
-status.append(iconElement(checkCircle, { label: 'Saved', size: 20 }));
-el.style.maskImage = iconDataUrl(search);                    // pure-CSS usage
-/* thinner strokes anywhere: */ .toolbar { --pm-icon-stroke: 1.5; }`} />
+message.append(iconElement(checkCircle, { label: 'Saved', size: 20 }));
+el.style.maskImage = iconDataUrl(search);                    // pure-CSS usage`} />
+<p class="s-icons-page">Thinner strokes anywhere, in CSS:</p>
+<Code code={`.toolbar { --pm-icon-stroke: 1.5; }`} />
 <p class="s-icons-page">With web components or a framework wrapper, register the icons you use once, then refer to them by name in{' '}<code>&lt;pm-icon&gt;</code>:</p>
 <Code code={`import { registerIcons } from '@prismora/elements/icon';
 import { bell, check, star } from '@prismora/icons';
@@ -194,13 +197,13 @@ registerIcons([github, stripe, visa]);
 <p class="pm-muted pm-text-sm s-icons-page" role="status">{(q.value) ? (<>{found.value.length.toLocaleString('en')}{' '}found for “{query.value.trim()}”{(group.value) ? (<>in this category</>) : null}{(found.value.length > shownCount.value) ? (<>,{' '}{shownCount.value}{' '}shown</>) : null}.</>) : (<>{shownCount.value}{' '}shown.</>)}{(searchFailed.value) ? (<> Brand marks and search keywords could not be loaded. Search by stroke icon name.</>) : null}{' '}Choose an icon for its sizes and code to copy.</p>
 <div class="s-icons-page" style={`--pm-icon-stroke: ${stroke.value}`}>{each(sections.value, (sec) => (<><section class="group" aria-label={sec.label || 'Search results'}>{(sec.label && !group.value) ? (<><div class="pm-section-header group-head"><h3 class="pm-section-title">{sec.label}</h3>
 {(sec.total > sec.icons.length) ? (<><button class="pm-button" type="button" data-variant="ghost" data-size="sm" onClick={() => { group.value = sec.id; document.getElementById('browse')?.scrollIntoView(); }}>Show all{' '}{sec.total}</button></>) : null}</div></>) : null}
-<ul class="pm-grid icons" role="list">{each(sec.icons, (x) => x).length ? each(sec.icons, (n) => (<><li><button class="pm-button ic" type="button" data-variant="outline" data-tone="neutral" onClick={() => open(n)} aria-haspopup="dialog" title={BRAND_TITLE.value[n]}>{(isBrand(n)) ? (<><span class="brand" aria-hidden="true" style={`--src: url(${brandSrc(n)}); --size: ${size.value}px`}></span></>) : (<><Raw html={icon(ICONS[n]!, { size: size.value })} /></>)}
+<ul class="pm-grid icons" role="list">{each(sec.icons, (x) => x).length ? each(sec.icons, (n) => (<><li><button class="pm-button ic" type="button" data-variant="outline" data-tone="neutral" onClick={() => open(n)} aria-haspopup="dialog" title={BRAND_TITLE.value[n]}>{(isBrand(n)) ? (<><span class="brand" aria-hidden="true" style={`--src: url(${brandSrc(n)}); --size: ${size.value}px`}></span></>) : (<><Raw html={svgOf(n, size.value)} /></>)}
 <span class="pm-text-xs"><code>{n}</code></span></button></li></>)) : (<><li class="pm-muted none">No icons match “{query.value}”. Try another word, such as what the icon does (“delete”) or shows (“bin”).</li></>)}</ul>
 {((q.value || group.value) && sec.total > sec.icons.length) ? (<><div class="more"><span class="pm-text-sm pm-muted">Showing{' '}{sec.icons.length.toLocaleString('en')}{' '}of{' '}{sec.total.toLocaleString('en')}</span>{' '}
 <button class="pm-button" type="button" data-variant="outline" onClick={() => (limit.value += PAGE)}>Show{' '}{Math.min(PAGE, sec.total - sec.icons.length)}{' '}more</button></div></>) : null}</section></>))}</div>
 {/* Prismora's dialog: its title and close button in the header, Esc and a click outside dismiss it. */}
-<pm-dialog class="detail s-icons-page" id="icon-detail" heading={current.value} style={`--pm-icon-stroke: ${stroke.value}`} ref={refTo(panel)}>{(current.value) ? (<>{(isBrand(current.value)) ? (<><p class="pm-text-sm pm-muted">{BRAND_TITLE.value[current.value]}</p></>) : null}
-<div class="sizes" aria-hidden="true">{each([16, 20, 24, 32, 48], (px) => (<><figure>{(isBrand(current.value)) ? (<><span class="brand" style={`--src: url(${brandSrc(current.value)}); --size: ${px}px`}></span></>) : (<><Raw html={icon(ICONS[current.value]!, { size: px })} /></>)}<figcaption class="pm-text-xs pm-muted">{px}</figcaption></figure></>))}</div>
+<pm-dialog class="detail s-icons-page" id="icon-detail" heading={current.value} style={`--pm-icon-stroke: ${stroke.value}`} ref={refTo(panel, 'pm-dialog')}>{(current.value) ? (<>{(isBrand(current.value)) ? (<><p class="pm-text-sm pm-muted">{BRAND_TITLE.value[current.value]}</p></>) : null}
+<div class="sizes" aria-hidden="true">{each([16, 20, 24, 32, 48], (px) => (<><figure>{(isBrand(current.value)) ? (<><span class="brand" style={`--src: url(${brandSrc(current.value)}); --size: ${px}px`}></span></>) : (<><Raw html={svgOf(current.value, px)} /></>)}<figcaption class="pm-text-xs pm-muted">{px}</figcaption></figure></>))}</div>
 <div class="pm-list" data-divided role="list" aria-label="Code">{each(SNIPPETS, (sn) => (<><div class="pm-list-item" role="listitem"><span class="pm-list-body"><span class="pm-list-desc">{sn.label}</span><code class="pm-list-heading pm-text-xs snip">{sn.text(current.value)}</code></span>{' '}
 <span class="pm-list-end"><pm-copy-button value={sn.text(current.value)} label={`Copy ${sn.label}`} variant="soft" size="sm" show-label></pm-copy-button></span></div></>))}</div>
 {(!isBrand(current.value) && keywords.value[current.value]) ? (<><p class="pm-text-xs pm-muted words">Also found by:{' '}{keywords.value[current.value]?.split(' ').join(', ')}</p></>) : null}</>) : null}</pm-dialog></>

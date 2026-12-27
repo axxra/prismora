@@ -7,12 +7,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { snippetSheets } from '@prismora/elements/catalog';
 import { Glob } from 'bun';
+import { pageSamples } from '../../../tools/samples';
 
 const DOCS = join(import.meta.dir, '../src/routes/docs');
 /** The upgrade guide shows code of older versions. */
 const pages = [...new Glob('**/+page.tsx').scanSync(DOCS)].filter((file) => file !== 'upgrading/+page.tsx').sort()
   .map((file) => ({ file, source: readFileSync(join(DOCS, file), 'utf8') }));
-const samples = (source: string) => [...source.matchAll(/<Code\b[^>]*?code=\{`((?:\\.|[^`\\])*)`\}/g)].map(([, code = '']) => code);
+const samples = (source: string) => pageSamples('+page.tsx', source).map(({ code }) => code);
 
 test('a sample takes a helper from its own entry: the root of the package registers every element', () => {
   const readme = (dir: string) => ({ file: `${dir}README.md`, source: readFileSync(join(DOCS, '../../../../..', dir, 'README.md'), 'utf8') });

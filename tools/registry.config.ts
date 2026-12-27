@@ -130,20 +130,21 @@ export const SPLITS: Record<string, { only: string; save?: string | undefined; f
 };
 
 /** What a step reads, for the steps of the check job that are not a suite. */
-export type StepInputs = 'everything' | 'producer' | { code: true; under?: string[] | undefined } | { biome: true } | { under: string[] };
+export type StepInputs = 'everything' | 'producer' | { code: true; under?: string[] | undefined; also?: string[] | undefined } | { biome: true } | { under: string[] };
 
 /**
  * The inputs of each step of the check job (and of code scanning). `everything`: every file (the unit tests read the
  * docs, the workflows and each other). `producer`: a step that makes what the others test; it runs whenever one of
  * them does, and is never cached on its own. `code`: the source files and their imports (what a type check or a code
- * scanner reads). `biome`: the files biome.json's `files.includes` selects.
+ * scanner reads); `also`: other files that the step reads. `biome`: the files biome.json's `files.includes` selects.
  */
 export const STEP_INPUTS: Record<string, StepInputs> = {
   install: 'producer',
   build: 'producer',
   'build-apps': 'producer',
   generated: 'everything',
-  typecheck: { code: true },
+  // The samples of the READMEs are compiled too (tools/check-samples.ts).
+  typecheck: { code: true, also: ['README.md', 'packages/*/README.md', 'examples/*/README.md', 'docs/figma.md'] },
   'typecheck-site': { code: true, under: ['apps/site/'] },
   lint: { biome: true },
   'feature-docs': 'everything',

@@ -83,7 +83,7 @@ export default function TransitionsPage() {
   <pm-collapsible heading="Collapsible" transition={t()}><p>Opens with the choice above.</p></pm-collapsible>
   <details class="pm-details" data-transition={t()}><summary>Details (plain markup)</summary><p>Opens with the choice above.</p></details>
   <pm-banner id="tr-banner" tone="info" dismissible transition={t()}>A banner: dismiss it, then bring it back.</pm-banner>
-  <button class="pm-button" data-variant="soft" data-size="sm" type="button" onClick={() => void (document.getElementById('tr-banner') as HTMLElement & { show(): Promise<void> }).show()}>Show the banner again</button>
+  <button class="pm-button" data-variant="soft" data-size="sm" type="button" onClick={() => void [...document.querySelectorAll('pm-banner')].find((b) => b.id === 'tr-banner')?.show()}>Show the banner again</button>
 </div>
 <h2 class="s-transitions-page" id="choices">The choices</h2>
 <table class="pm-table s-transitions-page"><thead><tr><th>Value</th><th>What it does</th></tr></thead>
@@ -135,7 +135,7 @@ const stop = followNavigation({
   start: 'router:start',
   end: ['router:end', 'router:cancel', 'router:error'],
   // only a change of page animates, not of hash or query
-  isPageChange: (e) => e.detail.from.pathname !== e.detail.to.pathname,
+  isPageChange: (e) => e instanceof CustomEvent && e.detail.from.pathname !== e.detail.to.pathname,
 });`} />
 <p class="s-transitions-page">Without the helper, set the attributes yourself: <code>data-busy</code>{' '}on <code>&lt;html&gt;</code>{' '}(a value, <code>data-busy="Still loading…"</code>, is a note in the corner after a long wait), or <code>aria-busy="true"</code>{' '}on main or on a <code>[data-busy-region]</code>{' '}for one region.</p></>
   )

@@ -9,7 +9,7 @@ export default function FrameworksPage() {
     const versions = SUPPORT.frameworks.map((f) => ({
       name: f.name,
       with: 'wrapper' in f && f.wrapper ? f.wrapper : 'uses' in f ? f.uses : '',
-      oldest: 'peer' in f && f.peer ? f.peer.replace(/^>=/, '') : f.variants[0]!.label,
+      oldest: 'peer' in f && f.peer ? f.peer.replace(/^>=/, '') : f.variants[0]?.label,
       tested: f.variants.map((v) => v.label.replace(/^latest\b/, 'newest')).join(' · '),
       note: f.note,
     }));
@@ -98,7 +98,7 @@ export function Profile() {
   const [name, setName] = useState('');
   return (
     <>
-      <Input label="Name" value={name} onPmInput={(e) => setName(e.target.value)} />
+      <Input label="Name" value={name} onPmInput={(e) => setName(e.detail.value)} />
       <Switch onPmChange={(e) => console.log(e.detail.checked)}>Public profile</Switch>
       <Button tone="success" onClick={() => toast({ title: 'Saved', tone: 'success' })}>Save</Button>
     </>
@@ -239,7 +239,7 @@ import { createSignal } from 'solid-js';
 
 export function Profile() {
   const [name, setName] = createSignal('');
-  return <pm-input label="Name" prop:value={name()} onPm-input={(e) => setName(e.target.value)} />;
+  return <pm-input label="Name" prop:value={name()} onPm-input={(e) => setName(e.detail.value)} />;
 }`} />
 <p>Solid 1 and Solid 2 are both typed. In SolidStart, register the elements in{' '}<code>src/entry-client.tsx</code>{' '}(they need a browser) and put{' '}<code>&lt;script innerHTML={'{'}noFlashScript{'}'}{' '}/&gt;</code>{' '}in the document in{' '}<code>src/entry-server.tsx</code>.</p>
 <h2 id="angular">Angular</h2>
@@ -328,7 +328,7 @@ export default component$(() => {
 
 // Solid: cancel the reset and set the state
 <form onReset={(e) => { e.preventDefault(); setName(''); }}>
-  <pm-input name="name" label="Name" prop:value={name()} onPm-input={(e) => setName(e.target.value)} />
+  <pm-input name="name" label="Name" prop:value={name()} onPm-input={(e) => setName(e.detail.value)} />
   <pm-button type="reset">Start again</pm-button>
 </form>`} />
 <h2 id="controlled-removal">Removing tags and tabs in a wrapper</h2>

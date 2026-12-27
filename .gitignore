@@ -29,4 +29,5 @@ testing/
 .tanstack/
 examples/nuxt/dist
 .template-check/
+.sample-check/
 tests/__screenshots__/*.actual.png

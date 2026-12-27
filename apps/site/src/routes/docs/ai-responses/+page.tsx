@@ -1,3 +1,4 @@
+import type { PmAiResponseEvents } from '@prismora/elements/ai-response'
 import './AiResponsesPage.css'
 import { onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, state, watch, onMount, refTo } from '#lib/reactive.ts'
@@ -6,12 +7,14 @@ import { prefersReducedMotion } from '@prismora/elements/utils/dom'
 import { UI_CATALOG, UI_LIMITS, UI_TYPES, type UiComponent, uiPrompt } from '@prismora/elements/ai'
 import { Code } from '#lib/components/Code.tsx'
 
+interface Sample { label: string; question: string; answer: string }
+
 export default function AiResponsesPage() {
   'use island';
   /** A block of components, as a model writes it. */
     const ui = (component: unknown) => `\`\`\`ui\n${JSON.stringify(component, null, 1).replace(/\n\s*/g, ' ').replace(/([[{]) | ([\]}])/g, '$1$2')}\n\`\`\``;
 
-    const SAMPLES: Record<string, { label: string; question: string; answer: string }> = {
+    const SAMPLES = {
       sales: {
         label: 'Sales summary',
         question: 'How did sales go last week?',
@@ -63,7 +66,7 @@ export default function AiResponsesPage() {
           ] }),
         ].join('\n\n'),
       },
-    };
+    } satisfies Record<string, Sample>;
     const booked = (values: Record<string, unknown>) => [
       `Booked, ${String(values['name'] ?? 'thank you')}.`,
       ui({ type: 'result', status: 'success', heading: 'Your demo is booked', description: `We will call in the ${String(values['time'] ?? 'morning')}, for ${String(values['people'] ?? 1)} of you.` }),
@@ -71,8 +74,8 @@ export default function AiResponsesPage() {
     ].join('\n\n');
 
     const answer = state<HTMLElementTagNameMap['pm-ai-response'] | undefined>();
-    const source = state(SAMPLES['sales']!.answer);
-    const question = state(SAMPLES['sales']!.question);
+    const source = state(SAMPLES.sales.answer);
+    const question = state(SAMPLES.sales.question);
     const streaming = state(false);
     const last = state('');
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -94,14 +97,13 @@ export default function AiResponsesPage() {
         if (at >= text.length) { clearInterval(timer); streaming.value = false; }
       }, 14);
     }
-    const play = (id: string) => stream(SAMPLES[id]!.answer, SAMPLES[id]!.question);
+    const play = ({ answer, question }: Sample) => stream(answer, question);
 
-    function onAction(event: Event) {
-      const detail = (event as CustomEvent<{ action: string; params?: Record<string, unknown>; values?: Record<string, unknown>; label: string; text: string }>).detail;
+    function onAction({ detail }: CustomEvent<PmAiResponseEvents['pm-action']>) {
       last.value = JSON.stringify(detail);
-      if (detail.action === 'book_demo') return stream(booked(detail.values ?? {}), detail.text.split('\n')[0]!);
+      if (detail.action === 'book_demo') return stream(booked(detail.values ?? {}), detail.text.split('\n')[0] ?? '');
       if (detail.action === 'choose_plan') return stream(`The **Team** plan it is.\n\n${ui({ type: 'result', status: 'success', heading: 'Plan changed to Team', description: 'Your next invoice is $49.' })}`, detail.text);
-      const sample = Object.keys(SAMPLES).find((id) => SAMPLES[id]!.label === detail.text);
+      const sample = Object.values(SAMPLES).find((s) => s.label === detail.text);
       if (sample) play(sample);
     }
     onMount(() => { answer.value?.addEventListener('pm-action', onAction); });
@@ -264,9 +266,9 @@ export default function AiResponsesPage() {
     // What was left out of the last answer, and why.
     console.log(answer.problems);
   <\/script>`;
-    const types = `import { checkUi, uiPrompt, uiTool } from '@prismora/elements/ai';
+    const types = `import { checkUi, uiPrompt, uiTool, type UiPromptOptions } from '@prismora/elements/ai';
 
-  const options = { types: ['stat', 'grid', 'table', 'chart'], actions: [], compact: true };
+  const options = { types: ['stat', 'grid', 'table', 'chart'], actions: [], compact: true } satisfies UiPromptOptions;
   const system = uiPrompt(options); // For Markdown with fenced UI.
   const tool = uiTool(options);     // For structured tool input.
 
@@ -282,13 +284,13 @@ export default function AiResponsesPage() {
 Let the model in your product answer with interface instead of a wall of text: numbers as stats, results as tables and
   charts, next steps as buttons, questions as forms. All of it in your theme, and safe to draw while it streams.
 </p>
-<div class="site-demo-box ai-demo s-ai-responses-page"><div class="pm-cluster pm-gap-2" role="group" aria-label="Example questions">{each(Object.entries(SAMPLES), ([id, sample]) => (<><button class="pm-button" data-variant="outline" data-size="sm" onClick={() => play(id)}>{sample.label}</button></>))}</div>
+<div class="site-demo-box ai-demo s-ai-responses-page"><div class="pm-cluster pm-gap-2" role="group" aria-label="Example questions">{each(Object.values(SAMPLES), (sample) => (<><button class="pm-button" data-variant="outline" data-size="sm" onClick={() => play(sample)}>{sample.label}</button></>))}</div>
 <div class="ai-cols"><section aria-label="What the model writes"><h2 class="pm-eyebrow ai-label" id="what-the-model-writes">What the model writes</h2>
 <pre class="ai-source" role="region" aria-label="The model's answer as text" ref={attach(scrollable)}>{source.value}</pre></section>
 <section aria-label="What the reader sees"><h2 class="pm-eyebrow ai-label" id="what-the-reader-sees">What the reader sees</h2>
 {/* A card holding the conversation: the question is Prismora's chat message (sent), the answer pm-ai-response. */}
 <div class="pm-card ai-answer"><div class="pm-message ai-question" data-from="me"><p class="pm-message-bubble">{question.value}</p></div>
-<pm-ai-response heading-level="3" ref={refTo(answer)}></pm-ai-response></div></section></div>
+<pm-ai-response heading-level="3" ref={refTo(answer, 'pm-ai-response')}></pm-ai-response></div></section></div>
 <p class="ai-event" aria-live="polite">{(last.value) ? (<><code>pm-action</code>{' '}{last.value}</>) : (<>Use a button, a suggestion or the form in an answer: the event it fires shows here.</>)}</p></div>
 <h2 class="s-ai-responses-page" id="how">How it works</h2>
 <ol class="s-ai-responses-page"><li><strong>The model learns the components.</strong>{' '}<code>uiPrompt()</code>{' '}returns instructions and the available props in {fullCharacters.toLocaleString('en')} characters.{' '}<code>uiPrompt({'{ compact: true }'})</code>{' '}omits examples and explanations for a total of {compactCharacters.toLocaleString('en')} characters. Token counts depend on the model.</li>
