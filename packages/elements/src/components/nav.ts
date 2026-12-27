@@ -14,7 +14,7 @@ import { COMPACT_QUERY, enableSheetDrag, isMobile, onMobileChange } from '../she
 import { countLabel, formatCount } from '../count';
 import { focusGoesBack } from '../focused';
 import { beforePaint } from '../look';
-import { arrowIcon, namedIcon } from '../named-icon';
+import { arrowIcon, namedIcon, solidIcon } from '../named-icon';
 import { revealInRow } from '../overflow-row';
 import { AFTER } from '../shapes';
 import { fallbackPosition } from '../position';
@@ -209,7 +209,7 @@ export class PmNav extends PmElement {
     const cur = overflow.some(holdsCurrent);
     const more = overflow.length ? html`<div class="pm-nav-more-item" role="listitem">
         <button type="button" class="pm-nav-link" part="more" data-bar popovertarget="more" aria-haspopup="true" aria-current=${cur ? 'true' : nothing}>
-          <span class="pm-nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+          <span class="pm-nav-icon">${solidIcon('M6.6 12a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM13.6 12a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM20.6 12a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0z')}</span>
           <span class="pm-nav-label">${this.moreLabel ?? translate(this, 'More')}</span>
         </button>
         <div id="more" class="pm-nav-more" role="list" popover="auto" data-sheet aria-label=${this.moreLabel ?? translate(this, 'More')} @beforetoggle=${focusGoesBack} @toggle=${onSheet}>${overflow.map((i) => this.#moreLink(i))}</div>

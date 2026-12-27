@@ -87,14 +87,12 @@ export function generatePalette(config: PaletteConfig): Palette {
   return { mode, contrast, scales, semantic: semanticTokens(scales, mode, contrast === 'more', written) };
 }
 
-/** Where each step stands in a scale: people count them from 1. */
-const INDEX = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 10, 12: 11 } as const;
-
 function semanticTokens(scales: Record<Role, Scale>, mode: Mode, more: boolean, written: ReadonlySet<Oklch>): Record<string, Oklch> {
   const dark = mode === 'dark';
   const n = scales.neutral;
   const t: Record<string, Oklch> = {};
-  const s = (scale: Scale, step: keyof typeof INDEX): Oklch => scale[INDEX[step]];
+  // People count the steps from 1.
+  const s = (scale: Scale, step: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12) => ([scale[0], ...scale] as const)[step];
 
   // Global surfaces & text
   t['bg-canvas'] = dark ? s(n, 1) : s(n, 2);

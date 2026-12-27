@@ -13,7 +13,7 @@ import { tunable } from '../tuned';
 
 /** A field of the form that can be checked: a native control, or an element that answers like one. */
 type Field = HTMLElement & { name?: string | undefined; label?: string; labels?: Iterable<Node> | null; error?: string | undefined; value?: unknown; validate?: (() => boolean) | undefined; checkValidity(): boolean; validity?: ValidityState | undefined; validationMessage?: string | undefined; willValidate?: boolean | undefined; loading?: boolean; disabled?: boolean | undefined };
-const isField = (el: EventTarget | null): el is Field => el instanceof HTMLElement && 'checkValidity' in el && typeof el.checkValidity === 'function';
+const isField = (el: EventTarget | null): el is Field => el instanceof HTMLElement && 'checkValidity' in el;
 /** To a field that may be in a closed section or tab: that opens first, as for a word the browser finds there. */
 function goTo(el: HTMLElement) {
   for (let up: Element | null = el; up; up = parentScope(up)) if (up instanceof HTMLDetailsElement) up.open = true;
@@ -297,8 +297,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
 
   /** Buttons the app wrote `disabled` on while they were held are no longer the helper's to enable. */
   #release(changes: MutationRecord[]) {
-    const changed = new Set<Node>(changes.map((change) => change.target));
-    for (const b of [...this.#held]) if (changed.has(b)) this.#held.delete(b);
+    for (const { target } of changes) for (const b of this.#held) if (b === target) this.#held.delete(b);
   }
 
   #onSubmit = (e: Event) => {
@@ -313,7 +312,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     if (!unchecked && !this.validate()) { e.preventDefault(); e.stopPropagation(); return; }
     const data = entries(form, submitter);
     // Each name is a key of its own, also `__proto__`.
-    const values: FormSubmitDetail['values'] = Object.fromEntries([...new Set(data.keys())].map((key) => { const [one = '', ...more] = data.getAll(key); return [key, more.length ? [one, ...more] : one]; }));
+    const values: FormSubmitDetail['values'] = Object.fromEntries([...new Set(data.keys())].map((key) => { const all = data.getAll(key); return [key, all.length > 1 ? all : all[0] ?? '']; }));
     const pending: Promise<unknown>[] = [];
     const ev = new CustomEvent<PmFormEvents['pm-submit']>('pm-submit', { bubbles: true, composed: true, cancelable: true, detail: { form, data, values, waitUntil: (p) => { pending.push(Promise.resolve(p).then(answered, (reason) => { if (refused(reason)) return answered(reason); throw reason; })); } } });
     const go = this.dispatchEvent(ev);

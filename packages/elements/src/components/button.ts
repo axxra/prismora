@@ -235,11 +235,8 @@ export class PmButton extends PmElement {
       const closedByPress = command === 'toggle-popover' && this.#wasOpen && !p.matches(':popover-open');
       this.#wasOpen = false;
       if (closedByPress) return;
-      const show = command === 'toggle-popover' ? p.togglePopover : command === 'show-popover' ? p.showPopover : undefined;
-      try {
-        if (command === 'hide-popover') p.hidePopover();
-        else show?.call(p, { source });
-      } catch { show?.call(p); }
+      const show = (from?: { source: HTMLElement }) => { if (command === 'toggle-popover') p.togglePopover(from); else if (command === 'show-popover') p.showPopover(from); };
+      try { if (command === 'hide-popover') p.hidePopover(); else show({ source }); } catch { show(); }
     }
   }
 }

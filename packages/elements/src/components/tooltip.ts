@@ -34,7 +34,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
    * @ignore Not a property: it stays out of custom-elements.json.
    */
   declare readonly $events: PmTooltipEvents;
-  #trigger: HTMLElement | SVGElement | null = null;
+  #trigger: Element | null = null;
   #unfollow?: (() => void) | undefined;
   #unwatch?: (() => void) | undefined;
   #showTimer = 0;
@@ -84,8 +84,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
     // Not later: for an element that stands in the page already, `for` is read before it is connected.
     this.id ||= nextId('tip');
     const id = this.getAttribute('for');
-    const before = this.previousElementSibling;
-    this.#trigger = id ? byId(this, id) : before instanceof HTMLElement || before instanceof SVGElement ? before : null;
+    this.#trigger = id ? byId(this, id) : this.previousElementSibling;
     const t = this.#trigger;
     if (!t) return;
     this.#describe(t);

@@ -389,8 +389,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
 
   #nextEnabled(rows: Row[], from: number, dir: 1 | -1): number {
     const n = rows.length;
-    const free = rows.map((r) => r.kind === 'create' || !r.option.disabled);
-    return rows.map((_, i) => (from + dir * (i + 1) + n) % n).find((k) => free[k]) ?? -1;
+    return rows.map((_, i) => (from + dir * (i + 1) + n) % n).find((k) => { const r = rows[k]; return r?.kind === 'create' || !r?.option.disabled; }) ?? -1;
   }
 
   /** `unseen`: a text that was entered, not a row in the list. A tag that has it already stays. */

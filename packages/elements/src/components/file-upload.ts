@@ -429,7 +429,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
         aria-labelledby=${[label ? `${this.#id}-l` : '', `${this.#id}-z`, this.accept || this.maxSize ? `${this.#id}-a` : ''].filter(Boolean).join(' ')} aria-describedby=${[this.hint ? this.field.hintId : '', error ? this.field.errorId : ''].filter(Boolean).join(' ') || nothing} aria-invalid=${this.field.invalid ? 'true' : nothing} aria-disabled=${this.off ? 'true' : nothing}
         @click=${this.#browse} @paste=${this.#onPaste} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.#browse(); } }}
         @dragenter=${(e: DragEvent) => this.#onDrag(e, true)} @dragover=${(e: DragEvent) => this.#onDrag(e, true)} @dragleave=${(e: DragEvent) => this.#onDrag(e, false)} @drop=${this.#onDrop}>
-        <span class="pm-dropzone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg></span>
+        <span class="pm-dropzone-icon" aria-hidden="true">${lineIcon('M12 15V4M7 9l5-5 5 5M5 20h14')}</span>
         <span id=${`${this.#id}-z`}><slot>${translate(this, this.multiple ? 'Choose files or drag them here' : 'Choose a file or drag it here')}</slot></span>
         ${this.accept || this.maxSize ? html`<span class="pm-text-xs" id=${`${this.#id}-a`}>${[this.accept?.replace(/,/g, ', '), this.maxSize ? translate(this, 'up to {size}', { size: this.#size(this.maxSize) }) : ''].filter(Boolean).join(' · ')}</span>` : nothing}
       </div>
@@ -443,7 +443,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
             ${st?.status === 'uploading' && st.progress !== undefined ? html`<span class="pm-file-progress" role="progressbar" aria-label=${translate(this, 'Uploading {name}', { name: f.name })} aria-valuenow=${Math.round(st.progress)} aria-valuemin="0" aria-valuemax="100"><span style=${`inline-size:${st.progress}%`}></span></span>` : nothing}</span>
           ${this.readonly ? nothing : html`${this.#cropping && croppable(f) ? html`<button type="button" class="pm-button pm-file-crop" ?disabled=${this.off} data-variant="ghost" data-tone="neutral" data-size="sm"
             aria-label=${this.#t('edit', f.name)} title=${this.#t('edit', f.name)} @click=${() => void this.#cropNext(f, this.#originals.get(f) ?? f)}>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></button>` : nothing}<button type="button" class="pm-input-action" ?disabled=${this.off} style="inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm)"
+            ${lineIcon('M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2')}</button>` : nothing}<button type="button" class="pm-input-action" ?disabled=${this.off} style="inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm)"
             aria-label=${translate(this, 'Remove {label}', { label: f.name })} @click=${() => this.removeFile(f)}>${lineIcon(CLOSE)}</button>`}</li>`; })}
       </ul>` : nothing}
       ${this.#cropping ? this.#renderCrop() : nothing}

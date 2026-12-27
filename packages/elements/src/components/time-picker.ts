@@ -1,3 +1,5 @@
+import { lineIcon } from '../named-icon';
+import { RING } from '../shapes';
 import type { On } from '../listener';
 import { localTimeText } from '../local-date';
 import { msg as translate } from '../messages';
@@ -242,7 +244,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
         <span class="pm-input-actions"><button type="button" class="pm-input-action" part="trigger" aria-label=${translate(this, 'Choose time')} ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          ${lineIcon(`${RING}M12 7v5l3 2`)}
         </button></span>
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose time')}

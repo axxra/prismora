@@ -73,7 +73,7 @@ export class PmShareButton extends PmElement<PmShareButtonEvents> {
     const text = this._copied ? translate(this, 'Link copied') : defaultMessage(this, 'label', this.label, 'Share');
     const icon = this._copied
       ? lineIcon(CHECK)
-      : html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>`;
+      : lineIcon('M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4');
     return html`<button type="button" class="pm-button" part="base" data-variant=${this.variant ?? 'outline'} data-tone=${this._copied ? 'success' : 'neutral'}
       data-size=${this.size ?? nothing} ?data-icon=${this.iconOnly} ?disabled=${this.disabled} aria-label=${this.iconOnly ? text : nothing} @click=${this.share}>
       ${icon}${this.iconOnly ? nothing : html`<span>${text}</span>`}

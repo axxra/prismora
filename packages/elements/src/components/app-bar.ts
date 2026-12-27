@@ -172,7 +172,7 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
     const showBack = this.back !== undefined && this.back !== null && (this.showBack === 'always' || touch);
     return html`<header class="pm-app-bar" part="base" ?data-touch=${touch} ?data-stack=${touch && this._size === 'phone'}>
       ${toggle ? html`<button type="button" class="pm-app-bar-btn" part="nav-toggle" aria-label=${this.menuLabel ?? translate(this, 'Menu')} aria-expanded=${expanded === undefined ? nothing : String(expanded)} @click=${this.#onMenu}>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` : nothing}
+        ${lineIcon('M4 6h16M4 12h16M4 18h16')}</button>` : nothing}
       ${showBack ? (this.back
         ? html`<a class="pm-app-bar-btn" part="back" href=${appUrl(this.back) ?? nothing} aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${lineIcon(BEFORE)}</a>`
         : html`<button type="button" class="pm-app-bar-btn" part="back" aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${lineIcon(BEFORE)}</button>`) : nothing}

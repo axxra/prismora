@@ -1,3 +1,4 @@
+import { lineIcon } from '../named-icon';
 import { holdsFocus } from '../focused';
 import { holds } from '../event-target';
 import type { On } from '../listener';
@@ -263,7 +264,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
       </div>
       <div class="pm-color-sliders">
         ${hasEye ? html`<button type="button" class="pm-input-action" aria-label=${translate(this, 'Pick a colour from the screen')} ?disabled=${dis} @click=${this.#eyedrop}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></button>` : nothing}
+          ${lineIcon('M2 22l1-1h3l9-9M3 21v-3l9-9M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4z')}</button>` : nothing}
         <div class="pm-color-tracks">
           <input type="range" class="pm-color-hue" aria-label=${translate(this, 'Hue')} min="0" max="360" step="1" .value=${live(String(Math.round(c.h)))} ?disabled=${dis}
             @input=${(e: On<HTMLInputElement>) => this.#set({ ...this._hsva, h: +e.currentTarget.value }, false)}

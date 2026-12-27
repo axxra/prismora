@@ -225,13 +225,14 @@ export function parseMarkdown(source: string): MdBlock[] {
 }
 
 /** How many spaces a line starts with. */
-const leading = (line: string): number => line.length - line.replace(/^ +/, '').length;
+const leading = (line: string): number => line.search(/[^ ]|$/);
 
 function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
   if (depth >= 24) return [{ t: 'p', c: [lines.join('\n')] }];
   const out: MdBlock[] = [];
   let i = 0;
   const at = (n: number): string => lines[n] ?? '';
+  const tableAt = (n: number): boolean => at(n).includes('|') && DIVIDER.test(at(n + 1)) && at(n + 1).includes('-');
   const push = (block: MdBlock, from: number, end = '') => { if (top) block.raw = lines.slice(from, i).join('\n') + end; out.push(block); };
   while (i < lines.length) {
     const line = at(i);
@@ -256,14 +257,14 @@ function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
 
     if (QUOTE.test(line)) {
       const body: string[] = [];
-      while (i < lines.length && QUOTE.test(at(i))) body.push(at(i++).replace(QUOTE, ''));
+      while (QUOTE.test(at(i))) body.push(at(i++).replace(QUOTE, ''));
       const name = NOTE.exec(body[0] ?? '')?.[1]?.toLowerCase();
       const note = NOTES.find((one) => one === name);
       push({ t: 'quote', ...(note ? { note } : {}), blocks: blocks(note ? body.slice(1) : body, false, depth + 1) }, from);
       continue;
     }
 
-    if (line.includes('|') && i + 1 < lines.length && DIVIDER.test(at(i + 1)) && at(i + 1).includes('-')) {
+    if (tableAt(i)) {
       const head = cells(line);
       const align = cells(at(i + 1)).map((c) => (/^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'end' : /^:-+/.test(c) ? 'start' : undefined));
       if (align.length === head.length) {
@@ -283,9 +284,7 @@ function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
       const ordered = /\d/.test(bullet);
       const kind = ordered ? bullet.slice(-1) : bullet;
       const list: MdBlock & { t: 'list' } = { t: 'list', ordered, start: ordered ? Number.parseInt(bullet, 10) : 1, items: [] };
-      while (i < lines.length) {
-        const m = ITEM.exec(at(i));
-        if (!m) break;
+      for (let m; (m = ITEM.exec(at(i))); ) {
         const [whole, before = '', marker = '', space = ''] = m;
         if (ordered ? !/\d/.test(marker) || marker.slice(-1) !== kind : marker !== kind) break;
         // The item's text starts after its marker; lines indented that far (or a paragraph simply continuing) belong to it.
@@ -313,7 +312,7 @@ function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
         const task = /^\[([ xX])\][ \t]+/.exec(first);
         if (task) body[0] = first.slice(task[0].length);
         list.items.push({ ...(task ? { task: task[1] !== ' ' } : {}), blocks: blocks(body, false, depth + 1) });
-        while (i + 1 < lines.length && !at(i).trim() && ITEM.test(at(i + 1))) i++;
+        while (!at(i).trim() && ITEM.test(at(i + 1))) i++;
       }
       // The empty line before what is no item of this list is not in it.
       if (!at(i - 1).trim()) i--;
@@ -324,7 +323,7 @@ function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
 
     const para: string[] = [line.trimStart()];
     for (i++; at(i).trim() && !startsBlock(at(i)); i++) {
-      if (at(i).includes('|') && i + 1 < lines.length && DIVIDER.test(at(i + 1)) && at(i + 1).includes('-')) break;
+      if (tableAt(i)) break;
       para.push(at(i).trimStart());
     }
     push({ t: 'p', c: parseInline(para.join('\n')) }, from);

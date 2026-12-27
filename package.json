@@ -21,7 +21,7 @@
     "build:brand": "bun tools/build-brand.ts",
     "build:elements": "NODE_ENV=production bun tools/build-elements.ts",
     "icons": "bun tools/build-icons.ts",
-    "manifest": "cd packages/elements && cem analyze --litelement --globs 'src/components/*.ts' --globs src/base.ts --globs src/light-element.ts --outdir . && cd ../.. && bun tools/manifest.ts",
+    "manifest": "cd packages/elements && cem analyze --litelement --globs 'src/components/*.ts' --globs src/base.ts --globs src/light-element.ts --globs src/nested-picker.ts --outdir . && cd ../.. && bun tools/manifest.ts",
     "codegen": "bun tools/codegen-wrappers.ts",
     "typecheck:site": "cd apps/site && bun run check",
     "typecheck:wrappers": "cd packages/elements && tsc -p tsconfig.react.json && tsc -p tsconfig.vue.json && tsc -p tsconfig.solid.json && tsc -p tsconfig.angular.json && bunx svelte-check --tsconfig tsconfig.svelte.json --threshold error",

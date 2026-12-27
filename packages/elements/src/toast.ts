@@ -97,7 +97,7 @@ function parts() {
   icon.ariaHidden = 'true';
   close.type = 'button';
   Object.assign(close.dataset, { variant: 'ghost', tone: 'neutral', size: 'xs', icon: '' });
-  close.append(drawIcon(`<path d="${CLOSE}"/>`));
+  close.append(drawIcon(CLOSE));
   return [icon, part('div', 'pm-toast-title'), part('div', 'pm-toast-body'), close] as const;
 }
 
@@ -130,7 +130,7 @@ export function toast(opts: ToastOptions | string): () => void {
     if (n.tone || n.title) current.loading = n.loading;
     const tone = current.tone ?? 'neutral';
     el.dataset['tone'] = tone;
-    icon.replaceChildren(current.loading ? part('span', 'pm-toast-spinner') : drawIcon(`<path d="${toneShape(tone)}"/>`));
+    icon.replaceChildren(current.loading ? part('span', 'pm-toast-spinner') : drawIcon(toneShape(tone)));
     title.textContent = current.title ?? '';
     body.textContent = current.description ?? '';
     body.hidden = !current.description;

@@ -1,3 +1,5 @@
+import { CHECK } from '../shapes';
+import { lineIcon } from '../named-icon';
 import toneCss from '../styles/tone';
 import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -79,8 +81,8 @@ export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
   override render() {
     const text = this.#text;
     const icon = this._copied
-      ? html`<svg class="pm-copy-done" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
-      : html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>`;
+      ? html`<svg class="pm-copy-done" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d=${CHECK}></path></svg>`
+      : lineIcon('M10 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8');
     return html`<button type="button" class="pm-button" part="base" data-variant=${this.variant ?? 'ghost'} data-tone=${this._copied ? 'success' : nothing}
       data-size=${this.size ?? 'sm'} ?data-icon=${!this.showLabel} ?disabled=${this.disabled} aria-label=${this.showLabel ? nothing : text} @click=${this.copy}>
       ${icon}${this.showLabel ? html`<span>${text}</span>` : nothing}

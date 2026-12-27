@@ -245,6 +245,12 @@ function eventMap(name: string, file: string): Map<string, string> | undefined {
 /** Every class the analyzer saw: its module and the class it extends. */
 const classes = new Map<string, { file: string; superclass?: string | undefined }>(cem.modules.flatMap((m: { path: string; declarations?: { kind: string; name: string; superclass?: { name: string } }[] }) =>
   (m.declarations ?? []).filter((d) => d.kind === 'class').map((d) => [d.name, { file: m.path, superclass: d.superclass?.name }] as const)));
+// A base class the analyzer did not read would take its attributes, methods and form association with it, silently.
+/** What is not ours to read (`NativeElement` is HTMLElement, or an empty class on a server). */
+const PLATFORM_CLASSES = new Set(['LitElement', 'HTMLElement', 'NativeElement', 'Event', 'CustomEvent', 'Error', 'EventTarget']);
+for (const [name, { file, superclass }] of classes) {
+  if (superclass && !classes.has(superclass) && !PLATFORM_CLASSES.has(superclass)) throw new Error(`${file}: ${name} extends ${superclass}, which is in no file that "bun run manifest" reads. Add its file as a --globs there (package.json).`);
+}
 /** The event map of a class: `<ClassName>Events` in its module, or else the map of the class it extends (`PmDrawer` fires what `PmDialog` fires). */
 function eventsOf(className: string): { name: string; file: string; map: Map<string, string> } | undefined {
   for (let name: string | undefined = className; name; name = classes.get(name)?.superclass) {

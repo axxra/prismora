@@ -3,7 +3,6 @@
  * scroll locking, focus trapping and touch gestures. Each returns a function that undoes it, so they fit any
  * framework's cleanup hook. Nothing runs on import, and each is a no-op where there is no document.
  */
-import { closestTarget } from '../event-target';
 import { focused, focusOn } from '../focused';
 import { sectionOf } from '../id-ref';
 import { isMac } from '../is-mac';
@@ -160,7 +159,7 @@ export function part(scope: ParentNode, selector: string): Element {
   if (!el) throw new Error(`Nothing matches ${selector} in this markup`);
   return el;
 }
-export { closestTarget };
+export { closestTarget } from '../event-target';
 /** `part` by `data-ref` (or another attribute): `const ref = refs(root)`, then `ref('total')` or `ref<PmInput>('email')`. */
 export const refs = (root: ParentNode, attribute = 'data-ref') =>
   <T extends Element = HTMLElement>(name: string): T => part<T>(root, `[${attribute}="${name}"]`);

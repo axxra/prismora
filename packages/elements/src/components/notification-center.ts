@@ -2,13 +2,13 @@ import type { On } from '../listener';
 import { appUrl } from '../safe-url';
 import toneCss from '../styles/tone';
 import { msg as translate } from '../messages';
-import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { say } from '../announce';
 import { PmElement, defineElement } from '../base';
 import { countLabel, formatCount } from '../count';
 import { elementLocale } from '../locale';
-import { namedIcon } from '../named-icon';
+import { lineIcon, namedIcon } from '../named-icon';
 import { fallbackPosition } from '../position';
 import { enableSheetDrag, isCompact } from '../sheet';
 import { showFilled, slotHidden } from '../slot';
@@ -36,10 +36,8 @@ export interface PmNotificationCenterEvents extends TransitionEvents {
   'pm-close': void;
 }
 
-// The paths are `svg` templates: in an `html` one they would be HTML elements, which draw nothing.
-const icon = (body: SVGTemplateResult) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-const BELL = icon(svg`<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>`);
-const CHECKS = icon(svg`<path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path>`);
+const BELL = lineIcon('M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0');
+const CHECKS = lineIcon('M18 6L7 17l-5-5M22 10l-7.5 7.5L13 16');
 
 /**
  * Notification center: a bell with the unread count that opens a panel of notifications grouped by day.

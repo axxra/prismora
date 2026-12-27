@@ -9,7 +9,7 @@ import { buildUrl, fetchJson, field, isAbort, pick } from '../remote';
 import { nameHost } from '../named-host';
 import treeCss from '../styles/tree';
 import { arrowIcon, namedIcon } from '../named-icon';
-import { AFTER } from '../shapes';
+import { AFTER, CHECK } from '../shapes';
 
 /** One tree item as data (for `appendItems`, `loader` results via `mapItem`). */
 export interface TreeItemData {
@@ -470,9 +470,8 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
           @click=${this.#onToggle} aria-hidden="true">${this.loading
             ? html`<span class="pm-tree-spinner"></span>`
             : arrowIcon(AFTER)}</span>
-        ${box ? html`<span class="pm-tree-check" part="checkbox" aria-hidden="true" data-state=${this.indeterminate ? 'mixed' : this.checked ? 'checked' : 'unchecked'}>${this.indeterminate
-          ? html`<svg viewBox="0 0 24 24" width="0.8em" height="0.8em" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg>`
-          : this.checked ? html`<svg viewBox="0 0 24 24" width="0.8em" height="0.8em" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : nothing}</span>` : nothing}
+        ${box ? html`<span class="pm-tree-check" part="checkbox" aria-hidden="true" data-state=${this.indeterminate ? 'mixed' : this.checked ? 'checked' : 'unchecked'}>${this.indeterminate || this.checked
+          ? html`<svg viewBox="0 0 24 24" width="0.8em" height="0.8em" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d=${this.indeterminate ? 'M6 12h12' : CHECK}></path></svg>` : nothing}</span>` : nothing}
         <slot name="icon">${namedIcon(this.icon)}</slot>
         <span part="label" style="flex: 1; min-inline-size: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap"><slot name="label" tabindex=${tab}>${this.#label()}</slot></span>
         <slot name="end" tabindex=${tab}></slot>

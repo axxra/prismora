@@ -45,7 +45,7 @@
   "overrides": [
     {
       "includes": [
-        "packages/*/test/**", "packages/{fonts,cli,mcp}/src/**", "tools/**", "tests/**", "apps/site/src/**"
+        "packages/*/test/**", "tools/**", "tests/**", "apps/site/src/**"
       ],
       "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
     }

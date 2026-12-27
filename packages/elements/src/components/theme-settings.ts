@@ -1,3 +1,5 @@
+import { MODE_ICONS } from '../theme/switch';
+import { arrowIcon } from '../named-icon';
 import type { On } from '../listener';
 import { msg as translate, type MessageKey } from '../messages';
 import toneCss from '../styles/tone';
@@ -41,12 +43,6 @@ const GROUPS: { key: ThemeSettingKey; label: MessageKey }[] = [
   { key: 'motion', label: 'Motion' },
   { key: 'transition', label: 'Theme transition' },
 ];
-const ICONS: Record<Mode, string> = {
-  light: 'M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
-  dark: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
-  system: 'M4 5h16v11H4zM9 20h6M12 16v4',
-};
-
 /**
  * Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any
  * value), text size, motion and theme transition.
@@ -227,7 +223,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
         <div class="pm-segmented" data-size="sm" role="radiogroup" aria-labelledby="ts-mode" aria-description=${why || nothing} title=${why || nothing}>
           ${MODES.map((m) => html`<label class="pm-segment" ?data-checked=${mode === m} ?data-disabled=${!!why}>
             <input type="radio" name="mode" value=${m} ?disabled=${!!why} .checked=${mode === m} @change=${() => this.set('mode', m)} />
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[m]}></path></svg>${word(m)}</label>`)}
+            ${arrowIcon(MODE_ICONS[m])}${word(m)}</label>`)}
         </div>
       </div>
       ${themes.length ? select('theme', 'Theme', themes, 'Default') : nothing}

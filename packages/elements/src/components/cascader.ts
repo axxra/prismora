@@ -1,22 +1,11 @@
-import { holds } from '../event-target';
 import { held } from '../composing';
-import { defaultMessage, msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { type Size, defineElement } from '../base';
 import { normalizeOptions, textOf } from '../choices';
-import { FieldValidity } from '../field-validity';
-import { PmFieldElement } from './field-element';
-import { enableSheetDrag } from '../sheet';
-import { attachBelow, hidePopup, showPopup } from '../floating';
+import { PmNestedPicker } from '../nested-picker';
 import { lineIcon } from '../named-icon';
 import { reducedMotion } from '../reduced-motion';
 import { CHECK } from '../shapes';
-import { transitionSheet } from '../transition-sheet';
-import fieldCss from '../styles/field';
-import inputCss from '../styles/input';
-import listboxCss from '../styles/listbox';
-import pickersCss from '../styles/pickers';
-import sheetCss from '../styles/sheet';
 import type { TransitionName } from '../transition';
 
 export interface CascaderOption { value: string; label: string; disabled?: boolean | undefined; children?: CascaderOption[] }
@@ -48,14 +37,12 @@ export interface PmCascaderEvents { 'pm-change': { value: string; path: string[]
  * @example <pm-cascader label="Location" name="city" options='[{"value":"de","label":"Germany","children":[{"value":"ber","label":"Berlin"}]}]'></pm-cascader>
  * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its panel opens and closes (default scale, from the field; a phone sheet slides up).
  */
-export class PmCascader extends PmFieldElement<PmCascaderEvents> {
+export class PmCascader extends PmNestedPicker<PmCascaderEvents> {
   static override componentName = 'cascader';
-  static override shadowRootOptions = { ...PmFieldElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     options: { type: Array }, value: {}, name: { reflect: true }, label: {}, placeholder: {}, hint: {}, error: {}, size: { reflect: true },
     required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, anyLevel: { type: Boolean, attribute: 'any-level' },
-    separator: {}, hideLabel: { type: Boolean, attribute: 'hide-label' }, _open: { state: true }, _trail: { state: true }, _point: { state: true },
+    separator: {}, hideLabel: { type: Boolean, attribute: 'hide-label' }, _trail: { state: true }, _point: { state: true },
   };
   /** How its popup opens and closes: the `transition` attribute. */
   declare transition?: TransitionName | undefined;
@@ -85,45 +72,27 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   declare anyLevel: boolean;
   /** Text between the levels in the field (default " / "). */
   declare separator: string;
-  declare _open: boolean;
   /** Highlighted option per column: values from the top level down. The last entry is the keyboard cursor. */
   declare _trail: string[];
   /** The option under the mouse: the highlighted one, and the columns stay as they are on the way to it. */
   declare _point?: { value: string; depth: number } | undefined;
-  protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.path.length && !this.off && !this.readonly,
-    missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
-  });
-  /** The value when first connected (a move in the page is not a new default). */
-  #default?: string | undefined;
-  #detach?: (() => void) | undefined;
-
   constructor() {
     super();
     this.options = []; this.value = ''; this.label = 'Choose'; this.placeholder = 'Select…'; this.required = false; this.disabled = false;
-    this.anyLevel = false; this.separator = ' / '; this.hideLabel = false; this._open = false; this._trail = [];
+    this.anyLevel = false; this.separator = ' / '; this.hideLabel = false; this._trail = [];
   }
-  override connectedCallback() { super.connectedCallback(); this.#default ??= this.value; this.addEventListener('focusout', this.#onFocusOut); }
-  override disconnectedCallback() { super.disconnectedCallback(); this.removeEventListener('focusout', this.#onFocusOut); this.#detach?.(); this.#detach = undefined; }
-  formResetCallback() { this.value = this.#default ?? ''; this.resetDone(); }
   protected override restore(text: string) { this.value = text; }
 
   get #options(): CascaderOption[] { return normalizeOptions(this.options); }
   /** The chosen option and its parents, top level first; empty while no option has the value. */
   get path(): CascaderOption[] { return optionPath(this.#options, textOf(this.value)); }
 
-  #onFocusOut = (e: FocusEvent) => { if (!holds(this, e.relatedTarget)) queueMicrotask(() => { if (!this.matches(':focus-within')) this.#close(); }); };
-  #open() {
-    if (this._open || this.off || this.readonly) return;
+  protected override answered() { return this.path.length > 0; }
+  protected override begin() {
     const path = this.path.map((o) => o.value);
     this._trail = path.length ? path : this.#options.length ? [this.#firstEnabled(this.#options)] : [];
-    this._open = true;
   }
-  #close(focus = false) {
-    if (!this._open) return;
-    this._open = false; this._point = undefined;
-    if (focus) this.renderRoot.querySelector<HTMLElement>('button')?.focus();
-  }
+  protected override closeList(focus = false) { this._point = undefined; super.closeList(focus); }
   #firstEnabled(list: CascaderOption[]): string { return (list.find((o) => !o.disabled) ?? list[0])?.value ?? ''; }
   /** Columns to show: the top level, then the children of each highlighted option. */
   #columns(): CascaderOption[][] {
@@ -141,7 +110,7 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
     this.value = o.value;
     this.field.touch();
     this.emit('pm-change', { value: o.value, path: this.path.map((p) => p.value) });
-    this.#close(true);
+    this.closeList(true);
   }
   /** Clear the value. */
   clear() { if (!textOf(this.value)) return; this.value = ''; this.emit('pm-change', { value: '', path: [] }); }
@@ -151,10 +120,10 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
     if (p) this._trail = [...this._trail.slice(0, p.depth), p.value];
     this._point = undefined;
   }
-  #onKey = (e: KeyboardEvent) => {
+  protected override onKey = (e: KeyboardEvent) => {
     if (held(e)) return;
     if (!this._open) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); this.#open(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); this.openList(); }
       return;
     }
     this.#goTo();
@@ -179,8 +148,8 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
       if (!cur || cur.disabled) return;
       if (cur.children?.length && !this.anyLevel) this._trail = [...this._trail, this.#firstEnabled(cur.children)];
       else this.#choose(cur);
-    } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.#close(true); }
-    else if (e.key === 'Tab') this.#close();
+    } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.closeList(true); }
+    else if (e.key === 'Tab') this.closeList();
   };
   #click(o: CascaderOption, depth: number) {
     if (o.disabled) return;
@@ -196,32 +165,17 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   protected override syncFormValue() { this.setFormValue(this.path.at(-1)?.value ?? null, textOf(this.value)); }
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
-    const popup = this.renderRoot.querySelector<HTMLElement>('.pm-listbox-popup');
-    const trigger = this.renderRoot.querySelector<HTMLElement>('button');
-    if (!popup || !trigger) return;
-    if (this._open) {
-      showPopup(popup);
-      this.#detach ??= attachBelow(popup, trigger, { matchWidth: false, sheet: true, drag: (el) => enableSheetDrag(el, () => this.#close(true)) });
-      // Only when the highlight moved: a column swiped to stays where it is when something else is drawn.
-      if (changed.has('_open') || changed.has('_trail') || changed.has('options')) for (const el of this.renderRoot.querySelectorAll('[data-active], [data-open]')) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    } else { this.#detach?.(); this.#detach = undefined; hidePopup(popup); }
+    // Only when the highlight moved: a column swiped to stays where it is when something else is drawn.
+    if (this.placeList(false) && (changed.has('_open') || changed.has('_trail') || changed.has('options'))) for (const el of this.renderRoot.querySelectorAll('[data-active], [data-open]')) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   override render() {
-    const [label, own] = this.named(this.label, 'Choose');
     const path = this.path;
     const value = path.at(-1)?.value;
     const cols = this._open ? this.#columns() : [];
     const cursor = this._point?.value ?? this._trail[this._trail.length - 1];
-    const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
-      <span class=${this.hideLabel || !own ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
-      <button type="button" class="pm-input pm-picker-trigger" part="base" data-size=${this.size ?? nothing} role="combobox" aria-haspopup="tree" aria-expanded=${String(this._open)} aria-controls="pop"
-        aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.off}
-        aria-activedescendant=${this._open && cursor ? `o-${cursor}` : nothing}
-        @click=${() => (this._open ? this.#close() : this.#open())} @keydown=${this.#onKey}>
-        <span class="pm-picker-value" id="v" ?data-placeholder=${!path.length}>${path.length ? path.map((o) => o.label).join(this.separator) : defaultMessage(this, 'placeholder', this.placeholder, 'Select…')}</span>
-      </button>
+      ${this.trigger(this.named(this.label, 'Choose'), 'pop', cursor && `o-${cursor}`, path.map((o) => o.label).join(this.separator))}
       <div class="pm-listbox-popup pm-cascader-panel" id="pop" popover="manual" part="popup" role="tree" aria-labelledby="l" @pointerdown=${(e: Event) => e.preventDefault()} @pointerleave=${() => (this._point = undefined)}>
         ${cols.map((col, depth) => html`<ul class="pm-listbox" role="group">
           ${col.map((o) => html`<li class="pm-option" role="treeitem" id="o-${o.value}" aria-selected=${String(o.value === value)} aria-disabled=${o.disabled ? 'true' : nothing}

@@ -1,3 +1,5 @@
+import { lineIcon } from '../named-icon';
+import { CHECK, CLOSE } from '../shapes';
 import { holds } from '../event-target';
 import type { On } from '../listener';
 import { composing } from '../composing';
@@ -126,7 +128,6 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
 
   override render() {
     const label = defaultMessage(this, 'label', this.label, 'Text');
-    const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}/></svg>`;
     if (this._editing) {
       // The focus stays in the text while a button is pressed. (Safari gives a button no focus: the text would be left, and saved, before the cross hears of the press.)
       const keep = (e: Event) => e.preventDefault();
@@ -135,8 +136,8 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
           maxlength=${this.maxlength ?? nothing} aria-invalid=${this._error ? 'true' : nothing} aria-describedby=${this._error ? 'err' : nothing}
           @input=${(e: On<HTMLInputElement>) => { this.#draft = e.currentTarget.value; if (this._error) this._error = false; }}
           @keydown=${this.#onKey}>
-        <button type="button" class="pm-button" data-variant="soft" data-size="sm" data-icon aria-label=${defaultMessage(this, 'save-label', this.saveLabel, 'Save')} @mousedown=${keep} @click=${() => this.save()}>${icon('M5 12.5l4.5 4.5L19 7.5')}</button>
-        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${defaultMessage(this, 'cancel-label', this.cancelLabel, 'Cancel')} @mousedown=${keep} @click=${() => this.cancel()}>${icon('M6 6l12 12M18 6L6 18')}</button>
+        <button type="button" class="pm-button" data-variant="soft" data-size="sm" data-icon aria-label=${defaultMessage(this, 'save-label', this.saveLabel, 'Save')} @mousedown=${keep} @click=${() => this.save()}>${lineIcon(CHECK)}</button>
+        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${defaultMessage(this, 'cancel-label', this.cancelLabel, 'Cancel')} @mousedown=${keep} @click=${() => this.cancel()}>${lineIcon(CLOSE)}</button>
         ${this._error ? html`<span class="err" id="err" role="alert">${translate(this, '{label} cannot be empty.', { label })}</span>` : nothing}
       </span>`;
     }
@@ -145,7 +146,7 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
       <span class="text pm-input-text" part="base" role="button" tabindex=${this.disabled ? -1 : 0} aria-label=${translate(this, '{label}: {value}. Edit', { label, value })}
         aria-disabled=${this.disabled ? 'true' : nothing} ?data-empty=${!this.value} @click=${() => this.edit()}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'F2') { e.preventDefault(); this.edit(); } }}>${value}</span>
-      ${this.disabled ? nothing : html`<button type="button" class="pm-button pencil" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon tabindex="-1" aria-hidden="true" @click=${() => this.edit()}>${icon('M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3zM14 7l3 3')}</button>`}
+      ${this.disabled ? nothing : html`<button type="button" class="pm-button pencil" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon tabindex="-1" aria-hidden="true" @click=${() => this.edit()}>${lineIcon('M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3zM14 7l3 3')}</button>`}
     </span>`;
   }
 }
