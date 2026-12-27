@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSelect } from '@prismora/elements/select';
+  import type { EventOn } from '../own';
   import '#element/select';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -58,7 +59,7 @@
   const handlePmOpenEnd = (e: CustomEvent<EventDetail<PmSelect, 'pm-open-end'>>) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e); };
   const handlePmCloseStart = (e: CustomEvent<EventDetail<PmSelect, 'pm-close-start'>>) => { if (!ownEvent(e)) return; onPmCloseStart?.(e); };
   const handlePmCloseEnd = (e: CustomEvent<EventDetail<PmSelect, 'pm-close-end'>>) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e); };
-  const handlePmInput = (e: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmInput?.(e); };
+  const handlePmInput = (e: EventOn<PmSelect, 'pm-input'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmInput?.(e); };
   const handlePmChange = (e: CustomEvent<EventDetail<PmSelect, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { optionsPath: 'options-path', valueKey: 'value-key', labelKey: 'label-key', groupKey: 'group-key', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };

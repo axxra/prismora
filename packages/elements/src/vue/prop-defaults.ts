@@ -2,7 +2,7 @@
 import { nextTick, type PropType, type VNode } from 'vue';
 import { afterReset, showGiven } from '../form-reset';
 import { ownProperty } from '../own';
-export { checkedIn, numberIn, ownEvent, textIn } from '../own';
+export { ownEvent } from '../own';
 
 /** A boolean. The default says that one not given is not given: Vue's own is `false` then. */
 export const flag = { type: Boolean, default: undefined };
@@ -44,7 +44,7 @@ export function restoreDefaults(next: VNode, prior: VNode | null) {
  * After a form reset. What the app gives as `:value` is shown again, as on Vue's own fields. A `v-model` follows the field,
  * which is back at its default. (Vue leaves that of its own fields as it was: the old text is back with the next drawing.)
  */
-export const followReset = (props: Record<string, unknown>, prop = '', follow?: (field: HTMLElement) => void) => ({ el }: VNode) => {
+export const followReset = <E extends HTMLElement>(props: Record<string, unknown>, prop = '', follow?: (field: E) => void) => ({ el }: VNode<E>) => {
   if (el instanceof HTMLElement) afterReset(el, () => {
     showGiven(el, props);
     follow?.(el);

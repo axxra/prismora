@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmInput } from '@prismora/elements/input';
+  import type { EventOn } from '../own';
   import '#element/input';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -55,7 +56,7 @@
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmClear, onPmInput, onPmChange, end, start, ...rest }: Props = $props();
   const handlePmClear = (e: CustomEvent<EventDetail<PmInput, 'pm-clear'>>) => { if (!ownEvent(e)) return; onPmClear?.(e); };
-  const handlePmInput = (e: CustomEvent<EventDetail<PmInput, 'pm-input'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmInput?.(e); };
+  const handlePmInput = (e: EventOn<PmInput, 'pm-input'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmInput?.(e); };
   const handlePmChange = (e: CustomEvent<EventDetail<PmInput, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { strength: 'strength', iconStart: 'icon-start', iconEnd: 'icon-end', clearable: 'clearable', passwordToggle: 'password-toggle', showCount: 'show-count', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };

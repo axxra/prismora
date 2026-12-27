@@ -3643,7 +3643,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
-      "values: string",
+      "values: json",
     ],
     "events": [
       "pm-change",

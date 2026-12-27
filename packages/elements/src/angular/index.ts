@@ -56,7 +56,7 @@ export class PmCheckedAccessor implements ControlValueAccessor {
   registerOnChange(fn: (v: boolean) => void) { this.#onChange = fn; }
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
-  @HostListener('pm-change', ['$event']) onEvent(e: Event) { if (e.target === this.#el.nativeElement) this.#onChange(this.#model = Boolean(told(e, 'checked') ?? this.#el.nativeElement.checked)); }
+  @HostListener('pm-change', ['$event']) onEvent(e: Event) { if (e.target === this.#el.nativeElement) { const on = told(e, 'checked'); this.#onChange(this.#model = typeof on === 'boolean' ? on : this.#el.nativeElement.checked); } }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 

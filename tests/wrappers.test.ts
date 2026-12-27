@@ -24,6 +24,7 @@ import manifest from '../packages/elements/components.json';
 import { ENTERED } from '../packages/elements/src/form-reset';
 import { CONTROLS } from '../packages/elements/test/forms/controls';
 import type {} from '../packages/elements/test/angular/validity';
+import type {} from '../packages/elements/test/forms/models';
 import { STORED } from '../packages/elements/test/in-use';
 import type {} from '../packages/elements/test/svelte/slots';
 import * as vueServer from '../packages/elements/test/vue/forms-server';
@@ -122,6 +123,11 @@ beforeAll(async () => {
   write('angular', 'validity', '<app-forms></app-forms>');
   await build('solid', 'solid/forms.tsx', [await solid()]);
   write('solid', 'forms');
+  await build('vue', 'vue/models.ts');
+  await build('svelte', 'svelte/models.ts', [await svelte('client')]);
+  await build('angular', 'angular/models.ts', [angular]);
+  await build('solid', 'solid/models.tsx', [await solid()]);
+  for (const name of ['vue', 'svelte', 'angular', 'solid']) write(name, 'models', name === 'angular' ? '<app-forms></app-forms>' : '');
   server = serve(dir);
   browser = await launch();
   // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
@@ -604,6 +610,19 @@ for (const name of ['react', 'vue', 'svelte']) {
         expect({ value, wrong: await page.evaluate((v) => window.wrongDefaults(v), value) }).toEqual({ value, wrong: [] });
       }
     });
+  });
+}
+
+// The pages models.*: see packages/elements/test/forms/models.ts.
+for (const name of ['vue', 'svelte', 'angular', 'solid']) {
+  test(`${name}: a model gets what its own field holds, as it is, and nothing of a field inside it`, async () => {
+    const page = await browser.newPage();
+    page.on('pageerror', (e) => errors.push(`${name} models: ${e.message}`));
+    await page.goto(`http://localhost:${server.port}/${name}/models.html`);
+    await page.waitForFunction(() => 'wrongModels' in window);
+    // A reset reaches a model in Vue. In Svelte it empties the variable (test above), Angular's forms reset their own model.
+    expect(await page.evaluate((asked) => window.wrongModels(asked), { resets: name === 'vue', checks: name === 'angular' })).toEqual([]);
+    await page.close();
   });
 }
 

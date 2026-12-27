@@ -4347,7 +4347,7 @@ declare module 'solid-js' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
-        'prop:values'?: string;
+        'prop:values'?: NonNullable<PmTreeSelect['values']>;
         'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:options'?: NonNullable<PmTreeSelect['options']>;
         'prop:value'?: string;
@@ -8749,7 +8749,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
-        'prop:values'?: string;
+        'prop:values'?: NonNullable<PmTreeSelect['values']>;
         'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:options'?: NonNullable<PmTreeSelect['options']>;
         'prop:value'?: string;

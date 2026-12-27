@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmToggleGroup } from '@prismora/elements/toggle-group';
+  import type { EventOn } from '../own';
   import '#element/toggle-group';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -37,7 +38,7 @@ read `values` when a toggle's value can hold a comma. The list also holds a valu
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
-  const handlePmChange = (e: CustomEvent<EventDetail<PmToggleGroup, 'pm-change'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmChange?.(e); };
+  const handlePmChange = (e: EventOn<PmToggleGroup, 'pm-change'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { multiple: 'multiple', required: 'required', disabled: 'disabled', readonly: 'readonly' };
   let element: PmToggleGroup | undefined = $state();

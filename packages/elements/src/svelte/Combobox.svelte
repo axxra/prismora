@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCombobox } from '@prismora/elements/combobox';
+  import type { EventOn } from '../own';
   import '#element/combobox';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -66,7 +67,7 @@ value that no option has now. */
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, onPmSearch, onPmCreate, onPmLoad, onPmLoadError, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, ...rest }: Props = $props();
-  const handlePmChange = (e: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmChange?.(e); };
+  const handlePmChange = (e: EventOn<PmCombobox, 'pm-change'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmChange?.(e); };
   const handlePmSearch = (e: CustomEvent<EventDetail<PmCombobox, 'pm-search'>>) => { if (!ownEvent(e)) return; onPmSearch?.(e); };
   const handlePmCreate = (e: CustomEvent<EventDetail<PmCombobox, 'pm-create'>>) => { if (!ownEvent(e)) return; onPmCreate?.(e); };
   const handlePmLoad = (e: CustomEvent<EventDetail<PmCombobox, 'pm-load'>>) => { if (!ownEvent(e)) return; onPmLoad?.(e); };

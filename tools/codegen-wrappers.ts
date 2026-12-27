@@ -100,21 +100,21 @@ const TYPES = `export type { ${dataTypes.filter((t) => !wrapperNames.has(t)).joi
 
 /** The controls that hold what a person enters: a form reset changes that, so their wrappers follow it (form-reset.ts). */
 const isEntered = (c: ApiComponent) => c.formAssociated && c.events.some((e) => e.name === 'pm-change' || e.name === 'pm-input');
-/** What a wrapper reads from a field (src/own.ts), by the type of what it holds. */
-const READS: Partial<Record<ApiAttribute['type'], string>> = { string: 'textIn', number: 'numberIn', boolean: 'checkedIn' };
-interface Model { prop: 'value' | 'checked'; event: string; attribute: ApiAttribute; read: string }
+interface Model { prop: 'value' | 'checked'; event: string; attribute: ApiAttribute }
 /** value-bearing form controls get v-model / bind:value; checkboxes use `checked`. */
 function modelOf(c: ApiComponent): Model | undefined {
   if (!isEntered(c)) return undefined;
   for (const prop of ['checked', 'value'] as const) {
     const attribute = c.attributes.find((a) => a.property === prop);
-    if (!attribute) continue;
-    const read = READS[attribute.type];
-    if (!read) throw new Error(`${c.tag}: no wrapper can read a \`${prop}\` that holds ${attribute.type}`);
-    return { prop, attribute, read, event: prop === 'value' && c.events.some((e) => e.name === 'pm-input') ? 'pm-input' : 'pm-change' };
+    if (attribute) return { prop, attribute, event: prop === 'value' && c.events.some((e) => e.name === 'pm-input') ? 'pm-input' : 'pm-change' };
   }
   return undefined;
 }
+/**
+ * The event that a wrapper's own listener gets. That of a model reads the field it is on: `currentTarget` has the type of the
+ * element, so what goes to the app is the element's property as it is, never converted.
+ */
+const heardType = (c: ApiComponent, event: string, model: Model | undefined, rows: Rows) => (model?.event === event ? `EventOn<${classType(c, rows)}, '${event}'>` : eventType(c, event, rows));
 
 /** `checks`: files of test/<fw> to check too: type tests, what an app may and may not write against the wrappers, and pages no test imports. */
 function tsconfig(fw: string, extra: Record<string, unknown> = {}, checks: string[] = []) {
@@ -256,8 +256,8 @@ function vueHandlers(c: ApiComponent, model: Model | undefined): string[] {
   return c.events.map((e) => {
     // The app takes the element away itself when it listens: the element must not do it as well.
     const left = removesNode(c.tag, e.name) ? `if (instance?.vnode.props?.['${eventProp(e.name)}'] || instance?.vnode.props?.['on${cap(e.name)}']) ev.preventDefault(); ` : '';
-    const entered = model?.event === e.name ? ' entered(ev.target);' : '';
-    return `      p['on${cap(e.name)}'] = (ev: ${eventType(c, e.name, 'given')}) => { if (!ownEvent(ev)) return; ${left}emit('${e.name}', ev);${entered} };`;
+    const entered = model?.event === e.name ? ` emit('update:modelValue', ev.currentTarget.${model.prop});` : '';
+    return `      p['on${cap(e.name)}'] = (ev: ${heardType(c, e.name, model, 'given')}) => { if (!ownEvent(ev)) return; ${left}emit('${e.name}', ev);${entered} };`;
   });
 }
 
@@ -275,7 +275,7 @@ function vueComponent(c: ApiComponent): string {
     ...(model ? [vueProp(model.attribute, c, 'modelValue')] : []),
   ];
   // Names and types: `emitted` checks nothing while it runs, and is what gives `@pm-change` and `emit()` the event with its detail.
-  const emits = [...c.events.map((e) => `    '${e.name}': emitted<${eventType(c, e.name, 'given')}>,`), ...(model ? [`    'update:modelValue': emitted<${tsType(model.attribute, c, 'given')}>,`] : [])];
+  const emits = [...c.events.map((e) => `    '${e.name}': emitted<${eventType(c, e.name, 'given')}>,`), ...(model ? [`    'update:modelValue': emitted<${propertyType(c, model.prop, 'given')}>,`] : [])];
   // A generic element (`PmTable<R>`): one definition, for any row (a render function cannot hand a row type to a component, and a
   // typed column list must still fit) and, as `tableOf<Order>()`, with its props and events typed for one row.
   const generic = typeParameters(c);
@@ -294,8 +294,7 @@ function vueComponent(c: ApiComponent): string {
     ...(emits.length ? ['  emits: {', ...emits, '  },'] : ['  emits: [],']),
     '  setup(props, { attrs, slots, emit }) {',
     ...(removes ? ['    const instance = getCurrentInstance();'] : []),
-    ...(model ? [`    const entered = (field: EventTarget | null) => emit('update:modelValue', ${model.read}(field));`] : []),
-    ...(entered ? [`    const onVnodeMounted = followReset(props${model ? `, '${model.prop}', entered` : ''});`] : []),
+    ...(entered ? [`    const onVnodeMounted = followReset(props${model ? `, '${model.prop}', (field: ${classType(c, 'given')}) => emit('update:modelValue', field.${model.prop})` : ''});`] : []),
     '    return () => {',
     `      const p: Record<string, unknown> = { ...attrs, ${c.ownClass ? `class: ['${c.ownClass}', attrs['class']], ` : ''}${entered && !c.writesChildren ? 'onVnodeMounted, ' : ''}onVnodeUpdated: restoreDefaults${c.writesChildren ? ', ...waits' : ''}${entered && c.writesChildren ? ', onVnodeMounted: [waits.onVnodeMounted, onVnodeMounted]' : ''}, ...handed(${given}) };`,
     ...(model ? [`      if (props.modelValue != null) p['${model.prop}'] = props.modelValue;`] : []),
@@ -318,12 +317,13 @@ function vueComponent(c: ApiComponent): string {
       ]
     : [about, `export const ${name} = /* @__PURE__ */ ${definition};`];
   const body = parts.join('\n');
-  const helpers = ['checkedIn', 'emitted', 'flag', 'followReset', 'handed', 'numberIn', 'ownEvent', 'restoreDefaults', 'textIn', 'typed', 'waits']
+  const helpers = ['emitted', 'flag', 'followReset', 'handed', 'ownEvent', 'restoreDefaults', 'typed', 'waits']
     .filter((helper) => new RegExp(`(?<![\\w'"-]|(?<!\\.\\.)\\.)${helper}(?![\\w'"-])(?!: )`).test(body));
   return [
     HEADER.trimEnd(),
     `import { defineComponent, h${removes ? ', getCurrentInstance' : ''} } from 'vue';`,
     ...(generic ? ["import type { Row } from '@prismora/elements';", "import type { AnyRow, RowOf } from '../../own';"] : []),
+    ...(model ? ["import type { EventOn } from '../../own';"] : []),
     `import { ${helpers.join(', ')} } from '../prop-defaults';`,
     ...(c.events.length ? [EVENT_DETAIL] : []),
     ...(usesClass(c) ? [`import type { ${c.className} } from '${c.module}';`] : []),
@@ -411,7 +411,7 @@ function svelte() {
     // stripped (packages/elements/svelte.config.js), and a preprocessor only sees the script.
     const handler = (name: string) => eventProp(name).replace(/^on/, 'handle');
     const evHandlers = c.events
-      .map((e) => `\n  const ${handler(e.name)} = (e: ${eventType(c, e.name, 'row')}) => { if (!ownEvent(e)) return; ${model?.event === e.name ? `${model.prop} = element?.${model.prop}; ` : ''}${removesNode(c.tag, e.name) ? `if (${eventProp(e.name)}) e.preventDefault(); ` : ''}${eventProp(e.name)}?.(e); };`)
+      .map((e) => `\n  const ${handler(e.name)} = (e: ${heardType(c, e.name, model, 'row')}) => { if (!ownEvent(e)) return; ${model?.event === e.name ? `${model.prop} = e.currentTarget.${model.prop}; ` : ''}${removesNode(c.tag, e.name) ? `if (${eventProp(e.name)}) e.preventDefault(); ` : ''}${eventProp(e.name)}?.(e); };`)
       .join('');
     const evAttrs = c.events.map((e) => `on${e.name}={${handler(e.name)}}`).join('\n  ');
     // A generic component writes the type where it is used: an interface in a generic script cannot be named by the
@@ -420,7 +420,7 @@ function svelte() {
     const file = `<!-- Generated by tools/codegen-wrappers.ts — do not edit. -->
 <script lang="ts"${generic ? ` generics="${generic}"` : ''}>
   import type { Snippet } from 'svelte';${c.ownClass ? "\n  import type { ClassValue } from 'svelte/elements';" : ''}${c.events.length ? `\n  ${EVENT_DETAIL}` : ''}
-  import type { ${c.className} } from '${c.module}';${generic ? "\n  import type { AnyRow, RowOf } from '../own';" : ''}
+  import type { ${c.className} } from '${c.module}';${generic ? "\n  import type { AnyRow, RowOf } from '../own';" : ''}${model ? "\n  import type { EventOn } from '../own';" : ''}
   import '${elementOf(c)}';${helpers.length ? `\n  import { ${helpers.join(', ')}, type Given } from './props';` : ''}
 
   ${generic ? '' : `interface Props ${propsBody}\n\n  `}let { ${bind} children, ${[...c.events.map((e) => eventProp(e.name)), ...slots.map((sl) => sl.prop)].map((x) => `${x}, `).join('')}...rest }: ${generic ? propsBody : 'Props'} = $props();${evHandlers}${split ? `
@@ -574,7 +574,7 @@ export class PmCheckedAccessor implements ControlValueAccessor {
   registerOnChange(fn: (v: boolean) => void) { this.#onChange = fn; }
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
-  @HostListener('pm-change', ['$event']) onEvent(e: Event) { if (e.target === this.#el.nativeElement) this.#onChange(this.#model = Boolean(told(e, 'checked') ?? this.#el.nativeElement.checked)); }
+  @HostListener('pm-change', ['$event']) onEvent(e: Event) { if (e.target === this.#el.nativeElement) { const on = told(e, 'checked'); this.#onChange(this.#model = typeof on === 'boolean' ? on : this.#el.nativeElement.checked); } }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 

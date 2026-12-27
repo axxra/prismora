@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSlider } from '@prismora/elements/slider';
+  import type { EventOn } from '../own';
   import '#element/slider';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -40,7 +41,7 @@
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmInput, onPmChange, ...rest }: Props = $props();
-  const handlePmInput = (e: CustomEvent<EventDetail<PmSlider, 'pm-input'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmInput?.(e); };
+  const handlePmInput = (e: EventOn<PmSlider, 'pm-input'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmInput?.(e); };
   const handlePmChange = (e: CustomEvent<EventDetail<PmSlider, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { showValue: 'show-value', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };

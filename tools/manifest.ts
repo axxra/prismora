@@ -357,7 +357,10 @@ for (const mod of cem.modules) {
       .filter((a) => !a.name.startsWith('_'))
       .map((a) => {
         const field = fields.find((m) => m.name === (a.fieldName ?? a.name));
-        const type = resolveType(a.type?.text, home(a), `${d.tagName} ${a.name}`);
+        // An attribute that the class reads itself (`observedAttributes`) has the type of its property.
+        const written = a.type?.text ?? field?.type?.text;
+        if (!written) throw new Error(`<${d.tagName}> ${a.name} has no type: declare its property, or document it with \`@attr {type} ${a.name}\`.`);
+        const type = resolveType(written, home(a), `${d.tagName} ${a.name}`);
         const text = a.description ?? field?.description ?? shared(a.name, type.values);
         if (type.type === 'string' && (COPY.has(a.name) || a.name.endsWith('-label'))) a.translatable = true;
         else delete a.translatable;

@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSegmented } from '@prismora/elements/segmented';
+  import type { EventOn } from '../own';
   import '#element/segmented';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -32,7 +33,7 @@
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
-  const handlePmChange = (e: CustomEvent<EventDetail<PmSegmented, 'pm-change'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmChange?.(e); };
+  const handlePmChange = (e: EventOn<PmSegmented, 'pm-change'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { required: 'required', full: 'full', disabled: 'disabled', readonly: 'readonly' };
   let element: PmSegmented | undefined = $state();

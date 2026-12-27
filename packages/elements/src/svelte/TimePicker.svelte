@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTimePicker } from '@prismora/elements/time-picker';
+  import type { EventOn } from '../own';
   import '#element/time-picker';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -45,7 +46,7 @@
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmOpen, onPmClose, onPmChange, ...rest }: Props = $props();
   const handlePmOpen = (e: CustomEvent<EventDetail<PmTimePicker, 'pm-open'>>) => { if (!ownEvent(e)) return; onPmOpen?.(e); };
   const handlePmClose = (e: CustomEvent<EventDetail<PmTimePicker, 'pm-close'>>) => { if (!ownEvent(e)) return; onPmClose?.(e); };
-  const handlePmChange = (e: CustomEvent<EventDetail<PmTimePicker, 'pm-change'>>) => { if (!ownEvent(e)) return; value = element?.value; onPmChange?.(e); };
+  const handlePmChange = (e: EventOn<PmTimePicker, 'pm-change'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { hourCycle: 'hour-cycle', open: 'open', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   const out = $derived(split(rest, ATTR));

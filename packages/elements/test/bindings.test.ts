@@ -322,9 +322,9 @@ test('every event has a typed detail, and the generated wrappers read it from th
   expect(table).toContain('export const tableOf = <R extends object = object>(): ReturnType<typeof define<RowOf<R>>> => Table;');
   // v-model is typed like the prop it writes.
   const input = wrapper('vue/components/Input.ts');
-  expect(input).toContain("    'update:modelValue': emitted<string>,");
-  expect(input).toContain("const entered = (field: EventTarget | null) => emit('update:modelValue', textIn(field));");
-  expect(wrapper('vue/components/Rating.ts')).toContain("    'update:modelValue': emitted<number>,");
+  expect(input).toContain("    'update:modelValue': emitted<PmInput['value']>,");
+  expect(input).toContain("emit('update:modelValue', ev.currentTarget.value);");
+  expect(wrapper('vue/components/Rating.ts')).toContain("    'update:modelValue': emitted<PmRating['value']>,");
   // The event maps and `EventDetail` come with the data types.
   for (const fw of ['react', 'vue', 'svelte', 'solid', 'angular']) expect(wrapper(`${fw}/index.ts`), fw).toMatch(/export type \{[^}]*\bEventDetail\b[^}]*\bPmInputEvents\b[^}]*\} from '@prismora\/elements';/);
 });

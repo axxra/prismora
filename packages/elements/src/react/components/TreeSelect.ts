@@ -13,7 +13,7 @@ export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>,
   /** The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it
 sets `value` (joined with commas); read `values` when an option's value can hold a comma. The list also holds a
 value that no option has now. The `values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`. */
-  values?: string;
+  values?: NonNullable<PmTreeSelect['values']>;
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels, and are compared as text: `1` is the same as `"1"`. */

@@ -1,8 +1,9 @@
 /**
  * What belongs to an element itself, for its wrappers in React, Vue and Svelte: its events among those that pass
- * through it, and its properties among those that every element has. Only a type is imported here: a server loads it too.
+ * through it, and its properties among those that every element has. Only types are imported here: a server loads it too.
  */
 
+import type { EventDetail } from './base';
 import type { Row } from './table-core';
 
 /**
@@ -17,6 +18,9 @@ export type RowOf<R extends object> = unknown extends R ? AnyRow : object extend
  */
 // biome-ignore lint/suspicious/noExplicitAny: the reason is above.
 export type AnyRow = any;
+
+/** An event as a listener on the element `E` gets it: `currentTarget` is that element, with its own typed properties. */
+export type EventOn<E extends EventTarget, K extends string> = CustomEvent<EventDetail<E, K>> & { readonly currentTarget: E };
 
 /** Element, event and part: what a part fires and the element documents. A choice in a submenu, a branch of a tree to fill. */
 const BY_PART = /^pm-(menu pm-select pm-menu|tree pm-load pm-tree-item)$/;
@@ -38,9 +42,3 @@ const listed = (value: unknown): string | undefined => {
 };
 /** Whether two values of a prop say the same. */
 export const same = (a: unknown, b: unknown): boolean => Object.is(a, b) || (listed(a) ?? 0) === listed(b);
-
-const held = (field: EventTarget | null, name: string): unknown => Reflect.get(Object(field), name);
-/** What a field holds now: `value` as text or as a number, or `checked`. */
-export const textIn = (field: EventTarget | null): string => String(held(field, 'value') ?? '');
-export const numberIn = (field: EventTarget | null): number => Number(held(field, 'value'));
-export const checkedIn = (field: EventTarget | null): boolean => !!held(field, 'checked');
