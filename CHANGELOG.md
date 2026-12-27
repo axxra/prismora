@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.20.0 (2026-12-27)
 
 ### Added
 - Headings and text have the line height that their script needs. In Arabic, Burmese, Ethiopic, Khmer, Lao, Thai, Tibetan, Urdu and the scripts of India, the marks of one line ran into the next, and letter spacing pulled joined letters apart. A page or an element with such a `lang` now has a least line height (1.55 for headings, 1.8 for Burmese, Khmer and Tibetan, 2.3 for Urdu) and no letter spacing. Fields and buttons keep their height, and pages in any other language stay as they were. `--pm-heading-leading-min`, `--pm-body-leading-min` and `--pm-script-tracking` change it ([typography](https://www.prismora.design/docs/typography)).

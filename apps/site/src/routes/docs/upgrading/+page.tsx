@@ -14,6 +14,16 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
 <p>A plain <code>npm update</code>, or a bot that raises versions, leaves your theme CSS as an older version built it. Run <code>npx @prismora/cli theme build</code> after it, so the file has every colour that the new styles use. A theme that you downloaded from the generator is downloaded again. <code>doctor</code> says when the file is out of date.</p>
+<h2 id="v0-20">0.19 to 0.20</h2>
+<h3 id="v0-20-lines">Lines are higher in scripts that need it</h3>
+<p>A page or an element with a <code>lang</code> of Arabic, Burmese, Ethiopic, Khmer, Lao, Thai, Tibetan, Urdu or a script of India has a least line height, and no letter spacing. Pages in other languages stay as they were. Build your theme CSS again with <code>npx @prismora/cli theme build</code>, and look at places where you set a height yourself. If you wrote such a rule of your own, it can go; <code>--pm-heading-leading-min</code>, <code>--pm-body-leading-min</code> and <code>--pm-script-tracking</code> change the values (<a href="/docs/typography">typography</a>).</p>
+<h3 id="v0-20-values">Values in templates and styles stay values</h3>
+<ul><li>In a <code>{'<template data-cell>'}</code> or <code>{'<template data-header>'}</code>, a <code>{'{{field}}'}</code> that is a part of a <code>style</code> is one value. A field with several declarations works when it is the whole style: <code>{'style="{{look}}"'}</code>. In a <code>srcdoc</code> a field fills an attribute or a text, never a tag.</li>
+<li>A size that you give an element (<code>height</code>, <code>width</code>, <code>gap</code>, <code>ratio</code>) is one value too. What has a second declaration in it, or an address to load, is left out.</li></ul>
+<h3 id="v0-20-cli">The CLI writes inside the project</h3>
+<p><code>theme build</code> and <code>add --write</code> stop when <code>prismora.json</code> or a link leads outside the repository or workspace. Name such a file on the command line, with <code>-o</code>, to write it all the same.</p>
+<h3 id="v0-20-forms">A form of an answer needs an action</h3>
+<p>A form in <code>pm-ai-response</code> whose <code>action</code> is empty is left out. Give each form the name of an action, and handle it in your app.</p>
 <h2 id="v0-19">0.18 to 0.19</h2>
 <h3 id="v0-19-answers">A form reads the answer of your server</h3>
 <p>A <code>fetch</code> whose server answers with an error status is not rejected. Given to <code>event.detail.waitUntil()</code> in <code>pm-submit</code>, such a <code>Response</code> counted as saved. Now <code>pm-form</code> reads its JSON: <code>{'{ "errors": { "email": "Already in use" } }'}</code> goes to the fields it names. Without <code>errors</code> the form says that nothing was saved, and sends <code>pm-error</code> with the <code>Response</code> in <code>detail.error</code>. If your app shows such a failure itself, call <code>preventDefault()</code> on that event. An answer that the page cannot look into (<code>mode: 'no-cors'</code>, <code>redirect: 'manual'</code>) has no status, and counts as saved as before.</p>
