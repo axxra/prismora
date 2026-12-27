@@ -148,7 +148,7 @@ function tag(text: string): string {
 }
 const TAG = /<\/?[A-Za-z][\w:.-]*(?:\s+(?:[^\s<=>/"'{}]+(?:=(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^\s"'=<>`{][^\s"'=<>`]*))?|\{[^{}]*\}))*\s*\/?>/y;
 const markup: Rule[] = [
-  ['c', until(/<!--/y, /-->/g)],
+  ['c', until(/<!--/y, /--!?>/g)],
   // <script> and <style> blocks use their own language
   ['', until(/<script\b[^<>]*>/iy, /<\/script\b[^<>]*>/gi), (t) => { const m = /^(<script\b[^<>]*>)([\s\S]*)(<\/script\b[^<>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, js) + tag(m[3]!); }],
   ['', until(/<style\b[^<>]*>/iy, /<\/style\b[^<>]*>/gi), (t) => { const m = /^(<style\b[^<>]*>)([\s\S]*)(<\/style\b[^<>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, css) + tag(m[3]!); }],

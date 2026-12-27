@@ -77,4 +77,11 @@ describe('docs highlighter on hostile input', () => {
       expect(out).toContain(inner);
     }
   });
+  test('a comment ends where a browser ends it, also at --!>', () => {
+    for (const end of ['-->', '--!>']) {
+      const out = highlight(`<!-- a ${end}<b>x</b>`, 'markup');
+      expect(out).toContain(`<span class="t-c">&lt;!-- a ${end.replaceAll('>', '&gt;')}</span>`);
+      expect(out).toContain('<span class="t-x">b</span>');
+    }
+  });
 });
