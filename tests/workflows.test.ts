@@ -1213,6 +1213,8 @@ describe('an id that two components both use inside their own shadow root (A8)',
     await page.evaluate(() => document.getElementById('who')!.setAttribute('popovertarget', 'more'));
     await page.evaluate(() => document.getElementById('bea')!.shadowRoot!.getElementById('who')!.click());
     await page.waitForFunction(() => document.getElementById('bea')!.shadowRoot!.querySelector('pm-menu')!.matches(':popover-open'));
+    // The mark comes with the `toggle` event, a moment after the menu is open.
+    await page.waitForFunction(() => [document, ...['ada', 'bea'].map((n) => document.getElementById(n)!.shadowRoot!)].some((r) => r.getElementById('who')!.hasAttribute('aria-expanded')));
     const expanded = () => page.evaluate(() => [document, document.getElementById('ada')!.shadowRoot!, document.getElementById('bea')!.shadowRoot!].map((r) => r.getElementById('who')!.getAttribute('aria-expanded')));
     // Before: the button outside was marked expanded, and bea's own button was not.
     expect(await expanded()).toEqual([null, null, 'true']);
