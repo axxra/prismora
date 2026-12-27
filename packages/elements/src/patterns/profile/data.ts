@@ -13,7 +13,13 @@ export const statuses: { value: Presence; label: string; tone: Tone }[] = [
   { value: 'offline', label: 'Offline', tone: 'neutral' },
 ];
 
-export const person = {
+export interface Person {
+  name: string; role: string; team: string; location: string; bio: string; email: string; phone: string; zone: string; joined: string;
+  status: Presence;
+  followers: number;
+  skills: string[];
+}
+export const person: Person = {
   name: 'Ada Lovelace',
   role: 'Lead engineer',
   team: 'Platform',
@@ -23,7 +29,7 @@ export const person = {
   phone: '+44 20 7946 0142',
   zone: 'GMT (UTC+0)',
   joined: 'March 2022',
-  status: 'online' as Presence,
+  status: 'online',
   followers: 128,
   skills: ['TypeScript', 'PostgreSQL', 'Search', 'API design', 'Mentoring'],
 };
@@ -65,7 +71,7 @@ export const data = {
   person,
   skills: person.skills.map((label) => ({ label })),
   statuses,
-  statusLabel: statuses[0]!.label,
+  statusLabel: statuses.find((s) => s.value === person.status)?.label ?? '',
   followersText: `${person.followers} followers`,
   activity,
   projects,

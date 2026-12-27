@@ -40,7 +40,7 @@ const rows: [string, string, number][] = [
   ['apps', 'Send events to a webhook', 6],
 ];
 export const articles = rows.map(([category, title, minutes], i) => ({
-  id: `h${i + 1}`, category, title, text: `${categories.find((c) => c.id === category)!.title} · ${minutes} min read`,
+  id: `h${i + 1}`, category, title, text: `${categories.find((c) => c.id === category)?.title ?? ''} · ${minutes} min read`,
 }));
 
 export const questions = [

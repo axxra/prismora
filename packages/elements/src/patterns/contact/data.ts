@@ -3,9 +3,10 @@
  * server: the page and `behavior.ts` read nothing else.
  */
 
+const support = { value: 'support', label: 'Help with the product', answer: 'Support answers within one working day, on the Business plan within four hours.', order: false };
 export const topics = [
   { value: 'sales', label: 'Talk to sales', answer: 'Sales answers within one working day.', order: false },
-  { value: 'support', label: 'Help with the product', answer: 'Support answers within one working day, on the Business plan within four hours.', order: false },
+  support,
   { value: 'billing', label: 'A question about an invoice', answer: 'Billing answers within one working day. Add the invoice number so we can find it.', order: true },
   { value: 'security', label: 'Report a security problem', answer: 'Security answers within two hours, every day.', order: false },
   { value: 'other', label: 'Something else', answer: 'We answer within two working days.', order: false },
@@ -28,8 +29,8 @@ export function send(_message: FormData): Promise<{ reference: string }> {
 
 export const data = {
   topics,
-  topic: 'support',
-  answer: topics[1]!.answer,
+  topic: support.value,
+  answer: support.answer,
   channels,
 };
 export type ContactData = typeof data;

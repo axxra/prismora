@@ -73,8 +73,11 @@ export const compare: CompareRow[] = [
 const yesNo = (v: unknown) => (v === true ? 'Included' : v === false ? 'Not included' : String(v));
 const SEATS = 12;
 
+/** The choice the page opens with. */
+const opening: { period: Period } = { period: 'yearly' };
+
 export const data = {
-  period: 'yearly' as Period,
+  ...opening,
   /** Where the team-size slider starts (a form value, so text). */
   seats: `${SEATS}`,
   plans: plans.map((plan) => ({ ...plan, ...quote(plan, 'yearly', SEATS) })),

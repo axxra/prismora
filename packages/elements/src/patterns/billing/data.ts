@@ -12,13 +12,14 @@ export type Period = (typeof PERIODS)[number];
 export interface Plan { value: string; label: string; description: string; monthly: number; yearly: number }
 
 /** Price per seat and month, in US dollars, for each billing period. */
+const business: Plan = { value: 'business', label: 'Business', description: 'Single sign-on, roles, audit log', monthly: 39, yearly: 31 };
 export const plans: Plan[] = [
   { value: 'starter', label: 'Starter', description: 'Free for up to 5 people', monthly: 0, yearly: 0 },
   { value: 'pro', label: 'Pro', description: 'Unlimited projects, metrics, automations', monthly: 19, yearly: 15 },
-  { value: 'business', label: 'Business', description: 'Single sign-on, roles, audit log', monthly: 39, yearly: 31 },
+  business,
 ];
 
-export const subscription = { plan: 'business', period: 'yearly' as Period, seats: 20, used: 19, renews: '1 January 2027' };
+export const subscription: { plan: string; period: Period; seats: number; used: number; renews: string } = { plan: business.value, period: 'yearly', seats: 20, used: 19, renews: '1 January 2027' };
 
 export const money = (n: number, digits = 0) => formatCurrency(n, 'USD', 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -64,13 +65,12 @@ export function invoiceText(invoice: Invoice, to: typeof details): string {
   return [`Invoice ${invoice.id}`, `Date: ${invoice.date}`, `To: ${to.company} (${to.taxId})`, '', invoice.period, `Total: ${money(invoice.amount, 2)}`, `Status: ${invoice.status}`].join('\n');
 }
 
-const current = plans.find((p) => p.value === subscription.plan)!;
-const now = cost(current, subscription.period, subscription.seats);
+const now = cost(business, subscription.period, subscription.seats);
 
 export const data = {
   plans,
   subscription,
-  planName: current.label,
+  planName: business.label,
   each: now.each,
   total: now.total,
   seats: `${subscription.seats}`,

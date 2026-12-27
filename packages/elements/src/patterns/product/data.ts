@@ -9,9 +9,10 @@ export const colours = [
   { value: 'teal', label: 'Teal', tone: 'info' },
   { value: 'sand', label: 'Sand', tone: 'warning' },
 ];
+const medium = { value: '24', label: '24 L', price: 129, fits: 'A 16-inch laptop and a weekend of things' };
 export const sizes = [
   { value: '18', label: '18 L', price: 109, fits: 'A 13-inch laptop and a day of things' },
-  { value: '24', label: '24 L', price: 129, fits: 'A 16-inch laptop and a weekend of things' },
+  medium,
   { value: '32', label: '32 L', price: 159, fits: 'A 16-inch laptop and four days of things' },
 ];
 /** Pieces in stock for each colour and size. A combination that is not listed has plenty. */
@@ -43,9 +44,9 @@ export const data = {
   colours,
   sizes,
   colour: 'violet',
-  size: '24',
-  price: '$129',
-  fits: sizes[1]!.fits,
+  size: medium.value,
+  price: `$${medium.price}`,
+  fits: medium.fits,
   views: [
     { label: 'Field backpack, front', icon: 'backpack' },
     { label: 'Field backpack, laptop sleeve', icon: 'laptop' },

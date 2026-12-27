@@ -44,7 +44,7 @@ export const CATEGORIES: Category[] = ['Communication', 'Developer', 'Payments',
 export const data = {
   integrations,
   /** The category filter: every category, and all. */
-  categories: [{ value: 'all', label: 'All categories' }, ...CATEGORIES.map((c) => ({ value: c as string, label: c as string }))],
+  categories: [{ value: 'all', label: 'All categories' }, ...CATEGORIES.map((c) => ({ value: c, label: c }))],
   /** Line under the title; the page updates it as apps are connected. */
   summary: `${integrations.filter((i) => i.connected).length} of ${integrations.length} connected`,
   /** Settings of a connected app, in the configure drawer. */

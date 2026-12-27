@@ -4,9 +4,10 @@
  */
 import { localDay } from '../../utils/format';
 
+const demo = { value: 'demo', label: 'Product demo', description: '45 minutes · free', minutes: 45, price: 'Free' };
 export const services = [
   { value: 'intro', label: 'Introduction call', description: '20 minutes · free', minutes: 20, price: 'Free' },
-  { value: 'demo', label: 'Product demo', description: '45 minutes · free', minutes: 45, price: 'Free' },
+  demo,
   { value: 'workshop', label: 'Team workshop', description: '90 minutes · $240', minutes: 90, price: '$240' },
 ];
 
@@ -58,13 +59,13 @@ const first = '2026-12-07';
 
 export const data = {
   services,
-  service: 'demo',
+  service: demo.value,
   /** The first day that can be booked, and the day chosen at the start. */
   date: first,
   dateText: longDate(first),
-  slots: slotsFor(first, 45),
-  serviceText: services[1]!.label,
-  lengthText: `${services[1]!.minutes} minutes`,
-  price: services[1]!.price,
+  slots: slotsFor(first, demo.minutes),
+  serviceText: demo.label,
+  lengthText: `${demo.minutes} minutes`,
+  price: demo.price,
 };
 export type BookingData = typeof data;

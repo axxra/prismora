@@ -65,16 +65,19 @@ const PAGES: [page: string, title: string, source: Source, weight: number, time:
 ];
 const COUNTRIES: [name: string, code: string, share: number][] = [['United States', 'US', 34], ['Germany', 'DE', 14], ['India', 'IN', 12], ['United Kingdom', 'GB', 9], ['Brazil', 'BR', 6], ['Japan', 'JP', 5]];
 
+/** One of each number above the charts. */
+type Four<T> = [visitors: T, signups: T, bounce: T, duration: T];
+
 function period(o: {
-  label: string; summary: string; labels: string[]; visitors: number; delta: [string, string, string, string]; trends: Kpi['trend'][];
+  label: string; summary: string; labels: string[]; visitors: number; delta: Four<string>; trends: Four<Kpi['trend']>;
   signups: number; bounce: string; duration: string; sources: number[]; devices: number[]; seed: number;
 }): Period {
   const n = o.labels.length;
   const per = o.visitors / n;
   const fresh = series(n, per * 0.52, per * 0.72, per * 0.16, o.seed);
   const returning = series(n, per * 0.34, per * 0.42, per * 0.1, o.seed + 1.3);
-  const kpi = (id: Kpi['id'], value: string, i: number, spark: number[]): Kpi => ({
-    id, value, delta: o.delta[i]!, trend: o.trends[i]!, spark,
+  const kpi = (id: Kpi['id'], value: string, i: 0 | 1 | 2 | 3, spark: number[]): Kpi => ({
+    id, value, delta: o.delta[i], trend: o.trends[i], spark,
     label: { visitors: 'Visitors', signups: 'Sign-ups', bounce: 'Bounce rate', duration: 'Avg. visit' }[id],
     icon: { visitors: 'users', signups: 'user-plus', bounce: 'trending-down', duration: 'clock' }[id],
     tone: ({ visitors: 'accent', signups: 'success', bounce: 'warning', duration: 'secondary' } as const)[id],
@@ -90,7 +93,7 @@ function period(o: {
     label: o.label, summary: o.summary, labels: o.labels, fresh, returning,
     previous: series(n, per * 0.8, per * 1.0, per * 0.2, o.seed + 2.7),
     kpis: [
-      kpi('visitors', number(o.visitors), 0, fresh.map((v, i) => v + returning[i]!)),
+      kpi('visitors', number(o.visitors), 0, fresh.map((v, i) => v + (returning[i] ?? 0))),
       kpi('signups', number(o.signups), 1, series(n, 10, 17, 5, o.seed + 0.4)),
       kpi('bounce', o.bounce, 2, series(n, 44, 38, 5, o.seed + 0.9)),
       kpi('duration', o.duration, 3, series(n, 18, 21, 4, o.seed + 1.9)),
@@ -141,9 +144,12 @@ export const pageColumns: DataTableColumn<PageRow>[] = [
 
 const start = periods['7d'];
 
+/** The choice the page opens with. */
+const opening: { period: PeriodId } = { period: '7d' };
+
 /** What the page renders first: the last 7 days. */
 export const data = {
-  period: '7d' as PeriodId,
+  ...opening,
   start,
   periodOptions: [{ value: '24h', label: '24 hours' }, { value: '7d', label: '7 days' }, { value: '30d', label: '30 days' }],
   summary: start.summary,

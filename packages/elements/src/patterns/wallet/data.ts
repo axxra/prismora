@@ -34,6 +34,8 @@ export const cards: PayCard[] = [
   { id: 'online', name: 'Online only', last4: '1056', expires: '11/27', network: 'Visa', frozen: true },
 ];
 
+const toneOf = (card: PayCard): Tone => (card.frozen ? 'info' : 'success');
+
 export const contacts = [
   { value: 'grace', label: 'Grace Hopper' },
   { value: 'alan', label: 'Alan Turing' },
@@ -73,8 +75,8 @@ export const row = (t: Transaction) => ({ ...t, kind: kindOf(t), amountText: mon
 export function days(list: Transaction[]) {
   const out: { label: string; items: ReturnType<typeof row>[] }[] = [];
   for (const t of list) {
-    const day = out.find((d) => d.label === t.day) ?? out[out.push({ label: t.day, items: [] }) - 1]!;
-    day.items.push(row(t));
+    const day = out.find((d) => d.label === t.day);
+    if (day) day.items.push(row(t)); else out.push({ label: t.day, items: [row(t)] });
   }
   return out;
 }
@@ -98,7 +100,7 @@ export const data = {
   budget,
   spent: spent.total,
   spentText: `${money(spent.total)} of ${money(budget)}`,
-  cards: cards.map((c) => ({ ...c, status: c.frozen ? 'Frozen' : 'Active', tone: (c.frozen ? 'info' : 'success') as Tone })),
+  cards: cards.map((c) => ({ ...c, status: c.frozen ? 'Frozen' : 'Active', tone: toneOf(c) })),
   contacts,
   transactions,
   days: days(transactions),

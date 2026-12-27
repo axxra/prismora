@@ -44,7 +44,7 @@ export interface Pattern {
 
 /** A data-driven template: `html` is worked out from `source` and `data`. */
 export function definePattern<D extends Record<string, unknown>>(p: Omit<Pattern, 'html' | 'data' | 'behavior' | 'source'> & { source: string; data: D; behavior?: PatternSetup<D> }): Pattern {
-  return { ...p, behavior: p.behavior as PatternSetup<never> | undefined, html: expand(p.source, p.data) };
+  return { ...p, html: expand(p.source, p.data) };
 }
 
 export const PATTERN_CATEGORIES = ['Application', 'Account', 'Commerce', 'Marketing', 'Flows', 'Phone'] as const;

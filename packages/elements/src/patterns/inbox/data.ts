@@ -90,13 +90,15 @@ export const folders: { id: Folder | 'starred'; label: string }[] = [
   { id: 'trash', label: 'Trash' },
 ];
 
+/** The message open at the start. */
+const [open = incoming] = messages;
+
 export const data = {
   /** Who is signed in: the sender of replies and new messages. */
   me: { name: 'Ada Lovelace', email: 'ada@lumen.example' },
   folders,
   messages,
-  /** The message open at the start. */
-  open: messages[0]!,
+  open,
   unread: `${messages.filter((m) => m.folder === 'inbox' && !m.read).length} unread`,
 };
 export type InboxData = typeof data;

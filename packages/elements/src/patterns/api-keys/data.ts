@@ -57,7 +57,7 @@ export function keyStatus(expires: string | undefined, asof: string): KeyStatus 
 export function keyRow(k: { id: string; name: string; prefix: string; scopes: Scope[]; created: string; lastUsed: string; expires?: string }, asof = ASOF): ApiKey {
   return {
     id: k.id, name: k.name, prefix: k.prefix, created: k.created, lastUsed: k.lastUsed,
-    scopes: k.scopes.map((s) => s[0]!.toUpperCase() + s.slice(1)).join(', '),
+    scopes: k.scopes.map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(', '),
     expires: k.expires ? day(k.expires) : 'Never',
     status: keyStatus(k.expires, asof),
   };

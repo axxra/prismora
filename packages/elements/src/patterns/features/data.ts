@@ -47,6 +47,14 @@ export function signUp(_email: string): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 700));
 }
 
+const compare: CompareRow[] = [
+  { need: 'A roadmap people read', lumen: 'Built in, shared by link', sheets: 'By hand, goes stale', tools: 'One more tool' },
+  { need: 'Work linked to the plan', lumen: 'Automatic', sheets: 'Copied over', tools: 'Through plug-ins' },
+  { need: 'Metrics beside goals', lumen: 'Live, every hour', sheets: 'Pasted in each week', tools: 'In a third tool' },
+  { need: 'Phone app', lumen: 'Yes, works offline', sheets: 'Hard to read', tools: 'Some of them' },
+  { need: 'Single sign-on and audit log', lumen: 'Business plan', sheets: 'No', tools: 'Each one separately' },
+];
+
 export const data = {
   jobs,
   features,
@@ -64,13 +72,7 @@ export const data = {
     { key: 'sheets', label: 'Spreadsheets' },
     { key: 'tools', label: 'Separate tools' },
   ],
-  compare: [
-    { need: 'A roadmap people read', lumen: 'Built in, shared by link', sheets: 'By hand, goes stale', tools: 'One more tool' },
-    { need: 'Work linked to the plan', lumen: 'Automatic', sheets: 'Copied over', tools: 'Through plug-ins' },
-    { need: 'Metrics beside goals', lumen: 'Live, every hour', sheets: 'Pasted in each week', tools: 'In a third tool' },
-    { need: 'Phone app', lumen: 'Yes, works offline', sheets: 'Hard to read', tools: 'Some of them' },
-    { need: 'Single sign-on and audit log', lumen: 'Business plan', sheets: 'No', tools: 'Each one separately' },
-  ] as CompareRow[],
+  compare,
   faqs: [
     { question: 'Can we bring our current work?', answer: 'Yes. Import from a spreadsheet or from the common trackers; links and owners come along.' },
     { question: 'Does it work for teams outside engineering?', answer: 'Marketing, design and support teams plan in Lumen too: boards and goals are not tied to code.' },
