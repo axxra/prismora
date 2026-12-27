@@ -5,6 +5,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ## Unreleased
 
+### Added
+- Headings and text have the line height that their script needs. In Arabic, Burmese, Ethiopic, Khmer, Lao, Thai, Tibetan, Urdu and the scripts of India, the marks of one line ran into the next, and letter spacing pulled joined letters apart. A page or an element with such a `lang` now has a least line height (1.55 for headings, 1.8 for Burmese, Khmer and Tibetan, 2.3 for Urdu) and no letter spacing. Fields and buttons keep their height, and pages in any other language stay as they were. `--pm-heading-leading-min`, `--pm-body-leading-min` and `--pm-script-tracking` change it ([typography](https://www.prismora.design/docs/typography)).
+
 ### Fixed
 - `pm-ai-response`: a long run of underscores, addresses without a space between them and links that never end are read in a time that grows with their length, as any other text. 200,000 letters of them took seconds.
 - `pm-ai-response`: a number of a component that is still arriving waits until it is whole. `1.5` was drawn as 1 for a moment, after its point had arrived. `parsePartial()` leaves such a number out.

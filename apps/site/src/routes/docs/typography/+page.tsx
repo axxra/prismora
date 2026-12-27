@@ -1,7 +1,10 @@
 import './TypographyPage.css'
 import { each, state } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
-import { FONT_PAIRINGS, typeScale } from '@prismora/elements/tokens'
+import { FONT_PAIRINGS, SCRIPTS, typeScale } from '@prismora/elements/tokens'
+
+const NAMES = ['Arabic, India and Sri Lanka, Ethiopic, Thai, Lao, Thaana', 'Burmese, Shan, Mon, Khmer, Tibetan', 'Nastaliq (Urdu, Western Punjabi, Kashmiri, Saraiki)']
+const scripts = SCRIPTS.map((s, i) => ({ ...s, name: NAMES[i] ?? '' }))
 
 export default function TypographyPage() {
   'use island';
@@ -60,6 +63,11 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
 <tr><td><code>.pm-text-start | center | end</code>,{' '}<code>.pm-text-accent | success | warning | danger</code>,{' '}<code>.pm-muted</code></td><td>Alignment and colour</td></tr>
 <tr><td><code>.pm-truncate</code>,{' '}<code>.pm-line-clamp</code>{' '}(<code>--pm-lines</code>),{' '}<code>.pm-balance</code>,{' '}<code>.pm-pretty</code>,{' '}<code>.pm-nowrap</code>,{' '}<code>.pm-measure</code></td><td>Wrapping and overflow</td></tr>
 <tr><td><code>.pm-tabular</code>,{' '}<code>.pm-slashed-zero</code></td><td>Number styles for tables and figures</td></tr></tbody></table>
-<p class="s-typography-page">Tokens:{' '}<code>--pm-font-*</code>,{' '}<code>--pm-font-size-*</code>,{' '}<code>--pm-font-weight-*</code>,{' '}<code>--pm-line-height-*</code>,{' '}<code>--pm-tracking-*</code>,{' '}<code>--pm-measure-*</code>. CSS-only projects can import just{' '}<code>@prismora/elements/css/typography.css</code>.</p></>
+<p class="s-typography-page">Tokens:{' '}<code>--pm-font-*</code>,{' '}<code>--pm-font-size-*</code>,{' '}<code>--pm-font-weight-*</code>,{' '}<code>--pm-line-height-*</code>,{' '}<code>--pm-tracking-*</code>,{' '}<code>--pm-measure-*</code>. CSS-only projects can import just{' '}<code>@prismora/elements/css/typography.css</code>.</p>
+<h2 class="s-typography-page" id="scripts">Languages with tall scripts</h2>
+<p class="s-typography-page">Some scripts have marks above and below their letters, or join them. Say the language with{' '}<code>lang</code>{' '}on the page or on a part of it, and headings and text there get the line height the script needs and no letter spacing. Pages in every other language stay as the theme says. Fields and buttons keep their height.</p>
+<table class="pm-table s-typography-page"><thead><tr><th>Script</th><th>Languages</th><th>Headings</th><th>Text</th></tr></thead><tbody>
+{scripts.map(({ name, languages, heading, body }) => <tr><td>{name}</td><td><code>{languages.join(' ')}</code></td><td>{heading}</td><td>{body}</td></tr>)}</tbody></table>
+<p class="s-typography-page">These are the least line heights: a theme with a larger one keeps it. They have no specificity, so any rule of yours wins:{' '}<code>{':root:lang(th) { --pm-heading-leading-min: 1.45 }'}</code>. The tokens are{' '}<code>--pm-heading-leading-min</code>,{' '}<code>--pm-body-leading-min</code>{' '}and{' '}<code>--pm-script-tracking</code>{' '}(a length, instead of every step of letter spacing). A language written in Latin letters (<code>hi-Latn</code>) keeps the theme's own.</p></>
   )
 }

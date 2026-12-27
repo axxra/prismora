@@ -111,7 +111,7 @@ const BUDGETS: [file: string, kb: number][] = [
   ['packages/elements/css/dist/base.css', 10.2],
   ['packages/elements/css/dist/layout.css', 3.7],
   ['packages/elements/css/dist/foundation-core.css', 14.8], // 8.27 KiB with a theme supplied separately.
-  ['packages/elements/css/dist/foundation.css', 23.6], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  ['packages/elements/css/dist/foundation.css', 24], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -130,7 +130,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.4 (Unreleased): the current-item mark (`currentMark`: its switches at the root and in each data-current-mark
   // scope, what is worked out from them once), the strong border width, the ring room and inset, the named loop speeds
   // and the quiet tone. Measured: 8.25 KB with them.
-  ['packages/elements/css/dist/theme.css', 8.7],
+  // +0.4 (Unreleased): the least line heights and the letter spacing of the languages with tall or joined letters (44 of
+  // them, SCRIPTS in tokens/index.ts). It is part of the four sheets below that hold the theme.
+  ['packages/elements/css/dist/theme.css', 9.1],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
@@ -230,7 +232,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.3 (Unreleased): a small button on a kanban card and on a list row for what else takes a drag or a swipe, pairs of a
   // label and a value in as many columns as fit, cards of a table that no value makes wider than the table, and a bulk bar
   // that stands above a tab bar and the keyboard. Measured: 64.54 KB before, 64.79 with them.
-  ['packages/elements/css/dist/prismora.css', 69.3],
+  ['packages/elements/css/dist/prismora.css', 69.8],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -285,7 +287,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.6 (Unreleased): the same as prismora.css above. Measured: 48.3 KB before (over the old budget already), 48.75 with
   // them.
   // +0.3 (Unreleased): the same as prismora.css above. Measured: 55.93 KB before, 56.19 with them.
-  ['packages/elements/css/dist/core.css', 60.6],
+  ['packages/elements/css/dist/core.css', 60.8],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.3],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -409,7 +411,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // alone, and a number filter that writes out only the numbers near its own. Measured apart from the rest: 311.91 KB before, 312.28 with them.
   // +1 (Unreleased): both text editors leave out pasted text that its page hides, and read bold and italic, and where
   // they end, from the style of every element. Measured: 311.91 KB before, 312.87 with it.
-  ['packages/elements/dist/prismora.standalone.js', 316.6],
+  ['packages/elements/dist/prismora.standalone.js', 316.7],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

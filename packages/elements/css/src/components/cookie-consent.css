@@ -20,7 +20,7 @@
     padding: var(--pm-space-5);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-float-bg); color: var(--pm-color-fg);
-    line-height: 1.5;
+    line-height: max(1.5, var(--pm-body-leading-min, 0));
     pointer-events: auto;
     @media (prefers-reduced-motion: no-preference) { animation: pm-consent-in var(--pm-duration-moderate) var(--pm-ease-decelerate); }
     & :where(.pm-consent-title) { margin: 0; font-weight: var(--pm-font-weight-heading); }

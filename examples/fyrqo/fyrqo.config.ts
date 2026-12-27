@@ -17,7 +17,7 @@ export default defineConfig({
   // event, and a double click or a held key counts once (measured: 50.92).
   // The styles, 20 → 24: every element has its box before its script has run, as high as the finished one, so a page does
   // not jump (measured: 19.1 before, 23.6 after).
-  budgets: { clientJs: 51, css: 24 },
+  budgets: { clientJs: 51, css: 24.5 },
   css: { split: true, shared: 1 },
   app: {
     lang: 'en',

@@ -8,7 +8,7 @@ import {
   parseColor,
   toOklchString,
 } from '../color/index';
-import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairing, type FontPairingId, RADIUS_ALIASES, fontStack, pairingDeclarations, primitiveDeclarations, rootSize, shadowDeclarations, tunedDeclarations } from '../tokens/index';
+import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairing, type FontPairingId, RADIUS_ALIASES, fontStack, lineDeclarations, pairingDeclarations, primitiveDeclarations, rootSize, SCRIPTS, shadowDeclarations, tunedDeclarations } from '../tokens/index';
 import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, type ThemeConfig, type Typography } from './config';
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
 import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations, currentWidthDeclarations } from './current';
@@ -241,6 +241,8 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
   // Share the formulas across the root and scopes that can override their inputs.
   blocks.push(`${selector}, ${TUNED_SCOPES} {\n  ${[...tunedDeclarations(), ...currentWidthDeclarations()].join('\n  ')}\n}`);
 
+  if (selector === ':root') blocks.push(scriptsCss());
+
   if (includeSurfaces) {
     const fixed = named.filter((t) => input.themes?.[t.name]?.surface).map((t) => t.name);
     blocks.push(surfacesCss(fixed, named.length > fixed.length));
@@ -284,6 +286,26 @@ function fontDeclarations(set: Typography = {}, page?: Typography): string[] {
   if (sans) out.push('font-family: var(--pm-font-sans);');
   if (set.growth !== undefined) out.push(`--pm-root-size: ${rootSize(set.growth)};`);
   return out;
+}
+
+/**
+ * Line heights and letter spacing for the languages whose script needs them (`SCRIPTS`), on the page or on an element
+ * that says its language. One language per `:lang()`: Chrome ignores a list in it. Without specificity, so that any rule
+ * of an app wins. An element in another language inside goes back to the theme's own; so does a romanized one (`hi-Latn`).
+ */
+function scriptsCss(): string {
+  const any = (languages: readonly string[]) => `:where(${languages.map((l) => `:lang(${l})`).join(', ')})`;
+  const all = any(SCRIPTS.flatMap((s) => s.languages));
+  const none = ['--pm-heading-leading-min: initial;', '--pm-body-leading-min: initial;', '--pm-script-tracking: initial;'];
+  return [
+    // The line height of text is inherited as a number: a part of the page in another language takes its own.
+    `:where([lang])${all}, ${all} :where([lang]) {
+  ${[...none, ...lineDeclarations()].join('\n  ')}
+  &:where(main, article, section, aside, blockquote, p) { line-height: var(--pm-line-height-normal); letter-spacing: var(--pm-tracking-normal); }
+}`,
+    ...SCRIPTS.map((s) => `:where(:root, [lang])${any(s.languages)} { --pm-heading-leading-min: ${s.heading}; --pm-body-leading-min: ${s.body}; --pm-script-tracking: 0em; }`),
+    `:where([lang*="-Latn" i]) { ${none.join(' ')} }`,
+  ].join('\n');
 }
 
 /**
