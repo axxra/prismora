@@ -11,7 +11,7 @@
     & :where(.pm-meter-track) { position: relative; block-size: max(var(--_h), var(--pm-sf-track-min)); background: var(--pm-sf-active); overflow: hidden; }
     & :where(.pm-meter-fill) {
       block-size: 100%; inline-size: var(--_pct, calc(var(--pm-value, 0) * 1%));
-      @media (prefers-reduced-motion: no-preference) { transition: inline-size var(--pm-duration-move) var(--pm-ease-standard); }
+      transition: inline-size var(--pm-duration-move) var(--pm-ease-standard);
     }
     &:where([data-level="good"]) { --_fill: var(--pm-color-success-mark, var(--pm-color-success-text)); }
     &:where([data-level="ok"]) { --_fill: var(--pm-color-warning-mark, var(--pm-color-warning-text)); }

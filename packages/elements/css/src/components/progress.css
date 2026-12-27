@@ -12,7 +12,7 @@
     overflow: hidden;
     &::-webkit-progress-bar { background: transparent; }
     &::-webkit-progress-value {
-      @media not (prefers-reduced-motion) { transition: inline-size calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-standard); }
+      transition: inline-size calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-standard);
     }
     &::-moz-progress-bar { /* its look: recipes.css */ }
     /* Indeterminate: a sliding bar; slowed (not removed) for reduced motion */

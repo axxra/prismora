@@ -339,7 +339,8 @@
   /* ---------- Scroll-driven reveal (progressive; content is fully visible without support) ---------- */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      [data-reveal] {
+      /* The action of a tree's row has the same attribute for another thing: it comes with the mouse. */
+      [data-reveal]:not(pm-tree-item *) {
         animation-name: pm-reveal; animation-timing-function: linear; animation-fill-mode: both;
         animation-timeline: view();
         animation-range: entry 0% entry 60%;

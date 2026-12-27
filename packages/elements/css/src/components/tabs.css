@@ -126,6 +126,7 @@
     @media (pointer: coarse) { inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); }
     & > :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
   }
+  :host([aria-disabled="true"]) > :where(.pm-tab-close) { pointer-events: none; }
 }
 /* The moving indicator (motion: indicator). pm-tabs places it over the chosen tab (src/indicator.ts); the tabs' own
    marks give way to it, and stay where colours are forced. */
@@ -143,8 +144,6 @@
       /* The same mark as a tab's own: the bar, or the fill behind the tab (painted before the tabs, so under them). */
       border-block-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark);
       border-radius: calc((var(--pm-current-fill, 0) + var(--pm-current-raise, 0)) * var(--pm-radius-control));
-      background-color: var(--pm-current-bg);
-      --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border));
       pointer-events: none;
       transition: var(--pm-transition-indicator);
     }

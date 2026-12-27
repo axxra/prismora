@@ -353,7 +353,7 @@ describe('edge cases', () => {
     }
     await set(page, { '--pm-density': '1', '--pm-radius': '24px' });
     const corners = (...of: string[]) => page.evaluate((of) => of.map((at) => getComputedStyle(window.looks.all().find((el) => el.matches(at))!).borderTopLeftRadius), of);
-    expect(await corners('.pm-accordion', '.pm-code', '.pm-vlist', '.pm-data-table', '.pm-splitter', '.pm-table-wrap:not(.pm-data-table)', '.pm-transfer-pane')).toEqual(['48px', '48px', '48px', '48px', '48px', '40px', '40px']);
+    expect(await corners('.pm-accordion', '.pm-code', '.pm-vlist', '.pm-data-table', '.pm-splitter', '.pm-table-wrap:not(.pm-data-table)', '.pm-transfer-pane')).toEqual(['48px', '48px', '24px', '48px', '48px', '40px', '40px']);
     await page.context().close();
     for (const [tag, by] of [['pm-menu', 'button'], ['pm-popover', 'button'], ['pm-notification-center', 'button'], ['pm-command', 'button'], ['pm-combobox', 'input'], ['pm-date-picker', 'button'], ['pm-tour', 'button']] as const) {
       const { page } = await openLooks(browser, server.port, menu(tag));

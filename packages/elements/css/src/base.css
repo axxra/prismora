@@ -49,7 +49,8 @@
   /* On a ground with a colour a link has the colour of its text (recipes.css), so its line has to stay, whatever a reset
      in an earlier layer does. An app's class on the link still decides. */
   :where(a:not([class])) { text-decoration-line: var(--_link-line, revert-layer); }
-  @media (hover: hover) { :where(a:hover) { text-decoration-thickness: 0.14em; } }
+  @media (hover: hover) { :where(a:hover:not([aria-disabled="true"])) { text-decoration-thickness: 0.14em; } }
+  :where(a:active:not([aria-disabled="true"])) { text-decoration-thickness: 0.2em; }
   /* Links and disclosure summaries change colour smoothly, unless a class of theirs says how they move. */
   :where(a[href], summary) { transition: var(--pm-transition-state); }
   /* Code is one size relative to the text around it, wherever it is (prose, tables, cards, headings). */

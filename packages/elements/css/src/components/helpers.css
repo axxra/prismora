@@ -16,7 +16,6 @@
   :where(.pm-back-to-top) {
     transition: opacity var(--pm-duration-fast), translate var(--pm-duration-move-fast), visibility 0s;
     &:where([data-hidden]) { opacity: 0; translate: 0 0.5rem; visibility: hidden; pointer-events: none; transition: opacity var(--pm-duration-fast), translate var(--pm-duration-move-fast), visibility 0s var(--pm-duration-fast); }
-    @media (prefers-reduced-motion: reduce) { transition: none; }
     /* Inside a scrolling panel: floats in the panel's bottom corner, over the last lines. */
     &:where([data-contained]) {
       position: sticky; display: flex; inline-size: var(--pm-control-height-lg); min-inline-size: var(--pm-control-height-lg); min-block-size: var(--pm-control-height-lg); inset: auto;
@@ -55,19 +54,10 @@
   }
   @keyframes pm-marquee { to { translate: -50% 0; } }
 
-  /* ---------- Disclosure: native <details class="pm-details"> ---------- */
+  /* ---------- Disclosure: native <details class="pm-details"> (how it folds: recipes.css) ---------- */
   :where(.pm-details) {
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-image), var(--pm-sf-bg);
-    & > :where(summary) {
-      display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3); min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding: var(--pm-space-2) var(--pm-space-4);
- list-style: none; font-weight: var(--pm-font-weight-medium);
-    }
-    & > :where(summary)::-webkit-details-marker { display: none; }
+    & > :where(summary) { min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding: var(--pm-space-2) var(--pm-space-4); }
     & > :where(:not(summary)) { padding: 0 var(--pm-space-4) var(--pm-space-4); }
-    interpolate-size: allow-keywords;
-    &::details-content { transition: block-size var(--_t-d-out) var(--_t-e-out), content-visibility calc(var(--_t-d-out) + var(--_t-hold)) allow-discrete; block-size: 0; overflow: clip; }
-    &:where([open])::details-content { block-size: auto; transition: block-size var(--_t-d-in) var(--pm-transition-easing, var(--pm-ease-standard)), content-visibility var(--_t-d-in) allow-discrete; }
-    &:where([data-settled])::details-content { transition: none; }
   }
 
   /* A choice with a second line (description): the lines stack, in a list and in a card. */

@@ -19,7 +19,7 @@
     &[data-grabbed] { background: var(--pm-color-accent-soft); }
     @media (prefers-reduced-motion: no-preference) {
       &:is([data-grabbed], [data-dragging]) { scale: 1.015; }
-      transition: scale var(--pm-duration-move-fast) var(--pm-ease-standard), box-shadow var(--pm-duration-fast) var(--pm-ease-standard);
+      transition: var(--pm-transition-state), scale var(--pm-duration-move-fast) var(--pm-ease-standard);
     }
   }
   @media (forced-colors: active) { :where(.pm-sortable-item:is([data-grabbed], [data-dragging])) { outline: 2px solid Highlight; } }

@@ -40,7 +40,8 @@
     /* Its fills go by its variant, so they are its own: the hover's and the pressed one's (a box in a tone says both,
        recipes.css). */
     &:not(:disabled, [aria-disabled="true"]) {
-      @media (hover: hover) { &:hover { --_bg: var(--_bg-hover); } }
+      /* One that is drawn as a link has a thicker line, as a link in a text has (base.css). */
+      @media (hover: hover) { &:hover { --_bg: var(--_bg-hover); text-decoration-thickness: 0.14em; } }
       &:active { --_bg: var(--_bg-active, var(--_bg-hover)); --_shadow: var(--_shadow-active); }
       /* On (a toggle): it stays pressed, as while it is held, in its highlight fill. Off (aria-pressed="false") and a
          plain button are drawn as before; the current one of a set is the theme's current mark (theme/current.ts). */

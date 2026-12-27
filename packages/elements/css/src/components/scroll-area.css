@@ -52,9 +52,7 @@
       linear-gradient(to bottom, transparent, #000 var(--_sa-top), #000 calc(100% - var(--_sa-bottom)), transparent),
       linear-gradient(var(--_sa-inline), transparent, #000 var(--_sa-start), #000 calc(100% - var(--_sa-end)), transparent);
     mask-composite: intersect;
-    @media (prefers-reduced-motion: no-preference) {
-      transition: --_sa-top var(--pm-duration-move-fast), --_sa-bottom var(--pm-duration-fast), --_sa-start var(--pm-duration-fast), --_sa-end var(--pm-duration-fast);
-    }
+    transition: --_sa-top var(--pm-duration-move-fast), --_sa-bottom var(--pm-duration-fast), --_sa-start var(--pm-duration-fast), --_sa-end var(--pm-duration-fast);
     &[data-more~="top"] { --_sa-top: var(--_sa-size); }
     &[data-more~="bottom"] { --_sa-bottom: var(--_sa-size); }
     &[data-more~="start"] { --_sa-start: var(--_sa-size); }
@@ -67,7 +65,7 @@
   :where(.pm-scroll-edge) {
     position: absolute; z-index: 1; pointer-events: none; opacity: 0;
     --_sa-band: var(--pm-scroll-shadow, 0.75rem);
-    @media (prefers-reduced-motion: no-preference) { transition: opacity var(--pm-duration-fast); }
+    transition: opacity var(--pm-duration-fast);
     --_sa-out: calc(0px - var(--_edge));
     &[data-side="top"] { inset: var(--_sa-out) 0 auto; block-size: var(--_sa-band); --_sa-at: 50% 0; }
     &[data-side="bottom"] { inset: auto 0 var(--_sa-out); block-size: var(--_sa-band); --_sa-at: 50% 100%; }

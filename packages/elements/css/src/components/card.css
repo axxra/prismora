@@ -56,7 +56,7 @@
      shadow is the step above the highest that a surface has at rest (glass: the third); in a box that clips, which has
      room for the shadow it has at rest, that one stays: such a box says `--_held: ;`, empty, so `var(--_held)` is
      something in it and nothing elsewhere. */
-  :where(.pm-card[data-interactive]) {
+  :where(.pm-card:is([data-interactive], a, :has(.pm-card-link)):not(:disabled, [aria-disabled="true"])) {
     @media (hover: hover) { &:hover { translate: 0 var(--pm-hover-lift); --_kept: var(--_held) var(--pm-sf-shadow); box-shadow: var(--_kept, var(--pm-sf-lift-4)); } }
   }
   /* A card that is itself a link reads as a card: its text keeps its colours and is not underlined. */

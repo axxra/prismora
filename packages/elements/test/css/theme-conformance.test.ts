@@ -178,6 +178,8 @@ describe('where you are is marked the theme\'s way', () => {
     const off = currentRules.filter((r) => !CURRENT_EXEMPT.some((e) => e.where.test(`${r.where} ${r.selector}`))
       // Hiding a mark (the defined element draws its own), or the aria-current="false" a rule excludes, draws nothing.
       && !/^\s*(?:background-color:\s*transparent;\s*)?(?:box-shadow:\s*none;\s*)?(?:&::before\s*\{\s*display:\s*none;?\s*\}\s*)?$/.test(r.block)
+      // How heavy its words are is no mark: the recipe above it draws that.
+      && !/^\s*font-weight:[^;]*;?\s*$/.test(r.block)
       && !/--pm-current-/.test(r.block) && !/:not\(\[aria-current\]|aria-current="false"\]\)?\s*$/.test(r.selector)
       && !/forced-colors|Highlight/.test(r.block));
     expect(off.map((r) => `${r.where}: ${r.selector.slice(0, 120)}`)).toEqual([]);

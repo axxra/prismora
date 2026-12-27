@@ -38,12 +38,7 @@
     & :where(.pm-kanban-empty) { /* its look: recipes.css */ }
     & :where(.pm-kanban-drop) { border: var(--pm-border-width-strong) dashed var(--pm-color-accent-border-strong); background: var(--pm-color-accent-soft); }
   }
-  /* A small button: on a touch screen a finger's area lies around it. */
-  :where(.pm-kanban-add) {
-    position: relative; display: grid; place-items: center; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); padding: 0;
-    border: 0; background: none; color: var(--pm-color-fg-muted);
-    &::after { content: ""; position: absolute; inset: calc((100% - var(--pm-touch-min, 100%)) / 2); }
-  }
+  :where(.pm-kanban-add) { &::after { content: ""; } }
   :where(.pm-kanban-card) {
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-2); padding: var(--pm-space-3);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);

@@ -46,8 +46,8 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     @layer pm.components { :where([data-pick]) { cursor: var(--_hand, pointer); } }
     .body { display: flex; gap: var(--pm-space-3); }
     .presets { display: grid; align-content: start; gap: var(--pm-space-0-5); padding-inline-end: var(--pm-space-3); border-inline-end: var(--pm-border-width, 1px) solid var(--pm-color-border); min-inline-size: 9rem; }
-    .foot { display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); padding-block-start: var(--pm-space-2); border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-    .foot button { --_hover-fg: var(--pm-color-accent-text); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-medium); }
+    .foot { color: var(--pm-color-accent-text); display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); padding-block-start: var(--pm-space-2); border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
+    .foot button { --_hover-fg: var(--pm-color-accent-text-strong); font-weight: var(--pm-font-weight-medium); }
     @media (width < 40rem) { .body { flex-direction: column; } .presets { border: 0; padding: 0; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); } }
   `];
   static override properties: PropertyDeclarations = { transition: { reflect: true },

@@ -4,7 +4,6 @@
   :where(.pm-dialog) {
     inline-size: min(100% - 2 * max(1rem, var(--pm-safe-x, 0px)), var(--_dw, calc(var(--pm-dialog-width, 32rem) * var(--_dw-scale, 1))));
     max-block-size: min(100dvh - 2rem, 48rem);
-    border-radius: var(--pm-radius-surface);
     /* Role: scales in (motion.css, transition="scale"). */
     --_t-in-sc: var(--_t-scale-in);
     --_t-out-sc: var(--_t-scale-out);

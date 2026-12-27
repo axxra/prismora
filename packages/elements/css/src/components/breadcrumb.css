@@ -18,7 +18,7 @@
   }
   :where(.pm-breadcrumb-link) {
     color: var(--pm-color-fg-muted);
-    text-decoration: none;
+    text-decoration-line: none;
     overflow-wrap: anywhere;
     /* A finger's height on a touch screen: the trail is a row of targets, not a sentence. */
     @media (pointer: coarse) { &:not([aria-current]) { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--pm-touch-min); min-inline-size: var(--pm-touch-min); } }

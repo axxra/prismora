@@ -46,18 +46,11 @@
     text-align: start;
     text-decoration: none;
     position: relative;
-    /* The current page, or the current place inside a page (a section, a release, a step): marked the theme's way
-       (theme/current.ts), one mark: a bar on the list's track, the bar alone, a soft fill or a raised pill. */
-    &[aria-current]:not([aria-current="false"]) {
-      background-color: var(--pm-current-bg); --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border));
-      color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold);
-    }
-    /* The bar, on the list's track (or at the list's edge where there is none). No weight of its own (:where), so a
+    /* The bar of the current one, on the list's track (or at the list's edge where there is none). No weight of its own (:where), so a
        layout below (the top bar) places it by source order. */
     &:where([aria-current]:not([aria-current="false"]))::before {
-      content: ""; position: absolute; inset-block: 0;
+      inset-block: 0;
       inset-inline-start: calc(0px - var(--_track-pad, 0px) - var(--_on-track, 0) * var(--pm-current-track, 1) * (var(--pm-current-track-width, 1px) + var(--pm-current-mark-width, 2px)) / 2);
-      inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark);
     }
     &[data-has-current] { color: var(--pm-color-fg); }
   }
@@ -151,7 +144,7 @@
     -webkit-tap-highlight-color: transparent;
     /* The current tab is marked by its tinted icon alone: no pressed cell around it. */
     /* Here the icon is what is marked, so the link draws nothing of its own. */
-    &[aria-current]:not([aria-current="false"]) { background: none; box-shadow: none; color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold); }
+    &[aria-current]:not([aria-current="false"]) { background: none; box-shadow: none; }
     &:focus-visible { border-radius: max(var(--pm-radius-control), calc(var(--pm-radius-surface) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
     & :where(.pm-nav-icon) {
       position: relative;
@@ -165,8 +158,6 @@
     /* Current is a highlight (the accent tint), not a pressed key: a press is what a tap looks like. */
     /* The theme's mark on the icon: a bar under it, a soft fill or a raised pill behind it. */
     &[aria-current] :where(.pm-nav-icon) {
-      position: relative; background-color: var(--pm-current-bg); color: var(--pm-current-fg);
-      --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border));
       /* The bar: straight, just under the icon's rounded box, not bent along its corners. */
       &::after { content: ""; position: absolute; inset-inline: 25%; inset-block-start: 100%; block-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); pointer-events: none; }
     }
@@ -187,14 +178,9 @@
   :where(.pm-nav-flyout) {
     position: fixed;
     inset: auto;
-    margin: 0;
     min-inline-size: min(12rem, 100vw - 1rem);
     max-inline-size: min(20rem, 100vw - 1rem);
     padding: var(--pm-space-1);
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    background: var(--pm-sf-image), var(--pm-sf-float-bg);
-    backdrop-filter: var(--pm-sf-float-backdrop);
-    color: var(--pm-color-fg);
     &:not(:popover-open) { display: none; }
   }
   @supports (position-area: block-end) {

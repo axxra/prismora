@@ -13,12 +13,7 @@
   :where(.pm-listbox-popup) {
     position: fixed;
     inset: auto;
-    margin: 0;
     padding: 0;
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    background: var(--pm-sf-image), var(--pm-sf-float-bg);
-    backdrop-filter: var(--pm-sf-float-backdrop);
-    color: var(--pm-color-fg);
     /* No higher than the room beside its field (floating.ts writes it): its list scrolls, or the panel as a whole. */
     overflow: hidden auto;
     flex-flow: column;

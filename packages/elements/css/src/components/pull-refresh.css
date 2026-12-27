@@ -29,7 +29,6 @@
   :where(.pm-pull-spin) { animation: pm-pull-spin var(--pm-loop-spin) linear infinite; }
   @keyframes pm-pull-spin { to { rotate: 360deg; } }
   @media (prefers-reduced-motion: reduce) {
-    :where(.pm-pull-content, .pm-pull-indicator) { transition: none; }
     :where(.pm-pull-spin) { animation-duration: calc(var(--pm-loop-spin) * var(--pm-loop-reduced)); }
   }
 }
