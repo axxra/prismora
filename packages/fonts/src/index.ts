@@ -6,7 +6,7 @@
  *   import '@prismora/fonts/fraunces';          // or a single font
  *   <html data-font="inter">                    // apply a pairing (or set typography.font in your theme)
  */
-import { FONT_PAIRINGS, type FontPairingId, type FontRole } from '@prismora/elements/tokens';
+import { FONT_PAIRINGS, type FontPairingId } from '@prismora/elements/tokens';
 
 export { FONT_PAIRINGS, SYSTEM_STACKS, fontStack, pairingDeclarations, type FontPairing, type FontPairingId, type FontRole } from '@prismora/elements/tokens';
 
@@ -38,11 +38,12 @@ export const FONTS = {
 } as const satisfies Record<string, FontInfo>;
 export type FontName = keyof typeof FONTS;
 
+const isFont = (name: string): name is FontName => Object.hasOwn(FONTS, name);
+
 /** Font import names a pairing needs (none for `system`). */
 export function pairingFonts(id: FontPairingId): FontName[] {
-  const byFamily = new Map(Object.entries(FONTS).map(([k, v]) => [v.family as string, k as FontName]));
-  const fams = Object.values(FONT_PAIRINGS[id].families as Record<FontRole, string | null>).filter((f): f is string => !!f);
-  return [...new Set(fams.map((f) => byFamily.get(f)!).filter(Boolean))];
+  const names = Object.keys(FONTS).filter(isFont);
+  return [...new Set(Object.values(FONT_PAIRINGS[id].families))].flatMap((family) => names.filter((name) => FONTS[name].family === family));
 }
 
 /** Module specifiers to import for a pairing, e.g. for a code snippet or a dynamic import. */

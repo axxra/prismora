@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { HARMONIES, STATUS_SEEDS } from '@prismora/elements/color';
 import { MANIFEST } from '@prismora/elements/manifest';
 import {
-  CURRENT_MARK_NAMES, MOTION_SCALE, STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES, parseThemeConfig, type ParamId, type StyleControl,
+  CURRENT_MARK_NAMES, MOTION_SCALE, STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES, parseThemeConfig, type ParamId, type StyleControl, type StyleGroup,
 } from '@prismora/elements/theme';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_ALIASES } from '@prismora/elements/tokens';
 import { isKey } from '@prismora/elements/utils/validate';
@@ -19,12 +19,16 @@ import {
 
 const framework = z.enum([...FRAMEWORKS, 'fyrqo']).default('html').describe(`Output flavour: fyrqo, ${FRAMEWORKS.slice(0, -1).join(', ')} or ${FRAMEWORKS.at(-1)}.`);
 /** The frameworks with a wrapper (@prismora/elements/<framework>), as names: React/Vue/… */
-const WRAPPERS = FRAMEWORKS.filter((f) => f !== 'html').map((f) => f[0]!.toUpperCase() + f.slice(1)).join('/');
+const WRAPPERS = FRAMEWORKS.filter((f) => f !== 'html').map((f) => f.charAt(0).toUpperCase() + f.slice(1)).join('/');
 /** The values of a shared attribute, from the manifest (which takes them from the tokens). */
 const context = <K extends string>(name: string, aliases: Readonly<Record<K, unknown>>) =>
   z.enum((MANIFEST.contextAttributes[name] ?? []).filter((k): k is K => isKey(aliases, k)));
 const numeric = (c: StyleControl) => z.number().min(c.min).max(c.max).describe(`${c.about} Default ${c.default}${c.unit}.`);
-const control = (id: ParamId) => numeric(STYLE_CONTROLS.find((c) => c.id === id)!);
+const control = (id: ParamId) => {
+  const found = STYLE_CONTROLS.find((c) => c.id === id);
+  if (!found) throw new Error(`No style control ${id}`);
+  return numeric(found);
+};
 
 // Keep small results readable. For long schemas whitespace alone can double the response.
 const json = (data: unknown) => {
@@ -82,7 +86,7 @@ Check get_component for supported attributes and values before using variant, to
   const family = z.string().optional();
   // The style controls of @prismora/elements/theme, per group: light and shadows, borders, and what each surface is made of.
   // A field that is not here stays in the config: `warnings` in the reply says that nothing uses it.
-  const styleSchema = Object.fromEntries(STYLE_GROUPS.map((group) => [group, z.looseObject({
+  const groupSchema = (group: StyleGroup) => z.looseObject({
     ...Object.fromEntries(STYLE_CONTROLS.filter((c) => c.group === group).map((c) => [c.key, numeric(c).optional()])),
     ...Object.fromEntries(STYLE_COLORS.filter((c) => c.group === group).map((c) => [c.key, z.string().optional().describe(`${c.about} Default: ${c.default}.`)])),
     ...(group === 'typography' && {
@@ -92,7 +96,8 @@ Check get_component for supported attributes and values before using variant, to
       body: z.enum(['sans', 'serif']).optional().describe('The family of running text.'),
       growth: z.number().optional().describe('How much text grows from a 1280 to a 1920 pixel wide screen (default 1.125; 1 keeps its size).'),
     }),
-  }).optional()]));
+  });
+  const styleSchema = Object.fromEntries(STYLE_GROUPS.map((group) => [group, groupSchema(group).optional()]));
   const color = z.string().optional();
   // `light`, `dark` and each named theme take the options once more. They are not listed again: the list goes to a model
   // with every request, and `warnings` names what is wrong in them.
@@ -115,9 +120,9 @@ Check get_component for supported attributes and values before using variant, to
       surface: z.enum(SURFACES).optional(),
       ...styleSchema,
       // Numbers (the parameters); the older names still read, deprecated.
-      radius: z.union([control('radius.base'), styleSchema.radius!.unwrap(), context('radius', RADIUS_ALIASES)]).optional(),
+      radius: z.union([control('radius.base'), groupSchema('radius'), context('radius', RADIUS_ALIASES)]).optional(),
       density: z.union([control('space.density'), context('density', DENSITY_PRESETS)]).optional(),
-      motion: z.union([control('motion.speed'), styleSchema.motion!.unwrap(), context('motion', MOTION_SCALE)]).optional(),
+      motion: z.union([control('motion.speed'), groupSchema('motion'), context('motion', MOTION_SCALE)]).optional(),
       currentMark: z.enum(CURRENT_MARK_NAMES).optional().describe('How navigation marks the open page.'),
       components: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]))).optional()
         .describe('Default props per component, e.g. { "button": { "variant": "soft" } }'),
@@ -156,7 +161,7 @@ Check get_component for supported attributes and values before using variant, to
     title: 'Scaffold page',
     description: `Starter page built from Prismora components. Returns the page code and, for templates with working controls, \`files\`: a data module and a behaviour module the page imports. Patterns: ${PATTERN_IDS.join(', ')}.`,
     inputSchema: {
-      pattern: z.enum(PATTERN_IDS as [string, ...string[]]), framework,
+      pattern: z.enum(PATTERN_IDS), framework,
       part: z.enum(['auto', 'page', 'files', 'all']).default('auto').describe('Large templates return the page and file paths first. Ask for files separately or choose all for a single large response.'),
     },
     annotations: ro,

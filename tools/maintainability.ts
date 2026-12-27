@@ -39,12 +39,12 @@ function nameOf(node: ts.SignatureDeclaration): string {
 /** The functions of a file with more than `max` lines. */
 export function longFunctions({ file, text }: Source, max = MAX_FUNCTION_LINES): Span[] {
   const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-  const lineOf = (at: number) => tree.getLineAndCharacterOfPosition(at).line + 1;
+  const lineAt = (at: number) => tree.getLineAndCharacterOfPosition(at).line + 1;
   const out: Span[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isFunctionLike(node) && 'body' in node && node.body) {
-      const line = lineOf(node.getStart(tree));
-      const lines = lineOf(node.end) - line + 1;
+      const line = lineAt(node.getStart(tree));
+      const lines = lineAt(node.end) - line + 1;
       if (lines > max) out.push({ file, line, lines, name: nameOf(node) });
     }
     ts.forEachChild(node, visit);
