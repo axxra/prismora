@@ -1,3 +1,6 @@
+import { holdsFocus } from '../focused';
+import { holds } from '../event-target';
+import type { On } from '../listener';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -26,14 +29,15 @@ export function parseColor(input: string): Hsva | undefined {
   let r: number, g: number, b: number, a = 1;
   const m = t.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/);
   if (m) {
-    [r, g, b] = [+m[1]!, +m[2]!, +m[3]!];
+    [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
     if (m[4]) a = m[4].endsWith('%') ? parseFloat(m[4]) / 100 : +m[4];
   } else {
     if (!t.startsWith('#')) t = `#${t}`;
     if (!/^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/.test(t)) return undefined;
     let h = t.slice(1);
     if (h.length <= 4) h = [...h].map((c) => c + c).join('');
-    [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+    const byte = (at: number) => parseInt(h.slice(at, at + 2), 16);
+    [r, g, b] = [byte(0), byte(2), byte(4)];
     if (h.length === 8) a = parseInt(h.slice(6, 8), 16) / 255;
   }
   if (![r, g, b, a].every(Number.isFinite)) return undefined;
@@ -61,6 +65,8 @@ export function toHex(c: Hsva): string {
 export interface PmColorPickerEvents extends PmFormControlEvents { 'pm-open': void; 'pm-close': void }
 
 type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> };
+/** The colour pipette of the browser (Chromium). */
+const eyeDropper = () => { const page: typeof globalThis & { EyeDropper?: EyeDropperCtor | undefined } = globalThis; return page.EyeDropper; };
 
 /**
  * Colour picker: a swatch + hex field with a popup (or `inline` panel) holding a saturation/brightness area, hue and
@@ -198,9 +204,9 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#detach?.(); }
 
-  #areaPointer(e: PointerEvent) {
+  #areaPointer(e: On<HTMLElement, PointerEvent>) {
     if (this.off || this.readonly) return;
-    const area = e.currentTarget as HTMLElement;
+    const area = e.currentTarget;
     const move = (ev: PointerEvent) => {
       const r = area.getBoundingClientRect();
       this.#set({ ...this._hsva, s: clamp((ev.clientX - r.left) / r.width), v: clamp(1 - (ev.clientY - r.top) / r.height) }, false);
@@ -236,7 +242,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   }
 
   async #eyedrop() {
-    const ED = (globalThis as unknown as { EyeDropper?: EyeDropperCtor | undefined }).EyeDropper;
+    const ED = eyeDropper();
     if (!ED) return;
     try { const r = await new ED().open(); const c = parseColor(r.sRGBHex); if (c) this.#set({ ...c, a: this._hsva.a }, true); } catch { /* cancelled */ }
   }
@@ -245,7 +251,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     const c = this._hsva;
     const [r, g, b] = hsvaToRgb(c);
     const solid = `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
-    const hasEye = typeof (globalThis as { EyeDropper?: unknown }).EyeDropper === 'function';
+    const hasEye = typeof eyeDropper() === 'function';
     const sw = this.#swatchList;
     const dis = this.off || this.readonly;
     return html`<div class="pm-color-panel" part="panel">
@@ -260,11 +266,11 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></button>` : nothing}
         <div class="pm-color-tracks">
           <input type="range" class="pm-color-hue" aria-label=${translate(this, 'Hue')} min="0" max="360" step="1" .value=${live(String(Math.round(c.h)))} ?disabled=${dis}
-            @input=${(e: Event) => this.#set({ ...this._hsva, h: +(e.target as HTMLInputElement).value }, false)}
+            @input=${(e: On<HTMLInputElement>) => this.#set({ ...this._hsva, h: +e.currentTarget.value }, false)}
             @change=${() => this.emit('pm-change', { value: this.value })} />
           ${this.alpha ? html`<input type="range" class="pm-color-alpha" aria-label=${translate(this, 'Opacity')} min="0" max="100" step="1" style=${`--_solid: ${solid}`}
             .value=${live(String(Math.round(c.a * 100)))} ?disabled=${dis} aria-valuetext=${`${Math.round(c.a * 100)}%`}
-            @input=${(e: Event) => this.#set({ ...this._hsva, a: +(e.target as HTMLInputElement).value / 100 }, false)}
+            @input=${(e: On<HTMLInputElement>) => this.#set({ ...this._hsva, a: +e.currentTarget.value / 100 }, false)}
             @change=${() => this.emit('pm-change', { value: this.value })} />` : nothing}
         </div>
         <span class="pm-color-preview" style=${`--_c: ${swatch(this.value)}`} aria-hidden="true"></span>
@@ -284,7 +290,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
           .value=${live(this._text ?? this.value)} placeholder=${ifDefined(this.placeholder ?? '#000000')} maxlength="32"
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
-          @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()}
+          @input=${(e: On<HTMLInputElement>) => { this._text = e.currentTarget.value; }} @change=${() => this.#commitText()}
           @blur=${() => { this.#commitText(); this.onBlur(); }}
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this.#commitText(); else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.show(); } }} />
       </div>`;
@@ -292,7 +298,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     return this.field(html`${field}
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose colour')}
         @keydown=${this.#escape}
-        @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.hide(); }); }}>
+        @focusout=${(e: FocusEvent) => { if (holds(this.renderRoot, e.relatedTarget) || holds(this, e.relatedTarget)) return; requestAnimationFrame(() => { if (!holdsFocus(this)) this.hide(); }); }}>
         ${this.open ? this.#panel() : nothing}
       </div>`);
   }

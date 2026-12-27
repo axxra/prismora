@@ -1,3 +1,4 @@
+import { jsonList } from '../json-list';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
@@ -7,13 +8,13 @@ import typewriterCss from '../styles/typewriter';
 const wordList = {
   fromAttribute: (v: string | null): string[] => {
     const t = (v ?? '').trim();
-    if (t.startsWith('[')) { try { return (JSON.parse(t) as unknown[]).map(String); } catch { return []; } }
+    if (t.startsWith('[')) return jsonList<unknown, []>(t, []).map(String);
     return t ? t.split('|').map((s) => s.trim()).filter(Boolean) : [];
   },
 };
 /** Letters as a reader counts them, so an emoji or an accented letter is typed in one step. */
 const letters = (text: string): string[] => {
-  const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: 'grapheme' }) => { segment(s: string): Iterable<{ segment: string }> } }).Segmenter;
+  const { Segmenter: Seg }: { Segmenter?: typeof Intl.Segmenter } = Intl;
   return Seg ? Array.from(new Seg(undefined, { granularity: 'grapheme' }).segment(text), (s) => s.segment) : Array.from(text);
 };
 

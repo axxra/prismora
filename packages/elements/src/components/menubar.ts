@@ -1,3 +1,4 @@
+import { closestTarget } from '../event-target';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
 import { byId } from '../id-ref';
@@ -72,22 +73,22 @@ export class PmMenubar extends SafeHTMLElement {
     // The menu gives the focus back to the button it belongs to.
     b.focus();
     // `source` anchors the menu to its button when opened from script.
-    try { (menu.showPopover as (o?: { source: HTMLElement }) => void)({ source: b }); } catch { /* not connected */ }
+    try { menu.showPopover({ source: b }); } catch { /* not connected */ }
   }
   #onFocus = (e: FocusEvent) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>(':scope > button');
+    const b = closestTarget(e, 'button');
     if (b && b.parentElement === this) this.#roving(b);
   };
   /** With one menu open, hovering another button switches to its menu. */
   #onOver = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || !this.#openMenu()) return;
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    const b = closestTarget(e, 'button');
     if (b && b.parentElement === this && !b.disabled) { this.#show(b); }
   };
   #onKey = (e: KeyboardEvent) => {
     const buttons = this.buttons;
-    const target = e.target as HTMLElement;
-    const onBar = target.parentElement === this && target.localName === 'button';
+    const target = e.target;
+    if (!(target instanceof Element)) return;
     const rtl = getComputedStyle(this).direction === 'rtl';
     const step = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0;
     // From inside an open menu, Left and Right move to the neighbouring one, unless an item opens a submenu with the
@@ -95,16 +96,17 @@ export class PmMenubar extends SafeHTMLElement {
     const menu = target.closest<HTMLElement>('pm-menu');
     const owner = menu && (step > 0 || !menu.hasAttribute('data-submenu')) ? buttons.find((b) => this.#menuOf(b)?.contains(menu)) : undefined;
     if (owner && step && !e.defaultPrevented) {
-      const next = buttons[(buttons.indexOf(owner) + step + buttons.length) % buttons.length]!;
+      const next = buttons[(buttons.indexOf(owner) + step + buttons.length) % buttons.length];
       e.preventDefault();
-      this.#show(next);
+      if (next) this.#show(next);
       return;
     }
-    if (!onBar) return;
-    const i = buttons.indexOf(target as HTMLButtonElement);
+    if (!(target instanceof HTMLButtonElement) || target.parentElement !== this) return;
+    const i = buttons.indexOf(target);
     const go = (n: number) => {
       e.preventDefault();
-      const b = buttons[(n + buttons.length) % buttons.length]!;
+      const b = buttons[(n + buttons.length) % buttons.length];
+      if (!b) return;
       const wasOpen = !!this.#openMenu();
       b.focus();
       if (wasOpen) this.#show(b);
@@ -112,7 +114,7 @@ export class PmMenubar extends SafeHTMLElement {
     if (step) go(i + step);
     else if (e.key === 'Home') go(0);
     else if (e.key === 'End') go(buttons.length - 1);
-    else if (e.key === 'ArrowDown') { e.preventDefault(); this.#show(target as HTMLButtonElement); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); this.#show(target); }
   };
 }
 

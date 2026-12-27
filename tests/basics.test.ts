@@ -1011,6 +1011,37 @@ describe('content that comes later', () => {
     await tab.keyboard.press('ArrowRight');
     expect(await tab.evaluate(() => document.activeElement?.textContent)).toBe('Help');
   }));
+
+  test('Tab comes back to the entry of a menu bar that had the focus last', () => on('<pm-menubar label="Main"><button popovertarget="m1">File</button><button popovertarget="m2">Edit</button><pm-menu id="m1"><button role="menuitem">New</button></pm-menu><pm-menu id="m2"><button role="menuitem">Copy</button></pm-menu></pm-menubar><button>After</button>', async (tab) => {
+    await tab.getByRole('menuitem', { name: 'File' }).focus();
+    await tab.keyboard.press('ArrowRight');
+    await tab.keyboard.press('Tab');
+    expect(await tab.evaluate(() => document.activeElement?.textContent)).toBe('After');
+    await tab.keyboard.press('Shift+Tab');
+    expect(await tab.evaluate(() => document.activeElement?.textContent)).toBe('Edit');
+  }));
+});
+
+describe('a part whose slot is filled by an element of the app', () => {
+  test('shows and hides with what that element is given, and never hides the whole', () => on('<div id="app"></div>', async (tab) => {
+    const shown = (selector: string) => tab.evaluate((q) => document.querySelector(q)?.checkVisibility(), selector);
+    await tab.evaluate(() => {
+      customElements.define('shop-bar', class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: 'open' }).innerHTML = '<pm-app-bar><slot></slot><slot name="find" slot="search"></slot></pm-app-bar>';
+        }
+      });
+      const app = document.querySelector('#app');
+      if (app) app.innerHTML = '<shop-bar><b>Shop</b></shop-bar>';
+    });
+    await eventually(async () => expect(await shown('shop-bar b')).toBe(true));
+    await tab.evaluate(() => { document.querySelector('shop-bar')?.insertAdjacentHTML('beforeend', '<input slot="find" aria-label="Find">'); });
+    await eventually(async () => expect(await shown('shop-bar input')).toBe(true));
+    await tab.evaluate(() => { document.querySelector('shop-bar input')?.remove(); });
+    await rendering(tab);
+    expect(await shown('shop-bar b')).toBe(true);
+  }));
 });
 
 describe('the text of a card', () => {

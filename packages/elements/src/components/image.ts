@@ -1,5 +1,7 @@
+import { closestTarget } from '../event-target';
+import type { On } from '../listener';
 import { msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
@@ -62,8 +64,8 @@ export class PmImage extends PmElement<PmImageEvents> {
   /** Not set: a picture in the HTML of a server, which shows as it comes, before the script and after it. */
   declare _state?: 'loading' | 'loaded' | 'error' | undefined;
 
-  protected override willUpdate(changed: Map<PropertyKey, unknown>) {
-    super.willUpdate(changed as never);
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
     if (this.hasUpdated ? changed.has('src') || (changed.has('srcset') && this._state === 'error') : !this.blind && !this.shadowRoot?.querySelector('img')) this._state = 'loading';
   }
   protected override firstUpdated() {
@@ -78,9 +80,9 @@ export class PmImage extends PmElement<PmImageEvents> {
   }
 
   /** The image zooms and pans inside the view (pm-zoom); a click around it, or on Close, closes the view. */
-  #lightboxClick = (e: Event) => {
-    const dialog = e.currentTarget as HTMLDialogElement;
-    if (e.target === dialog || (e.target as Element).closest?.('.pm-lightbox-close')) dialog.close();
+  #lightboxClick = (e: On<HTMLDialogElement>) => {
+    const dialog = e.currentTarget;
+    if (e.target === dialog || closestTarget(e, '.pm-lightbox-close')) dialog.close();
   };
 
   /** For this element alone, as the events of an `<img>`: a table with a picture in a cell has a `pm-load` of its own. */

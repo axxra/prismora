@@ -24,17 +24,17 @@ export function optionOf<T extends { value: string }>(options: readonly T[], val
  */
 export function sortBy<T>(items: readonly T[], keys: Key<T> | Key<T>[], direction: 'asc' | 'desc' | ('asc' | 'desc')[] = 'asc', locale?: string): T[] {
   const list = Array.isArray(keys) ? keys : [keys];
-  const dirs = list.map((_, i) => ((Array.isArray(direction) ? direction[i] ?? 'asc' : direction) === 'desc' ? -1 : 1));
+  const rules = list.map((key, i) => ({ key, sign: (Array.isArray(direction) ? direction[i] ?? 'asc' : direction) === 'desc' ? -1 : 1 }));
   const collator = new Intl.Collator(localeOf(locale), { numeric: true, sensitivity: 'base' });
   const empty = (v: unknown) => v === null || v === undefined || v === '' || Number.isNaN(v) || (v instanceof Date && Number.isNaN(v.getTime()));
   return [...items].sort((a, b) => {
-    for (let i = 0; i < list.length; i++) {
-      const x = read(a, list[i]!); const y = read(b, list[i]!);
+    for (const { key, sign } of rules) {
+      const x = read(a, key); const y = read(b, key);
       if (empty(x) || empty(y)) { if (empty(x) && empty(y)) continue; return empty(x) ? 1 : -1; }
       const c = typeof x === 'number' && typeof y === 'number' ? x - y
         : x instanceof Date && y instanceof Date ? x.getTime() - y.getTime()
         : collator.compare(String(x), String(y));
-      if (c !== 0) return c * dirs[i]!;
+      if (c !== 0) return c * sign;
     }
     return 0;
   });
@@ -79,12 +79,12 @@ export function fuzzyScore(text: string, query: string): number {
   const t = fold(text); const q = fold(query.trim());
   if (!q) return 1;
   const at = t.indexOf(q);
-  if (at >= 0) return 100 - Math.min(at, 40) + (at === 0 ? 50 : /\W/.test(t[at - 1]!) ? 25 : 0);
+  if (at >= 0) return 100 - Math.min(at, 40) + (at === 0 ? 50 : /\W/.test(t.charAt(at - 1)) ? 25 : 0);
   let score = 0; let from = 0; let last = -2;
   for (const ch of q) {
     const i = t.indexOf(ch, from);
     if (i < 0) return 0;
-    score += i === last + 1 ? 3 : i === 0 || /\W/.test(t[i - 1]!) ? 2 : 1;
+    score += i === last + 1 ? 3 : i === 0 || /\W/.test(t.charAt(i - 1)) ? 2 : 1;
     last = i; from = i + 1;
   }
   return score;

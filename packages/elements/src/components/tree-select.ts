@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { composing, held } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -218,10 +219,10 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     const rtl = getComputedStyle(this).direction === 'rtl';
     const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
     const back = rtl ? 'ArrowRight' : 'ArrowLeft';
-    const inSearch = (e.target as HTMLElement).localName === 'input';
+    const inSearch = e.target instanceof HTMLInputElement;
     // These keys move in a search text; without one there is nothing to move in, and they are the tree's.
     const typed = inSearch && !!this._query;
-    const step = (dir: 1 | -1) => { for (let k = i + dir; k >= 0 && k < rows.length; k += dir) if (!rows[k]!.option.disabled) { this._active = rows[k]!.option.value; return; } };
+    const step = (dir: 1 | -1) => { for (let k = i + dir; k >= 0 && k < rows.length; k += dir) { const o = rows[k]?.option; if (o && !o.disabled) { this._active = o.value; return; } } };
     if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
     else if (e.key === 'Home' && !typed) { e.preventDefault(); this._active = rows.find((r) => !r.option.disabled)?.option.value ?? ''; }
@@ -270,10 +271,10 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
         <span class="pm-picker-value" id="v" ?data-placeholder=${!text}>${text || defaultMessage(this, 'placeholder', this.placeholder, 'Select…')}</span>
         ${shown.length > 1 ? html`<span class="pm-picker-count" aria-hidden="true">${shown.length}</span>` : nothing}
       </button>
-      <div class="pm-listbox-popup pm-tree-panel" popover="manual" part="popup" @pointerdown=${(e: Event) => { if ((e.target as HTMLElement).localName !== 'input') e.preventDefault(); }}>
+      <div class="pm-listbox-popup pm-tree-panel" popover="manual" part="popup" @pointerdown=${(e: Event) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }}>
         ${this.searchable ? html`<div class="pm-tree-search"><input class="pm-input" data-size="sm" type="search" placeholder=${translate(this, 'Search…')} aria-label=${translate(this, 'Search {label}', { label })} role="combobox" aria-expanded="true" aria-controls="tree"
           aria-activedescendant=${this._active ? `t-${this._active}` : nothing} .value=${this._query}
-          @input=${(e: Event) => { this._query = (e.target as HTMLInputElement).value; this._active = this.#first(); }} @keydown=${this.#onKey} /></div>` : nothing}
+          @input=${(e: On<HTMLInputElement>) => { this._query = e.currentTarget.value; this._active = this.#first(); }} @keydown=${this.#onKey} /></div>` : nothing}
         <ul class="pm-listbox" id="tree" role=${rows.length ? 'tree' : 'group'} aria-labelledby="l" aria-multiselectable=${this.multiple && rows.length ? 'true' : nothing}>
           ${rows.map(({ option: o, depth }) => {
             const branch = !!o.children?.length;

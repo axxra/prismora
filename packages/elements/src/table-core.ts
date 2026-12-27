@@ -115,6 +115,8 @@ export function sortRows<R extends Row>(rows: R[], sorts: SortState[], columns: 
   }).map(({ row }) => row);
 }
 
+/** What a column says of how its values look. */
+type Look = Pick<TableColumn, 'key' | 'type' | 'currency' | 'formatOptions'>;
 /** A formatter of `Intl`: of numbers, or of moments by their time. */
 interface Format { format(value: number): string }
 const formats = new Map<string, Format>();
@@ -124,7 +126,7 @@ const formats = new Map<string, Format>();
  * own count alone. What it refuses even so (a currency that is no code) is said once for each column, and the value is shown without it.
  * `utc`: for a day or a clock time, which is in no time zone. Read and written in UTC, none can move it.
  */
-function fmt(given: string | undefined, type: ColumnType, col: TableColumn<Row>, utc = false): Format {
+function fmt(given: string | undefined, type: ColumnType, col: Look, utc = false): Format {
   const own = col.formatOptions;
   const id = `${given}|${type}|${col.currency}|${utc}|${own ? JSON.stringify(own) : ''}`;
   let f = formats.get(id) ?? formats.get(`${id}|${col.key}`);
@@ -147,13 +149,13 @@ function fmt(given: string | undefined, type: ColumnType, col: TableColumn<Row>,
   return f;
 }
 /** "09:30" or "09:30:15" as a Date in UTC (for `type: 'time'`). */
-const timeOf = (v: string) => { const m = v.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/); if (!m) return null; const d = new Date(); d.setUTCHours(+m[1]!, +m[2]!, +(m[3] ?? 0), 0); return d; };
+const timeOf = (v: string) => { const m = v.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/); if (!m) return null; const [, h = 0, min = 0, s = 0] = m; const d = new Date(); d.setUTCHours(+h, +min, +s, 0); return d; };
 
-function typed(value: unknown, col: TableColumn<Row>, locale?: string): unknown {
+function typed(value: unknown, col: Look, locale?: string): unknown {
   const t = col.type;
   if (t === 'date' || t === 'datetime' || t === 'time') {
     const clock = t === 'time' && typeof value === 'string' ? timeOf(value) : undefined;
-    const d = value instanceof Date ? value : clock ?? new Date(value as string | number);
+    const d = value instanceof Date ? value : clock ?? new Date(typeof value === 'string' ? value : Number(value));
     return Number.isNaN(+d) ? String(value) : fmt(locale, t, col, !!clock || isDay(value)).format(+d);
   }
   if (t === 'number' || t === 'currency' || t === 'percent' || t === 'bytes') {
@@ -172,13 +174,13 @@ function typed(value: unknown, col: TableColumn<Row>, locale?: string): unknown 
 export function formatValue<R extends Row>(value: unknown, col: TableColumn<R>, row: R | undefined, locale?: string): unknown {
   if (col.format && row) return col.format(value, row);
   if (value == null || value === '') return '';
-  const v = typed(value, col as TableColumn<Row>, locale);
+  const v = typed(value, col, locale);
   return col.prefix || col.suffix ? `${col.prefix ?? ''}${String(v)}${col.suffix ?? ''}` : v;
 }
 
 /* ---------- Declarative templates: <template data-cell="key"> / <template data-header="key"> ---------- */
 
-const get = (o: unknown, path: string) => path.split('.').reduce<unknown>((x, k) => (x == null ? undefined : (x as Record<string, unknown>)[k]), o);
+const get = (o: unknown, path: string) => path.split('.').reduce<unknown>((x, k) => (x == null ? undefined : Object(x)[k]), o);
 const URL_ATTRS = /^(href|src|action|formaction|xlink:href|data)$/i;
 /** A drawing (`data:image/svg+xml`) is a document that can run script, but not where it is shown as a picture. */
 const isPicture = (el: Element, url: string) => /^(?:img|image)$/i.test(el.localName) && /^\s*data:image\//i.test(url);
@@ -200,15 +202,15 @@ function fillTree(root: Node, data: Record<string, unknown>, own: boolean): void
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (n instanceof Text) { if (n.data.includes('{{')) n.data = fill(n.data, data); continue; }
-    const el = n as Element;
+    if (!(n instanceof Element)) continue;
     // A value is never part of a program: placeholders in a script stay as they are.
-    if (RAW.has(el.localName)) for (let last = el.lastChild; last; last = last.lastChild) walker.currentNode = last;
-    for (const a of el.localName === 'script' ? [] : [...el.attributes]) {
+    if (RAW.has(n.localName)) for (let last = n.lastChild; last; last = last.lastChild) walker.currentNode = last;
+    for (const a of n.localName === 'script' ? [] : [...n.attributes]) {
       const filled = a.value.includes('{{');
-      const value = /^on/i.test(a.name) ? (filled || !own ? undefined : a.value) : filled ? attributeOf(el, a, data) : a.value;
-      if (value === undefined) el.removeAttribute(a.name); else if (filled) el.setAttribute(a.name, value);
+      const value = /^on/i.test(a.name) ? (filled || !own ? undefined : a.value) : filled ? attributeOf(n, a, data) : a.value;
+      if (value === undefined) n.removeAttribute(a.name); else if (filled) n.setAttribute(a.name, value);
     }
-    if (el instanceof HTMLTemplateElement) fillTree(el.content, data, own);
+    if (n instanceof HTMLTemplateElement) fillTree(n.content, data, own);
   }
 }
 /** A page in a `srcdoc` follows the same rules as the template around it, so it is read as a page before it is filled. */
@@ -223,10 +225,10 @@ function filledPage(html: string, data: Record<string, unknown>): string {
  * Event-handler attributes and addresses that would run script are removed. Available fields: the row's fields (dotted
  * paths allowed), `value` (raw), `text` (formatted), `key`, `label`.
  */
-function fillTemplate(tpl: HTMLTemplateElement, data: Record<string, unknown>): DocumentFragment {
-  const frag = tpl.content.cloneNode(true) as DocumentFragment;
-  fillTree(frag, data, false);
-  return frag;
+function fillTemplate(tpl: HTMLTemplateElement, data: Record<string, unknown>): Node {
+  const clone = tpl.content.cloneNode(true);
+  fillTree(clone, data, false);
+  return clone;
 }
 /**
  * What a template gives for a cell. It is made anew when it says something else, and stays when anything else in the table
@@ -286,7 +288,7 @@ export function watchTemplates(host: HTMLElement & { requestUpdate(): void }): M
 export function nameCustomHeaders(root: ParentNode) {
   for (const el of root.querySelectorAll<HTMLElement>('[data-custom-head]')) {
     const readable = /[\p{L}\p{N}]/u.test(el.textContent ?? '');
-    if (readable) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', el.dataset['customHead']!);
+    el.ariaLabel = readable ? null : el.dataset['customHead'] ?? null;
   }
 }
 

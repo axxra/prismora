@@ -82,7 +82,7 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
 
   override connectedCallback() {
     super.connectedCallback();
-    this.#app = this.closest('pm-app') as PmApp | null;
+    this.#app = this.closest('pm-app');
     const sync = () => { this._size = appSize(); this._native = this._size !== 'desktop' && isMobile(this); this.requestUpdate(); };
     this.#off = [onAppSize(sync), onMobileChange(sync)];
     // The shell's state decides whether the menu button has something to do.

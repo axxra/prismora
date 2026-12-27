@@ -1,4 +1,5 @@
 import { nothing } from 'lit';
+import type { On } from './listener';
 
 /** A slot in declarative shadow DOM may have been assigned before its listener was installed.
  * Set the initial `.hidden` property during hydration, then follow later slotchange events.
@@ -10,9 +11,11 @@ export function slotHidden(host: HTMLElement, name = '', fallback = false) {
   return ![...host.childNodes].some((node) => node.nodeType === 1 ? !('slot' in node && node.slot) : node.nodeType === 3 && !!node.textContent?.trim());
 }
 
-/** The box around an empty slot still takes its gap and margins. Ignore whitespace between elements. */
-export function showFilled(e: Event): void {
-  const slot = e.target as HTMLSlotElement;
+/**
+ * The box around an empty slot still takes its gap and margins. Ignore whitespace between elements. The slot is the one
+ * that listens: the event of a slot that an app's own element puts into this one passes through as well.
+ */
+export function showFilled({ currentTarget: slot }: On<HTMLSlotElement>): void {
   const box = slot.parentElement;
   if (box) box.hidden = !slot.assignedNodes({ flatten: true }).some((n) => n.nodeType === 1 || (n.nodeType === 3 && !!n.textContent?.trim()));
 }

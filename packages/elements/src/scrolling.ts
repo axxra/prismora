@@ -1,3 +1,4 @@
+import type { On } from './listener';
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 /*
@@ -17,7 +18,7 @@ function mark(el: HTMLElement): void {
 }
 
 /** For a scroll area's own `scroll` listener (inside a shadow root, its scroll never reaches the window). */
-export function markScrolling(e: Event): void { mark(e.currentTarget as HTMLElement); }
+export function markScrolling(e: On<HTMLElement>): void { mark(e.currentTarget); }
 
 type Host = ReactiveControllerHost & HTMLElement & { renderRoot: ParentNode };
 const hosts = new Set<Host>();

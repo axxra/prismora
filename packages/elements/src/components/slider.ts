@@ -92,20 +92,20 @@ export class PmSlider extends PmFormControl {
     const marks = (this.marks ?? []).map((m) => (typeof m === 'number' ? { value: m, label: undefined } : m));
     const listId = marks.length ? `${this.controlId}-marks` : undefined;
     const labelOf = (m: { value: number; label?: string | undefined }) => m.label ?? this.#fmt(m.value);
-    const named = marks.find((m) => m.value === v && m.label);
+    const said = marks.find((m) => m.value === v && m.label)?.label ?? this.#fmt(v);
     return this.field(html`<div style="display:flex;align-items:center;gap:var(--pm-space-3)">
       <div class="wrap">
         <input data-control part="control" type="range" class="pm-slider" id=${this.controlId}
           name=${ifDefined(this.name)} min=${min} max=${max} step=${step} list=${ifDefined(listId)}
           .value=${live(String(v))} style=${`--pm-value:${pct}%`} data-size=${ifDefined(this.size)}
-          aria-valuetext=${named ? named.label! : this.#fmt(v)}
+          aria-valuetext=${said}
           ?disabled=${this.off} aria-describedby=${ifDefined(this.describedBy())} aria-readonly=${this.readonly ? 'true' : nothing}
           @input=${this.onInput} @change=${() => this.onChange()} />
-        ${marks.length ? html`<datalist id=${listId!}>${marks.map((m) => html`<option value=${m.value} label=${labelOf(m)}></option>`)}</datalist>
+        ${listId ? html`<datalist id=${listId}>${marks.map((m) => html`<option value=${m.value} label=${labelOf(m)}></option>`)}</datalist>
           <div class="pm-slider-marks" part="marks" aria-hidden="true" style=${`--_n:${marks.length}`} data-size=${ifDefined(this.size)} ?data-readonly=${this.readonly}>${marks.map((m) => html`<button type="button" tabindex="-1" class="mark pm-slider-mark" ?data-on=${m.value === v} ?disabled=${this.off}
             style=${`--_at:${(m.value - min) / span}`} @click=${() => this.#set(m.value)}>${labelOf(m)}</button>`)}</div>` : nothing}
       </div>
-      ${this.showValue ? html`<output for=${this.controlId} class="pm-slider-value" aria-live="off">${named ? named.label : this.#fmt(v)}</output>` : nothing}
+      ${this.showValue ? html`<output for=${this.controlId} class="pm-slider-value" aria-live="off">${said}</output>` : nothing}
     </div>`);
   }
 }

@@ -59,7 +59,8 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
     // Focus was in the bar, which goes away: hand it back to the page rather than lose it.
     const inside = this.matches(':focus-within');
     this.count = 0;
-    if (inside) (focused() as HTMLElement | null)?.blur();
+    const at = focused();
+    if (inside && at instanceof HTMLElement) at.blur();
   }
 
   /** Escape closes what is open in the bar first: a menu of actions, a dialog that asks. */

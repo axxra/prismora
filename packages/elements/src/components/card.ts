@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import type { On } from '../listener';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
 import { isSentence, sentence } from '../sentence';
@@ -69,7 +70,7 @@ export class PmCard extends PmElement {
         ${this.heading ? html`<div class="pm-card-title" part="title" role=${level > 0 ? 'heading' : nothing} aria-level=${level > 0 ? level : nothing}>${this.heading}</div>` : nothing}
         ${this.description ? html`<p class="pm-card-description" part="description">${this.description}</p>` : nothing}
       ` : nothing}</slot></header>` : unused('header')}
-      <div class="pm-card-body" part="body" .hidden=${slotHidden(this)}><slot ?data-text=${text.value} @slotchange=${(e: Event) => { showFilled(e); text.changed(); }}></slot></div>
+      <div class="pm-card-body" part="body" .hidden=${slotHidden(this)}><slot ?data-text=${text.value} @slotchange=${(e: On<HTMLSlotElement>) => { showFilled(e); text.changed(); }}></slot></div>
       ${has('footer') ? html`<footer part="footer"><slot name="footer" @slotchange=${this.#regions}></slot></footer>` : unused('footer')}
     </article>`;
   }

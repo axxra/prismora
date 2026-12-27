@@ -1,3 +1,5 @@
+import { holds } from '../event-target';
+import type { On } from '../listener';
 import { composing } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';
 import toneCss from '../styles/tone';
@@ -112,7 +114,7 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
   }
   #onLeave(e: FocusEvent) {
     // Moving to the tick or cross is not leaving.
-    if (this.renderRoot.contains(e.relatedTarget as Node)) return;
+    if (holds(this.renderRoot, e.relatedTarget)) return;
     if (!this.#save(false)) this.#cancel(false);
   }
 
@@ -131,7 +133,7 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
       return html`<span class="edit" @focusout=${this.#onLeave}>
         <input class="pm-input" part="input" data-size="sm" .value=${this.#draft} aria-label=${label} placeholder=${this.placeholder ?? nothing}
           maxlength=${this.maxlength ?? nothing} aria-invalid=${this._error ? 'true' : nothing} aria-describedby=${this._error ? 'err' : nothing}
-          @input=${(e: Event) => { this.#draft = (e.target as HTMLInputElement).value; if (this._error) this._error = false; }}
+          @input=${(e: On<HTMLInputElement>) => { this.#draft = e.currentTarget.value; if (this._error) this._error = false; }}
           @keydown=${this.#onKey}>
         <button type="button" class="pm-button" data-variant="soft" data-size="sm" data-icon aria-label=${defaultMessage(this, 'save-label', this.saveLabel, 'Save')} @mousedown=${keep} @click=${() => this.save()}>${icon('M5 12.5l4.5 4.5L19 7.5')}</button>
         <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${defaultMessage(this, 'cancel-label', this.cancelLabel, 'Cancel')} @mousedown=${keep} @click=${() => this.cancel()}>${icon('M6 6l12 12M18 6L6 18')}</button>

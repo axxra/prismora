@@ -12,7 +12,7 @@ export { nextId } from './id';
  * `HTMLElement` that is safe to extend during SSR (Node/Bun have no DOM). Classes are only
  * *declared* on the server; `define()` registers them in the browser.
  */
-const NativeElement = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement;
+const NativeElement = (globalThis.HTMLElement ?? class {});
 
 /**
  * A light-DOM element that fires the events of map `E` (`class PmMenu extends SafeHTMLElement<PmMenuEvents>`): its
@@ -47,7 +47,7 @@ export const CONTEXT_ATTRS = ['tone', 'surface', 'radius', 'density', 'motion', 
 export type ContextAttr = (typeof CONTEXT_ATTRS)[number];
 
 /** Write a context value to its `data-*` twin on the host, which the theme CSS keys on; no value removes it. */
-export function mirrorContext(host: Element, key: ContextAttr, value: unknown): void {
+export function mirrorContext(host: Element, key: string, value: unknown): void {
   const attr = `data-${key}`;
   const next = value == null || value === '' ? null : String(value);
   if (host.getAttribute(attr) === next) return;
@@ -60,15 +60,14 @@ export function mirrorContext(host: Element, key: ContextAttr, value: unknown): 
  * properties, each mirrored to `data-*` on the element, and the same parameters in its `style`. Call it before the
  * element is defined, and declare the types with `export interface PmX extends ContextProps {}`.
  */
-export function contextAttributes(ctor: typeof SafeHTMLElement, keys: readonly ContextAttr[] = CONTEXT_ATTRS): void {
+export function contextAttributes(ctor: typeof SafeHTMLElement & { observedAttributes?: readonly string[] }, keys: readonly ContextAttr[] = CONTEXT_ATTRS): void {
   attributeProperties(ctor, Object.fromEntries(keys.map((k) => [k, String])));
-  const statics = ctor as unknown as { observedAttributes?: readonly string[] | undefined };
-  const observed = [...(statics.observedAttributes ?? []), ...keys];
+  const observed = [...(ctor.observedAttributes ?? []), ...keys];
   Object.defineProperty(ctor, 'observedAttributes', { configurable: true, get: () => observed });
-  const proto = ctor.prototype as HTMLElement & { attributeChangedCallback?(name: string, old: string | null, value: string | null): void };
+  const proto: HTMLElement & { attributeChangedCallback?(name: string, old: string | null, value: string | null): void } = ctor.prototype;
   const own = proto.attributeChangedCallback;
   proto.attributeChangedCallback = function (this: HTMLElement, name: string, old: string | null, value: string | null) {
-    if ((keys as readonly string[]).includes(name)) mirrorContext(this, name as ContextAttr, value);
+    if (keys.some((k) => k === name)) mirrorContext(this, name, value);
     else own?.call(this, name, old, value);
   };
   tunable(ctor);

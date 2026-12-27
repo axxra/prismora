@@ -1,3 +1,4 @@
+import { closestTarget } from '../event-target';
 import { adoptStyles, css, html, nothing, render, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { overflowRowCss, revealInRow } from '../overflow-row';
@@ -86,7 +87,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   #mo?: MutationObserver | undefined;
   override connectedCallback() {
     super.connectedCallback();
-    this.#mo = new MutationObserver((records) => { if (records.some((r) => (r.target as Element).localName === 'pm-tab')) this.#sync(); });
+    this.#mo = new MutationObserver((records) => { if (records.some((r) => r.target instanceof Element && r.target.localName === 'pm-tab')) this.#sync(); });
     this.#mo.observe(this, { subtree: true, attributes: true, attributeFilter: ['count', 'max', 'show-zero', 'count-label', 'closable', 'disabled'] });
     this.#narrow = matchMedia('(width < 40rem)');
     this.#narrow.addEventListener('change', this.#onNarrow);
@@ -319,9 +320,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   }
 
   #onClick = (e: Event) => {
-    const target = e.target as HTMLElement;
-    const tab = target.closest('pm-tab');
-    const i = tab ? this.tabs.indexOf(tab as HTMLElement) : -1;
+    const tab = closestTarget(e, 'pm-tab');
+    const i = this.tabs.findIndex((t) => t === tab);
     if (i < 0) return;
     if (e.composedPath().some((el) => el instanceof HTMLElement && el.classList.contains('pm-tab-close'))) { e.stopPropagation(); this.close(i); return; }
     this.select(i);
@@ -331,22 +331,26 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     const rtl = getComputedStyle(this).direction === 'rtl';
     const tabs = this.tabs;
     const n = tabs.length;
-    const current = tabs.indexOf((e.target as HTMLElement).closest('pm-tab') as HTMLElement);
+    const tab = closestTarget(e, 'pm-tab');
+    const current = tabs.findIndex((t) => t === tab);
     const from = current >= 0 ? current : this.selected;
     const map: Record<string, number> = this.#vertical ? { ArrowDown: 1, ArrowUp: -1 } : { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 };
+    const dir = map[e.key];
     let to = -1;
-    if (e.key in map) to = this.#step(from, map[e.key]!);
+    if (dir) to = this.#step(from, dir);
     else if (e.key === 'Home') to = this.#step(n - 1, 1);
     else if (e.key === 'End') to = this.#step(0, -1);
     else if ((e.key === 'Enter' || e.key === ' ') && current >= 0) { e.preventDefault(); this.select(current); return; }
-    else if (e.key === 'Delete' && current >= 0 && tabs[current]!.hasAttribute('closable')) { e.preventDefault(); this.close(current); return; }
+    else if (e.key === 'Delete' && current >= 0 && tab?.hasAttribute('closable')) { e.preventDefault(); this.close(current); return; }
     if (to < 0) return;
     e.preventDefault();
     if (this.activation === 'manual') {
       for (const t of tabs) t.tabIndex = -1;
-      tabs[to]!.tabIndex = 0;
-      tabs[to]!.focus();
-      revealInRow(this.#list(), tabs[to])?.();
+      const next = tabs[to];
+      if (!next) return;
+      next.tabIndex = 0;
+      next.focus();
+      revealInRow(this.#list(), next)?.();
     } else this.select(to, true);
   };
 }

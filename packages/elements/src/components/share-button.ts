@@ -1,3 +1,4 @@
+import { isAbort } from '../remote';
 import { defaultMessage, msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
@@ -55,7 +56,7 @@ export class PmShareButton extends PmElement<PmShareButtonEvents> {
     const data: ShareData = { url, title: this.shareTitle || document.title, ...(this.text ? { text: this.text } : {}) };
     if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
       try { await navigator.share(data); this.emit('pm-share', { url, method: 'share' }); return; }
-      catch (error) { if ((error as DOMException)?.name === 'AbortError') return; }
+      catch (error) { if (isAbort(error)) return; }
     }
     try {
       await navigator.clipboard.writeText(url);

@@ -3,6 +3,7 @@
  * scroll locking, focus trapping and touch gestures. Each returns a function that undoes it, so they fit any
  * framework's cleanup hook. Nothing runs on import, and each is a no-op where there is no document.
  */
+import { closestTarget } from '../event-target';
 import { focused, focusOn } from '../focused';
 import { sectionOf } from '../id-ref';
 import { isMac } from '../is-mac';
@@ -24,9 +25,14 @@ export interface HotkeyOptions {
   preventDefault?: boolean | undefined;
 }
 const typing = (e: Event) => {
-  const el = e.composedPath()[0] as HTMLElement | undefined;
+  const el: (EventTarget & Partial<Pick<HTMLElement, 'isContentEditable' | 'tagName'>>) | undefined = e.composedPath()[0];
   return !!el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName ?? ''));
 };
+
+const hasKey = (e: Event): e is KeyboardEvent => 'key' in e;
+
+/** The keys of a step: `mod+k` is two. The last one can be the plus key itself: `mod++`. */
+const keysOf = (step: string) => step.split(/\+(?=.)/).map((p) => p.trim());
 
 /**
  * Run `handler` on a shortcut: `'mod+k'` (Cmd on Apple devices, Ctrl elsewhere), `'shift+?'`, `'escape'`, or a
@@ -35,34 +41,33 @@ const typing = (e: Event) => {
 export function hotkey(keys: string, handler: (e: KeyboardEvent) => void, options: HotkeyOptions = {}): () => void {
   if (!hasDom()) return noop;
   const target = options.target ?? document;
-  const combos = keys.split(',').map((combo) => combo.trim().toLowerCase().split(/\s+/).map((step) => {
-    const parts = step.split('+').map((p) => p.trim());
+  const combos = keys.split(',').map((combo) => ({ done: 0, steps: combo.trim().toLowerCase().split(/\s+/).map((step) => {
+    const parts = keysOf(step);
     const key = parts.pop() ?? '';
     return { key: key === 'space' ? ' ' : key === 'esc' ? 'escape' : key, mod: parts.includes('mod'), ctrl: parts.includes('ctrl'), meta: parts.includes('meta') || parts.includes('cmd'), alt: parts.includes('alt') || parts.includes('option'), shift: parts.includes('shift') };
-  }));
-  const progress = combos.map(() => 0);
+  }) }));
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const onKey = (ev: Event) => {
-    const e = ev as KeyboardEvent;
-    if (e.key === undefined) return;   // autofill dispatches keydown without a key
+  const onKey = (e: Event) => {
+    if (!hasKey(e)) return;   // autofill dispatches keydown without a key
     const key = shortcutKey(e);
     if (['shift', 'control', 'alt', 'meta'].includes(key)) return;
-    combos.forEach((steps, i) => {
-      const step = steps[progress[i]!]!;
+    combos.forEach((combo) => {
+      const step = combo.steps[combo.done];
+      if (!step) return;
       const ctrl = step.ctrl || (step.mod && !isMac());
       const meta = step.meta || (step.mod && isMac());
       // A symbol typed with Shift ("?") matches without naming shift.
       const shiftOk = step.shift ? e.shiftKey : (!e.shiftKey || !/^[a-z0-9]$/.test(key) && key.length === 1);
       const hit = key === step.key && e.ctrlKey === ctrl && e.metaKey === meta && e.altKey === step.alt && shiftOk;
       const plain = !ctrl && !meta && !step.alt && key !== 'escape';
-      if (!hit || (plain && !options.inFields && typing(e))) { progress[i] = hit ? progress[i]! : 0; return; }
-      if (progress[i]! < steps.length - 1) {
-        progress[i] = progress[i]! + 1;
+      if (!hit || (plain && !options.inFields && typing(e))) { if (!hit) combo.done = 0; return; }
+      if (combo.done < combo.steps.length - 1) {
+        combo.done++;
         clearTimeout(timer);
-        timer = setTimeout(() => progress.fill(0), 1000);
+        timer = setTimeout(() => { for (const each of combos) each.done = 0; }, 1000);
         return;
       }
-      progress[i] = 0;
+      combo.done = 0;
       if (options.preventDefault !== false) e.preventDefault();
       handler(e);
     });
@@ -77,7 +82,8 @@ export function hotkeyLabel(keys: string): string {
   const names: Record<string, string> = mac
     ? { mod: '⌘', cmd: '⌘', meta: '⌘', ctrl: '⌃', alt: '⌥', option: '⌥', shift: '⇧', enter: '↵', escape: 'Esc', esc: 'Esc', space: 'Space' }
     : { mod: 'Ctrl', cmd: 'Win', meta: 'Win', ctrl: 'Ctrl', alt: 'Alt', option: 'Alt', shift: 'Shift', enter: 'Enter', escape: 'Esc', esc: 'Esc', space: 'Space' };
-  return keys.split(',')[0]!.trim().split(/\s+/).map((step) => step.split('+').map((p) => names[p.toLowerCase()] ?? (p.length === 1 ? p.toUpperCase() : p[0]!.toUpperCase() + p.slice(1))).join(mac ? '' : '+')).join(' ');
+  const [first = ''] = keys.split(',');
+  return first.trim().split(/\s+/).map((step) => keysOf(step).map((p) => names[p.toLowerCase()] ?? p.charAt(0).toUpperCase() + p.slice(1)).join(mac ? '' : '+')).join(' ');
 }
 
 // ---- Clipboard ----
@@ -154,10 +160,7 @@ export function part(scope: ParentNode, selector: string): Element {
   if (!el) throw new Error(`Nothing matches ${selector} in this markup`);
   return el;
 }
-/** The element an event came from, or its nearest ancestor that matches `selector`: what a delegated listener acts on. */
-export function closestTarget<T extends Element = HTMLElement>(e: Event, selector: string): T | null {
-  return e.target instanceof Element ? e.target.closest<T>(selector) : null;
-}
+export { closestTarget };
 /** `part` by `data-ref` (or another attribute): `const ref = refs(root)`, then `ref('total')` or `ref<PmInput>('email')`. */
 export const refs = (root: ParentNode, attribute = 'data-ref') =>
   <T extends Element = HTMLElement>(name: string): T => part<T>(root, `[${attribute}="${name}"]`);
@@ -391,9 +394,10 @@ export function trapFocus(el: HTMLElement, options: { initial?: HTMLElement | nu
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
     const items = focusable(el);
-    if (!items.length) { e.preventDefault(); return; }
-    const first = items[0]!; const last = items.at(-1)!;
-    const active = (el.getRootNode() as Document | ShadowRoot).activeElement ?? document.activeElement;
+    const first = items[0]; const last = items.at(-1);
+    if (!first || !last) { e.preventDefault(); return; }
+    const root: Node & Partial<DocumentOrShadowRoot> = el.getRootNode();
+    const active = root.activeElement ?? document.activeElement;
     if (e.shiftKey && (active === first || !el.contains(active))) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && (active === last || !el.contains(active))) { e.preventDefault(); first.focus(); }
   };

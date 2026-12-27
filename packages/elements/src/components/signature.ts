@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { defaultMessage, msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -72,7 +73,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
 
   constructor() { super(); this.label = 'Signature'; this.required = false; this.disabled = false; this.lineWidth = 2; this.clearLabel = 'Clear'; this.hideLabel = false; this._empty = true; }
 
-  get #canvas() { return this.renderRoot.querySelector<HTMLCanvasElement>('canvas')!; }
+  get #canvas() { return this.renderRoot.querySelector<HTMLCanvasElement>('canvas'); }
   /** True while nothing has been drawn. */
   get empty(): boolean { return this._empty; }
   /** The strokes, as lists of points in CSS pixels (store these to redraw at any size: a smaller pad shows them smaller). */
@@ -90,15 +91,17 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     super.connectedCallback();
     // A canvas keeps the colours it was drawn with. The box goes to its new ones in a moment: drawn now, where nothing moves, and at the end of that.
     this.#unfollow = watchTheme(this, () => () => this.#paint());
-    if (this.hasUpdated) this.#resize?.observe(this.#canvas);
+    const pad = this.#canvas;
+    if (this.hasUpdated && pad) this.#resize?.observe(pad);
   }
   override firstUpdated() {
     // Nothing drawn is nothing sent: after Back the browser may have put a value of its own there, which nobody sees.
     if (this._empty) this.internals.setFormValue(null);
     else { this.#paint(); this.#commit(false); }
-    if (typeof ResizeObserver === 'undefined') return;
+    const pad = this.#canvas;
+    if (!pad || typeof ResizeObserver === 'undefined') return;
     this.#resize = new ResizeObserver(() => this.#paint());
-    this.#resize.observe(this.#canvas);
+    this.#resize.observe(pad);
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); this.#unfollow?.(); }
   protected override updated(changed: PropertyValues<this>) {
@@ -124,7 +127,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     // The size of the pad, and all of the ink where that was drawn on a larger one.
     out.width = Math.round(Math.max(this.#pad.width, this.#ink.width) * ratio);
     out.height = Math.round(Math.max(this.#pad.height, this.#ink.height) * ratio);
-    this.#draw(out.getContext('2d')!, ratio, '#111');
+    this.#draw(out.getContext('2d'), ratio, '#111');
     return out.toDataURL('image/png');
   }
 
@@ -135,18 +138,22 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     if (notify) { this.field.touch(); this.emit('pm-change', { empty: this._empty }); }
     this.requestUpdate();
   }
-  #draw(ctx: CanvasRenderingContext2D, scale: number, colour: string) {
+  #draw(ctx: CanvasRenderingContext2D | null, scale: number, colour: string) {
+    if (!ctx) return;
     ctx.resetTransform();
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.scale(scale, scale);
     ctx.strokeStyle = colour; ctx.fillStyle = colour; ctx.lineWidth = this.lineWidth; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const s of this.#current ? [...this.#strokes, this.#current] : this.#strokes) {
-      if (s.length === 1) { ctx.beginPath(); ctx.arc(s[0]!.x, s[0]!.y, this.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); continue; }
+      const [first, ...more] = s;
+      const last = more.pop();
+      if (!first) continue;
       ctx.beginPath();
-      ctx.moveTo(s[0]!.x, s[0]!.y);
+      if (!last) { ctx.arc(first.x, first.y, this.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); continue; }
+      ctx.moveTo(first.x, first.y);
       // Smooth the line through the midpoints of consecutive points.
-      for (let i = 1; i < s.length - 1; i++) ctx.quadraticCurveTo(s[i]!.x, s[i]!.y, (s[i]!.x + s[i + 1]!.x) / 2, (s[i]!.y + s[i + 1]!.y) / 2);
-      ctx.lineTo(s[s.length - 1]!.x, s[s.length - 1]!.y);
+      more.forEach((p, i) => { const next = more[i + 1] ?? last; ctx.quadraticCurveTo(p.x, p.y, (p.x + next.x) / 2, (p.y + next.y) / 2); });
+      ctx.lineTo(last.x, last.y);
       ctx.stroke();
     }
   }
@@ -161,31 +168,31 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     // Read before the canvas gets another size, which would have it worked out anew.
     const { color } = getComputedStyle(c);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    this.#draw(c.getContext('2d')!, ratio * this.#scale, color);
+    this.#draw(c.getContext('2d'), ratio * this.#scale, color);
     // Strokes that were set before the pad was ever shown: the picture in the form gets the pad's size now.
     if (first && !this._empty) this.internals.setFormValue(this.toDataURL(), null);
   }
-  #point(e: PointerEvent): Point {
-    const r = this.#canvas.getBoundingClientRect();
+  #point(pad: Element, e: PointerEvent): Point {
+    const r = pad.getBoundingClientRect();
     const scale = this.#scale;
     return { x: Math.round((e.clientX - r.left) / scale * 10) / 10, y: Math.round((e.clientY - r.top) / scale * 10) / 10 };
   }
-  #down = (e: PointerEvent) => {
+  #down = (e: On<HTMLCanvasElement, PointerEvent>) => {
     if (this.off || this.readonly || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
     // One pointer draws a line. What else touches the pad meanwhile is a hand that rests on it; a pen takes over from that.
     const by = this.#by;
-    if (by && this.#canvas.hasPointerCapture(by.pointerId) && (e.pointerType !== 'pen' || by.pointerType === 'pen')) return;
+    if (by && e.currentTarget.hasPointerCapture(by.pointerId) && (e.pointerType !== 'pen' || by.pointerType === 'pen')) return;
     this.#by = e;
-    this.#canvas.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
     const scale = this.#scale;
     this.#reach({ width: this.#pad.width / scale, height: this.#pad.height / scale });
-    this.#current = [this.#point(e)];
+    this.#current = [this.#point(e.currentTarget, e)];
     this.#paint();
   };
-  #move = (e: PointerEvent) => {
+  #move = (e: On<HTMLCanvasElement, PointerEvent>) => {
     if (!this.#current || e.pointerId !== this.#by?.pointerId) return;
-    for (const ev of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) this.#current.push(this.#point(ev));
+    for (const ev of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) this.#current.push(this.#point(e.currentTarget, ev));
     this.#paint();
   };
   #up = (e: PointerEvent) => {

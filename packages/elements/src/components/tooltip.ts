@@ -34,7 +34,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
    * @ignore Not a property: it stays out of custom-elements.json.
    */
   declare readonly $events: PmTooltipEvents;
-  #trigger: HTMLElement | null = null;
+  #trigger: HTMLElement | SVGElement | null = null;
   #unfollow?: (() => void) | undefined;
   #unwatch?: (() => void) | undefined;
   #showTimer = 0;
@@ -53,7 +53,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
     this.setAttribute('role', 'tooltip');
     const probe = document.createElement('div');
     probe.setAttribute('popover', 'hint');
-    this.setAttribute('popover', (probe as HTMLElement & { popover?: string | undefined }).popover === 'hint' ? 'hint' : 'manual');
+    this.setAttribute('popover', probe.popover === 'hint' ? 'hint' : 'manual');
     this.#unfollow ??= followPopover(this, 'fade', () => this.#trigger);
     queueMicrotask(() => this.#wire());
   }
@@ -84,7 +84,8 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
     // Not later: for an element that stands in the page already, `for` is read before it is connected.
     this.id ||= nextId('tip');
     const id = this.getAttribute('for');
-    this.#trigger = id ? byId(this, id) : (this.previousElementSibling as HTMLElement | null);
+    const before = this.previousElementSibling;
+    this.#trigger = id ? byId(this, id) : before instanceof HTMLElement || before instanceof SVGElement ? before : null;
     const t = this.#trigger;
     if (!t) return;
     this.#describe(t);
@@ -95,7 +96,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
     t.addEventListener('keydown', this.#onKey);
   }
   /** What a screen reader hears of it: the name of a trigger that has none, else what it says besides the name. Its words, and the name, can be other ones each time it shows. */
-  #describe(t: HTMLElement) {
+  #describe(t: Element) {
     // An element names its control by its `label`.
     const label: unknown = Reflect.get(t, 'label') ?? t.getAttribute('label');
     const name = (t.getAttribute('aria-label') ?? (label ? String(label) : t.textContent) ?? '').trim();
@@ -127,7 +128,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
     if (!this.isConnected || !this.#trigger?.isConnected || this.matches(':popover-open')) return;
     this.#describe(this.#trigger);
     try {
-      (this as HTMLElement & { showPopover(o?: { source?: Element | undefined }): void }).showPopover({ source: this.#trigger });
+      this.showPopover(this.#trigger instanceof HTMLElement ? { source: this.#trigger } : undefined);
     } catch (e) {
       // Only a browser that rejects the options object gets the plain call; any other error is real.
       if (!(e instanceof TypeError)) throw e;
@@ -137,8 +138,8 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
   };
   #hide() { if (this.matches(':popover-open')) this.hidePopover(); }
   /** Escape closes the tooltip and nothing else: a dialog or a bar around it takes the next one. */
-  #onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape' || !this.matches(':popover-open')) return;
+  #onKey = (e: Event) => {
+    if (!(e instanceof KeyboardEvent) || e.key !== 'Escape' || !this.matches(':popover-open')) return;
     e.preventDefault();
     this.#hide();
   };

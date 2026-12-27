@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { msg as translate } from '../messages';
 import { enterSubmits } from '../enter-submit';
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -122,7 +123,7 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     // The country of a number is shown even when it is not offered.
     const iso = number && (this.#countryFor(number, this.country?.toUpperCase()) ?? countryOf(number));
     const country = iso || this.country, behind = !!iso;
-    const text = iso ? number.slice(DIAL[iso]!.length) : number === undefined ? written(plain).trim() : `+${number}`;
+    const text = iso ? number.slice(DIAL[iso]?.length) : number === undefined ? written(plain).trim() : `+${number}`;
     // A number in the international form is the app's and stays as it is. Any other text is read like a typed one.
     return { text, country, behind, value: /^\+\d+$/.test(given) ? given : this.#compose(text, this.#iso(country), behind) };
   }
@@ -144,8 +145,8 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
 
   get #detail() { return { value: this.value, country: this.#iso(), national: this._national }; }
   protected override onChange() { super.onChange(this.#detail); }
-  #onNumber = (e: Event) => {
-    const input = e.target as HTMLInputElement;
+  #onNumber = (e: On<HTMLInputElement>) => {
+    const input = e.currentTarget;
     // A letter typed by mistake is dropped, and the digits behind it stay. In a text that comes as a whole (a paste, autofill)
     // a letter behind the number begins an extension.
     const typed = e instanceof InputEvent && /^insert(Composition)?Text$/.test(e.inputType);
@@ -161,7 +162,7 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
       if (!next) text = `+${number}`;
       else {
         this.country = next;
-        if (plus || next !== now) text = number.slice(DIAL[next]!.length);
+        if (plus || next !== now) text = number.slice(DIAL[next]?.length);
       }
     }
     this._national = written(text);
@@ -213,8 +214,8 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
       <button type="button" class="pm-phone-country" part="country" role="combobox" aria-haspopup="listbox"
         aria-label="${this.countryLabel ?? translate(this, 'Country')}: ${name} +${DIAL[iso]}" aria-expanded=${a.expanded} aria-controls=${a.controls}
         aria-activedescendant=${a.active ?? nothing} ?disabled=${this.off || list.length < 2} aria-readonly=${this.readonly ? 'true' : nothing}
-        @click=${(e: Event) => { if (!off) this.#picker.toggle(e.currentTarget as HTMLElement); }}
-        @keydown=${(e: KeyboardEvent) => { if (!off) this.#picker.onKey(e, e.currentTarget as HTMLElement); }}>
+        @click=${(e: On<HTMLElement>) => { if (!off) this.#picker.toggle(e.currentTarget); }}
+        @keydown=${(e: On<HTMLElement, KeyboardEvent>) => { if (!off) this.#picker.onKey(e, e.currentTarget); }}>
         <span class="pm-phone-flag" aria-hidden="true">${flag(iso)}</span><span aria-hidden="true">+${DIAL[iso]}</span>
         ${arrowIcon()}
       </button>

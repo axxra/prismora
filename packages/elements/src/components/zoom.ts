@@ -1,3 +1,4 @@
+import { closestTarget } from '../event-target';
 import { endless } from '../attribute-properties';
 import { msg as translate } from '../messages';
 import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
@@ -187,8 +188,8 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   }
 
   #point(e: { clientX: number; clientY: number }) {
-    const r = this.#view!.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    const { left = 0, top = 0 } = this.#view?.getBoundingClientRect() ?? {};
+    return { x: e.clientX - left, y: e.clientY - top };
   }
 
   #onWheel = (e: WheelEvent) => {
@@ -218,13 +219,13 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   }
 
   /** A press on the buttons is theirs, not a pan or a double click on the view. */
-  #onBar = (e: Event) => !!(e.target as Element | null)?.closest?.('.pm-zoom-bar');
+  #onBar = (e: Event) => !!closestTarget(e, '.pm-zoom-bar');
 
   #onPointerDown = (e: PointerEvent) => {
     if ((e.pointerType === 'mouse' && e.button !== 0) || this.#onBar(e)) return;
     this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this.#pointers.size === 2) {
-      const [a, b] = [...this.#pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+    const [a, b, third] = this.#pointers.values();
+    if (a && b && !third) {
       this.#pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), mid: this.#point({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }) };
       this.#press = undefined;
       this._gesture = true;
@@ -240,11 +241,11 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   }
 
   #onPointerMove = (e: PointerEvent) => {
-    if (!this.#pointers.has(e.pointerId)) return;
-    const prev = this.#pointers.get(e.pointerId)!;
+    const prev = this.#pointers.get(e.pointerId);
+    if (!prev) return;
     this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this.#pinch && this.#pointers.size >= 2) {
-      const [a, b] = [...this.#pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+    const [a, b] = this.#pointers.values();
+    if (this.#pinch && a && b) {
       const distance = Math.hypot(a.x - b.x, a.y - b.y);
       const mid = this.#point({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
       if (this.#pinch.distance > 0) {

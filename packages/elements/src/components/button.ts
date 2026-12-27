@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { appUrl } from '../safe-url';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, type Size, type Variant } from '../base';
@@ -188,7 +189,7 @@ export class PmButton extends PmElement {
     </button></span>`;
   }
 
-  #onClick(e: MouseEvent) {
+  #onClick(e: On<HTMLElement, MouseEvent>) {
     if (this.off) return;
     if (this.commandfor || this.popovertarget) return this.#invoke(e.currentTarget);
     const form = this.#internals.form;
@@ -218,7 +219,7 @@ export class PmButton extends PmElement {
   #onDown() { this.#wasOpen = this.#shown; }
 
   /** Mirrors native invoker semantics for the element referenced by commandfor / popovertarget. */
-  #invoke(source: EventTarget | null) {
+  #invoke(source: HTMLElement) {
     const target = this.#target;
     if (!target) return;
     // It may have come into the page after the button.
@@ -228,9 +229,9 @@ export class PmButton extends PmElement {
     if (target instanceof HTMLDialogElement) {
       if (command === 'show-modal' && !target.open) target.showModal();
       else if (command === 'close') target.close();
-      else if (command === 'request-close') (target as HTMLDialogElement & { requestClose?: (() => void) | undefined }).requestClose?.();
+      else if (command === 'request-close') target.requestClose?.();
     } else if (target.hasAttribute('popover')) {
-      const p = target as HTMLElement & { togglePopover(o?: unknown): boolean; showPopover(o?: unknown): void };
+      const p = target;
       const closedByPress = command === 'toggle-popover' && this.#wasOpen && !p.matches(':popover-open');
       this.#wasOpen = false;
       if (closedByPress) return;

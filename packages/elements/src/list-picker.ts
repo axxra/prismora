@@ -1,4 +1,5 @@
 import { composing, held } from './composing';
+import type { On } from './listener';
 import { html, nothing, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from 'lit';
 import { msg } from './messages';
 import { fold, type OptionText } from './option-text';
@@ -160,16 +161,16 @@ export class ListPicker implements ReactiveController {
     const start = this.#typed.length === 1 || same ? this.active + 1 : Math.max(this.active, 0);
     for (let n = 0; n < rows.length; n++) {
       const i = (start + n) % rows.length;
-      const o = rows[i]!;
-      if (!o.disabled && fold(o.label).startsWith(same ? q[0]! : q)) { this.active = i; this.#host.requestUpdate(); return true; }
+      const o = rows[i];
+      if (o && !o.disabled && fold(o.label).startsWith(same ? q.charAt(0) : q)) { this.active = i; this.#host.requestUpdate(); return true; }
     }
     return false;
   }
 
-  /** Keys of the trigger (and of the search field). */
+  /** Keys of the trigger, `anchor`, or without one those of the search field. */
   onKey = (e: KeyboardEvent, anchor?: HTMLElement) => {
     if (composing(e) || held(e)) return;
-    const inSearch = (e.target as HTMLElement).localName === 'input';
+    const inSearch = !anchor;
     const typing = !inSearch && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
     if (!this.open) {
       if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); if (anchor) this.show(anchor); return; }
@@ -226,13 +227,13 @@ export class ListPicker implements ReactiveController {
     const searchable = this.#searchable;
     const none = this.open && !rows.length ? msg(this.#host, this.query ? 'No results' : 'Nothing here') : '';
     return html`<div class="pm-listbox-popup pm-picker-panel" id=${this.id} popover="manual" part="popup"
-      @pointerdown=${(e: Event) => { if ((e.target as HTMLElement).localName !== 'input') e.preventDefault(); }}>
+      @pointerdown=${(e: Event) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }}>
       <div class="pm-listbox-title" aria-hidden="true">${this.#cfg.label()}</div>
       ${searchable ? html`<div class="pm-listbox-search"><input class="pm-input" data-size="sm" type="search" id="${this.id}-search"
         placeholder=${msg(this.#host, 'Search…')} aria-label=${msg(this.#host, 'Search {label}', { label: this.#cfg.label() })} role="combobox" aria-expanded="true" aria-autocomplete="list"
         aria-controls="${this.id}-list" aria-activedescendant=${rows[this.active] ? `${this.id}-${this.active}` : nothing}
         autocomplete="off" spellcheck="false" .value=${this.query}
-        @input=${(e: Event) => { this.query = (e.target as HTMLInputElement).value; this.active = this.rows().findIndex((o) => !o.disabled); this.#host.requestUpdate(); }}
+        @input=${(e: On<HTMLInputElement>) => { this.query = e.currentTarget.value; this.active = this.rows().findIndex((o) => !o.disabled); this.#host.requestUpdate(); }}
         @keydown=${(e: KeyboardEvent) => this.onKey(e)} /></div>` : nothing}
       <ul class="pm-listbox" role="listbox" id="${this.id}-list" aria-label=${this.#cfg.label()}>
         ${rows.map((o, i) => html`<li class="pm-option" role="option" lang=${o.lang || nothing} dir=${o.dir || nothing} id="${this.id}-${i}" aria-selected=${String(o.value === value)}

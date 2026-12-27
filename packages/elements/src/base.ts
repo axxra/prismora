@@ -104,12 +104,14 @@ function takeAttribute(ctor: typeof PmElement, name: string): void {
       // With `Number` itself as its converter a property has a use for what is no number.
       || (type === Number && converter !== Number && usable(this, typeof attribute === 'string' ? attribute : name.toLowerCase(), taken,
         typeof taken !== 'number' || (converter === endless ? !Number.isNaN(taken) : Number.isFinite(taken))) === undefined);
-    set.call(this, none ? initialOf(this.constructor as typeof PmElement, name, value) : taken);
+    set.call(this, none ? initialOf(this.constructor, name, value) : taken);
   } });
 }
 
 /** Listeners typed by the element's event map: `el.addEventListener('pm-change', (e) => e.detail.value)`. */
 export interface PmElement<E extends object = Record<never, never>> {
+  /** @ignore */
+  constructor: typeof PmElement;
   addEventListener: EventListeners<this, E>['add'];
   removeEventListener: EventListeners<this, E>['remove'];
 }
@@ -206,7 +208,7 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     // A server drew this. Without `@prismora/elements/hydrate` nothing takes it over, and it would stay next to what
     // the element draws.
     root.replaceChildren();
-    adoptStyles(root, (this.constructor as typeof PmElement).elementStyles);
+    adoptStyles(root, this.constructor.elementStyles);
     return root;
   }
 
@@ -214,7 +216,7 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   #unwatch: (() => void) | undefined;
   override connectedCallback() {
     super.connectedCallback();
-    if (!this.ownerDocument?.head || typeof MutationObserver === 'undefined' || !(this.constructor as typeof PmElement).componentName) return;
+    if (!this.ownerDocument?.head || typeof MutationObserver === 'undefined' || !this.constructor.componentName) return;
     this.#defaults = this.ownerDocument.defaultView?.getComputedStyle(this);
     // Not now, where each element would have the browser style everything that was put in before it.
     afterTask(this.#refresh);
@@ -245,7 +247,7 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     if (changed === true) { this.requestUpdate(); return; }
     // The element left the page after it was asked to look.
     if (!changed && !this.#defaults) return;
-    const ctor = this.constructor as typeof PmElement;
+    const ctor = this.constructor;
     // A parameter in the element's own `style` (`--pm-radius`) reaches the tokens built from it.
     const tune = changed && this.hasUpdated ? undefined : tuneOf(this);
     let patch: [string, string | undefined][] | undefined = tune && [tune];
@@ -278,7 +280,7 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
 
   /** Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`. */
   protected defaultFor(prop: string, style?: CSSStyleDeclaration): string | undefined {
-    const name = (this.constructor as typeof PmElement).componentName;
+    const name = this.constructor.componentName;
     return (style ?? this.#defaults)?.getPropertyValue(`--pm-default-${name}-${prop}`).trim() || undefined;
   }
 

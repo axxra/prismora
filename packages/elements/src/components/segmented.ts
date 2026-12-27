@@ -1,3 +1,4 @@
+import { closestTarget } from '../event-target';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, type Size, defineElement } from '../base';
@@ -162,7 +163,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   }
 
   #activate = (e: Event) => {
-    const seg = (e.target as Element).closest?.('pm-segment');
+    const seg = closestTarget(e, 'pm-segment');
     if (seg instanceof PmSegment) {
       if (e.type === 'keydown') e.preventDefault();
       this.#select(seg);

@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { msg as translate } from '../messages';
 import utilityCss from '../styles/utilities';
 import { html, nothing, type PropertyDeclarations } from 'lit';
@@ -105,7 +106,7 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
       this.#items.map((it) => html`<label class="pm-check-label" ?data-card=${card} data-size=${ifDefined(this.size)}>
             <input type="checkbox" class="pm-checkbox" value=${it.value} .checked=${live(chosen.has(it.value))}
               ?disabled=${this.off || it.disabled || (full && !chosen.has(it.value))} aria-invalid=${this.showInvalid ? 'true' : nothing}
-              @change=${(e: Event) => { if (this.readonly) { (e.target as HTMLInputElement).checked = chosen.has(it.value); return; } this.#toggle(it.value, (e.target as HTMLInputElement).checked); }} />
+              @change=${(e: On<HTMLInputElement>) => { if (this.readonly) { e.currentTarget.checked = chosen.has(it.value); return; } this.#toggle(it.value, e.currentTarget.checked); }} />
             <span class="pm-check-text"><span>${it.label}</span>${it.description ? html`<span class="pm-check-desc">${it.description}</span>` : nothing}</span></label>`),
       card ? 'pm-choice-grid' : this.orientation === 'horizontal' ? 'pm-cluster' : 'pm-stack',
     );

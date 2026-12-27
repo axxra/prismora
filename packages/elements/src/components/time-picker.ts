@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { localTimeText } from '../local-date';
 import { msg as translate } from '../messages';
 import { css, html, isServer, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -21,7 +22,7 @@ export function parseTime(text: string): string | undefined {
   const t = text.toLowerCase().replace(/^(\s*\d+:\d+):[0-5]\d\.?\d*/, '$1').replace(/[\s.]/g, '');
   const m = t.match(/^(\d{1,2})(?:[:h]?(\d{2})|h)?(?:([ap])m?)?$/);
   if (!m) return undefined;
-  let h = +m[1]!; const min = m[2] ? +m[2] : 0;
+  let h = Number(m[1]); const min = m[2] ? +m[2] : 0;
   if (m[3]) { if (h > 12) return undefined; h = (h % 12) + (m[3] === 'p' ? 12 : 0); }
   if (h > 23 || min > 59) return undefined;
   return `${pad(h)}:${pad(min)}`;
@@ -167,7 +168,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   #parts() {
     let v = parseTime(this.value);
     if (!v) { const n = new Date(); v = `${pad(n.getHours())}:${pad(n.getMinutes() - n.getMinutes() % this.#step)}`; }
-    const [h, m] = v.split(':').map(Number) as [number, number];
+    const [h = 0, m = 0] = v.split(':').map(Number);
     return { h, m };
   }
   #pick(kind: 'h' | 'm' | 'p', n: number) {
@@ -179,10 +180,11 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     this.#set(`${pad(nh)}:${pad(nm)}`);
   }
 
-  #colKey(e: KeyboardEvent) {
-    const col = e.currentTarget as HTMLElement;
+  #colKey(e: On<HTMLElement, KeyboardEvent>) {
+    const col = e.currentTarget;
     const opts = [...col.querySelectorAll<HTMLElement>('[role="option"]:not([aria-disabled="true"])')];
-    const i = opts.indexOf(((this.renderRoot as ShadowRoot).activeElement as HTMLElement | null) ?? (e.target as HTMLElement));
+    const at = this.shadowRoot?.activeElement ?? e.target;
+    const i = opts.findIndex((o) => o === at);
     const cols = [...this.renderRoot.querySelectorAll<HTMLElement>('.pm-time-col')];
     const ci = cols.indexOf(col);
     const rtl = getComputedStyle(this).direction === 'rtl';
@@ -197,7 +199,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
       (next?.querySelector<HTMLElement>('[tabindex="0"]') ?? next?.querySelector<HTMLElement>('[role="option"]'))?.focus();
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      (e.target as HTMLElement).click();
+      if (e.target instanceof HTMLElement) e.target.click();
       if (e.key === 'Enter') this.hide(true);
     }
   }
@@ -236,7 +238,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
           placeholder=${this.placeholder ?? this.#example}
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="listbox" aria-expanded=${this.open ? 'true' : 'false'}
-          @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
+          @input=${(e: On<HTMLInputElement>) => { this._text = e.currentTarget.value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
         <span class="pm-input-actions"><button type="button" class="pm-input-action" part="trigger" aria-label=${translate(this, 'Choose time')} ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>

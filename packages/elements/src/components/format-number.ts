@@ -1,4 +1,4 @@
-import { css, html, type PropertyDeclarations } from 'lit';
+import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import helpersCss from '../styles/helpers';
 import { elementLocale } from '../locale';
@@ -81,8 +81,8 @@ export class PmFormatNumber extends PmElement {
     this.#io.observe(this);
   }
   override disconnectedCallback() { super.disconnectedCallback(); removeEventListener('beforeprint', this.#print); this.#io?.disconnect(); cancelAnimationFrame(this.#raf); }
-  protected override willUpdate(changed: Map<PropertyKey, unknown>) {
-    super.willUpdate(changed as never);
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
     if (changed.has('value') && this.#seen && this.hasUpdated) this.#run(this._shown, this.value);
     else if (changed.has('value') && (this.#seen || !this.countUp)) this._shown = this.value;
   }

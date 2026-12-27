@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
@@ -137,14 +138,14 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     if (this.variant === 'toggle') {
       const next = this.resolved === 'dark' ? 'light' : 'dark';
       return html`<button type="button" part="base" class="pm-button" data-variant="ghost" data-tone="neutral" data-size=${this.size ?? 'md'} ?data-icon=${!this.showLabels}
-        ?disabled=${!!why} title=${why || nothing} aria-label=${why || translate(this, next === 'light' ? 'Switch to light mode' : 'Switch to dark mode')} @pointerdown=${this.#onPointer} @click=${(e: Event) => this.#set(next, e.currentTarget as Element)}>${icon(this.resolved)}${this.showLabels ? NAMES[this.resolved] : ''}</button>`;
+        ?disabled=${!!why} title=${why || nothing} aria-label=${why || translate(this, next === 'light' ? 'Switch to light mode' : 'Switch to dark mode')} @pointerdown=${this.#onPointer} @click=${(e: On<Element>) => this.#set(next, e.currentTarget)}>${icon(this.resolved)}${this.showLabels ? NAMES[this.resolved] : ''}</button>`;
     }
     const offered = MODES.filter((m) => !this.modes || this.modes.split(/\s+/).includes(m));
     // Without System, the mode showing now is the one checked while the device's applies.
     const checked = !this._fixed && offered.includes(this._mode) ? this._mode : this.resolved;
     return html`<div part="base" class="pm-segmented" data-animated data-size=${this.size ?? 'md'} role="radiogroup" aria-label=${this.label ?? translate(this, 'Colour mode')} aria-description=${why || nothing}>
       ${offered.map((m) => html`<label class="pm-segment" ?data-checked=${checked === m} ?data-disabled=${!!why} title=${why || NAMES[m]}>
-        <input type="radio" name="mode" value=${m} ?disabled=${!!why} .checked=${checked === m} aria-label=${NAMES[m]} @pointerdown=${this.#onPointer} @change=${(e: Event) => this.#set(m, (e.currentTarget as Element).parentElement!)} />${icon(m)}${this.showLabels ? NAMES[m] : ''}</label>`)}
+        <input type="radio" name="mode" value=${m} ?disabled=${!!why} .checked=${checked === m} aria-label=${NAMES[m]} @pointerdown=${this.#onPointer} @change=${(e: On<Element>) => this.#set(m, e.currentTarget.parentElement ?? e.currentTarget)} />${icon(m)}${this.showLabels ? NAMES[m] : ''}</label>`)}
     </div>`;
   }
 }

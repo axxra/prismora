@@ -1,3 +1,4 @@
+import { closestTarget, holds } from '../event-target';
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement } from '../light-element';
@@ -98,7 +99,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     const hadFocus = holdsFocus(el);
     this.#moving = true;
     // moveBefore keeps focus and element state where supported.
-    const host = this as unknown as { moveBefore?: ((n: Node, r: Node | null) => void) | undefined };
+    const host: HTMLElement & { moveBefore?: ((n: Node, r: Node | null) => void) | undefined } = this;
     // The items it passes glide out of its way (none where motion is reduced).
     void flip(this.items.filter((i) => i !== el), () => { if (host.moveBefore) host.moveBefore(el, ref); else this.insertBefore(el, ref); });
     if (hadFocus) el.focus();
@@ -116,10 +117,10 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     this.#say(cancel ? translate(this, '{name} returned to position {n}.', { name: this.#name(el), n: this.#start + 1 }) : translate(this, '{name} dropped at position {n} of {total}.', { name: this.#name(el), n: to + 1, total: this.items.length }));
     if (!cancel) this.#emit(this.#start, to);
   }
-  #onBlur = (e: FocusEvent) => { if (!this.#moving && this.#grabbed && !this.contains(e.relatedTarget as Node)) this.#drop(); };
+  #onBlur = (e: FocusEvent) => { if (!this.#moving && this.#grabbed && !holds(this, e.relatedTarget)) this.#drop(); };
   /** The row of this list that an event is for, while it can be put in order. */
   #rowOf(e: Event) {
-    const el = (e.target as HTMLElement).closest<HTMLElement>('.pm-sortable-item');
+    const el = closestTarget(e, '.pm-sortable-item');
     return el?.parentElement === this && !this.hasAttribute('disabled') ? el : null;
   }
   /** Hold a row, to be put down without a drag: with the arrow keys, or (`tap`: by its handle) with a press on another row. */
@@ -134,7 +135,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
   /** A press on a handle holds its row, the next one puts it in the place of the row that was pressed. */
   #onClick = (e: Event) => {
     const el = this.#rowOf(e);
-    const handle = el && (e.target as Element).closest('[data-handle]');
+    const handle = el && closestTarget(e, '[data-handle]');
     // A button in the handle, as in the row, is no handle itself.
     if (!el || controlOf(e, handle ?? el)) return;
     const held = this.#grabbed;
@@ -183,7 +184,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     const handle = el.querySelector('[data-handle]');
     const control = controlOf(e, el);
     // A label may be all there is in a row: it drags too, and its click still reaches its field.
-    if (handle ? !handle.contains(e.target as Node) : control && control.localName !== 'label') return;
+    if (handle ? !holds(handle, e.target) : control && control.localName !== 'label') return;
     this.#pressed = el;
     this.#drag.down(e, handle ? true : undefined);
   };

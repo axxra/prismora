@@ -2,6 +2,7 @@
  * Heat map: a grid with one row per series and one column per label, each cell shaded by its value in five steps of
  * the chart's tone. For a calendar, make the rows weekdays and the columns weeks.
  */
+import type { On } from '../listener';
 import { nothing, svg } from 'lit';
 import { clamp, heatLevel } from './logic';
 import { labelsUnder } from './parts';
@@ -34,8 +35,8 @@ export function heatmap(c: ChartContext): Drawn {
   // Rows lower than a line of text: every second name, or fewer, and always that of the active row.
   const every = Math.ceil((13 * k) / ch);
   const named = (row: number) => (arow >= 0 && every > 1 && Math.abs(row - arow) < every ? row === arow : row % every === 0);
-  const move = (e: PointerEvent) => {
-    const box = (e.currentTarget as Element).getBoundingClientRect();
+  const move = (e: On<SVGSVGElement, PointerEvent>) => {
+    const box = e.currentTarget.getBoundingClientRect();
     const col = Math.floor((e.clientX - box.left - side) / cw); const row = Math.floor((e.clientY - box.top - top) / ch);
     c.setActive(col >= 0 && col < n && row >= 0 && row < data.length ? row * n + col : -1);
   };

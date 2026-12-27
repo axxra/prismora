@@ -18,7 +18,7 @@ const listeners = shared('iconListeners', () => new Set<() => void>());
  * For names only known at run time, see `registerIconLoader`.
  */
 export function registerIcons(icons: Iterable<IconDefinition> | Record<string, IconDefinition>): void {
-  const list = Symbol.iterator in Object(icons) ? (icons as Iterable<IconDefinition>) : Object.values(icons);
+  const list = Symbol.iterator in icons ? icons : Object.values(icons);
   for (const i of list) REGISTRY.set(i.name, i.body);
   for (const l of listeners) l();
 }
@@ -27,7 +27,7 @@ export function registerIcons(icons: Iterable<IconDefinition> | Record<string, I
 export type IconLoader = (name: string) => Promise<IconDefinition | undefined>;
 
 // Page-wide like the registry: the loader, and the names already asked for (each is fetched once).
-const LOADING = shared('iconLoader', () => ({ load: undefined as IconLoader | undefined, asked: new Set<string>() }));
+const LOADING = shared('iconLoader', (): { load: IconLoader | undefined; asked: Set<string> } => ({ load: undefined, asked: new Set() }));
 
 /**
  * Fetch icons when a `<pm-icon>` names one that is not registered: for names from data or markup.

@@ -33,7 +33,7 @@ let latest = 0;
  * Resolves when the new page is shown.
  */
 export async function viewTransition(update: () => void | Promise<void>, kind: NavigationKind = 'push', options: ViewTransitionOptions = {}): Promise<void> {
-  const doc = typeof document === 'undefined' ? undefined : (document as Document & { startViewTransition?: (cb: () => void | Promise<void>) => { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> } });
+  const doc: (Document & { startViewTransition?: (cb: () => void | Promise<void>) => { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> } }) | undefined = typeof document === 'undefined' ? undefined : document;
   const chosen = options.transition ?? transitionName(doc?.querySelector('pm-app')?.getAttribute('transition'));
   if (!doc?.startViewTransition || reducedMotion() || chosen === 'none') { await update(); return; }
   const root = doc.documentElement;

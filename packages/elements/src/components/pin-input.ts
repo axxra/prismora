@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { localDigits } from '../local-date';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -83,8 +84,8 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
     this.#setFrom(chars, from + typed.length);
   }
 
-  #onInput(i: number, e: InputEvent) {
-    const typed = this.#read((e.target as HTMLInputElement).value);
+  #onInput(i: number, e: On<HTMLInputElement>) {
+    const typed = this.#read(e.currentTarget.value);
     if (typed.length) this.#fill(i, typed);
     // Also when the code is still the same: the box can hold a letter that is not one of its characters, or two digits.
     this.requestUpdate();
@@ -98,10 +99,10 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
       if (chars[i]) { chars.splice(i, 1); this.#setFrom(chars, i); }
       else if (i > 0) { chars.splice(i - 1, 1); this.#setFrom(chars, i - 1); }
     } else if (e.key === 'Delete') { e.preventDefault(); chars.splice(i, 1); this.#setFrom(chars, i); }
-    else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); this.#cells()[i - 1]!.focus(); }
-    else if (e.key === 'ArrowRight' && i < this.length - 1) { e.preventDefault(); this.#cells()[i + 1]!.focus(); }
-    else if (e.key === 'Home') { e.preventDefault(); this.#cells()[0]!.focus(); }
-    else if (e.key === 'End') { e.preventDefault(); this.#cells()[this.#next]!.focus(); }
+    else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); this.#cells()[i - 1]?.focus(); }
+    else if (e.key === 'ArrowRight' && i < this.length - 1) { e.preventDefault(); this.#cells()[i + 1]?.focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); this.#cells()[0]?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); this.#cells()[this.#next]?.focus(); }
   }
 
   #onPaste(i: number, e: ClipboardEvent) {
@@ -112,10 +113,10 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
   }
 
   /** A box behind the first empty one hands the focus to it. */
-  #onFocus(i: number, e: FocusEvent) {
+  #onFocus(i: number, e: On<HTMLInputElement, FocusEvent>) {
     if (i > this.#next) { this.#cells()[this.#next]?.focus(); return; }
     this._at = i;
-    (e.target as HTMLInputElement).select();
+    e.currentTarget.select();
   }
   /** The field is left when the focus goes out of it, not when it moves to another box. */
   #onLeave = (e: FocusEvent) => {
@@ -149,8 +150,8 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
         autocomplete=${i === 0 ? 'one-time-code' : 'off'} maxlength=${i === 0 ? this.length : 1} tabindex=${i === stop ? 0 : -1} .value=${chars[i] ?? ''}
         aria-label=${translate(this, 'Character {n} of {total}', { n: i + 1, total: this.length })} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(i === 0 || i === this.#entry ? this.describedBy() : undefined)}
-        @input=${(e: InputEvent) => this.#onInput(i, e)} @keydown=${(e: KeyboardEvent) => this.#onKey(i, e)}
-        @paste=${(e: ClipboardEvent) => this.#onPaste(i, e)} @focus=${(e: FocusEvent) => this.#onFocus(i, e)} />`);
+        @input=${(e: On<HTMLInputElement>) => this.#onInput(i, e)} @keydown=${(e: KeyboardEvent) => this.#onKey(i, e)}
+        @paste=${(e: ClipboardEvent) => this.#onPaste(i, e)} @focus=${(e: On<HTMLInputElement, FocusEvent>) => this.#onFocus(i, e)} />`);
     return this.field(html`<div class="pm-pin" part="group" role="group" aria-label=${this.named || nothing} data-size=${this.size ?? nothing} @focusout=${this.#onLeave}>${cells}</div>`);
   }
 }

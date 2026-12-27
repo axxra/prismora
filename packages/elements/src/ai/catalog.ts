@@ -136,7 +136,8 @@ export const UI_CATALOG = {
 } satisfies Record<string, UiComponent>;
 
 export type UiType = keyof typeof UI_CATALOG;
-export const UI_TYPES = Object.keys(UI_CATALOG) as UiType[];
+export const isUiType = (type: string): type is UiType => Object.hasOwn(UI_CATALOG, type);
+export const UI_TYPES: UiType[] = Object.keys(UI_CATALOG).filter(isUiType);
 
 /** A component as the model writes it: its type, that type's props, and for containers `children`. */
 export interface UiNode { type: UiType; children?: (UiNode | string)[]; [prop: string]: unknown }
@@ -144,7 +145,7 @@ export interface UiNode { type: UiType; children?: (UiNode | string)[]; [prop: s
 /** An action a button or a form may report, as the app declares it to the model. */
 export interface UiAction { name: string; about: string; params?: string | undefined }
 
-export const component = (type: string): UiComponent | undefined => (Object.hasOwn(UI_CATALOG, type) ? (UI_CATALOG as Record<string, UiComponent>)[type] : undefined);
+export const component = (type: string): UiComponent | undefined => (isUiType(type) ? UI_CATALOG[type] : undefined);
 
 /** Explicit lists restrict model instructions and the answers an app accepts. */
 export interface UiPolicy {

@@ -11,7 +11,7 @@ export function modalAround(el: Element | null): Element | undefined {
  * is open) gets one live region, at the first message: until then nothing of it is in the page.
  */
 export function announce(region: Element, text: string, urgent = false): void {
-  const doc = document as Document & { ariaNotify?: ((t: string, o?: { priority?: string | undefined }) => void) | undefined };
+  const doc: Document & { ariaNotify?: ((t: string, o?: { priority?: string | undefined }) => void) | undefined } = document;
   if (doc.ariaNotify) {
     doc.ariaNotify(text, urgent ? { priority: 'high' } : undefined);
     return;

@@ -26,9 +26,11 @@ export function persisted<T>(key: string, initial: T, options: PersistedOptions<
   const area = (): Storage | undefined => {
     try { return typeof window === 'undefined' ? undefined : options.storage === 'session' ? window.sessionStorage : window.localStorage; } catch { return undefined; }
   };
+  const isChange = (next: T | ((old: T) => T)): next is (old: T) => T => typeof next === 'function';
   const parse = (raw: string | null | undefined): T => {
     if (raw === null || raw === undefined) return initial;
-    try { const v = JSON.parse(raw) as unknown; return !options.validate || options.validate(v) ? v as T : initial; } catch { return initial; }
+    // Without `validate` the app says itself that what it stored has this shape.
+    try { const v: unknown = JSON.parse(raw); return !options.validate || options.validate(v) ? v as T : initial; } catch { return initial; }
   };
   let value = initial;
   let loaded = false;
@@ -41,7 +43,7 @@ export function persisted<T>(key: string, initial: T, options: PersistedOptions<
     get() { load(); return value; },
     set(next) {
       load();
-      value = typeof next === 'function' ? (next as (old: T) => T)(value) : next;
+      value = isChange(next) ? next(value) : next;
       try { area()?.setItem(key, JSON.stringify(value)); } catch { /* full or blocked: the value still holds for this page */ }
       tell();
     },

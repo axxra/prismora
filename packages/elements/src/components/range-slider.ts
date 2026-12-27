@@ -72,9 +72,9 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
   get high() { return this.#pair()[1]; }
   /** Both ends. One that is left out (`value="10,"`, or no value) is the end of the track. */
   #pair(): [number, number] {
-    const [a, b] = this.value.split(',').map((x) => (x.trim() ? Number(x) : Number.NaN));
-    const lo = Number.isFinite(a) ? a! : this.min;
-    const hi = Number.isFinite(b) ? b! : this.max;
+    const [a, b] = this.value.split(',').map((x) => (x.trim() && Number.isFinite(Number(x)) ? Number(x) : undefined));
+    const lo = a ?? this.min;
+    const hi = b ?? this.max;
     return [Math.max(this.min, Math.min(lo, hi)), Math.min(this.max, Math.max(lo, hi))];
   }
   override connectedCallback() { super.connectedCallback(); this.#default ??= this.getAttribute('value') ?? ''; }

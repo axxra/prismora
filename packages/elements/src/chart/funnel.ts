@@ -2,6 +2,7 @@
  * Funnel: one stage per label, top to bottom, each bar as wide as its share of the widest; the band between two
  * stages shows what was lost. Stage names on the start side, value and share of the first stage on the end side.
  */
+import type { On } from '../listener';
 import { nothing, svg } from 'lit';
 import { funnelRows } from './logic';
 import type { ChartContext, Drawn } from './types';
@@ -12,8 +13,8 @@ export const share = (v: number | undefined) => (v === undefined ? '' : `${Math.
 export function funnel(c: ChartContext): Drawn {
   const { n, H, active } = c;
   const W = Math.max(c.W, 120);
-  const s = c.data[0]!;
-  const rows = funnelRows(Array.from({ length: n }, (_, i) => s.values[i]));
+  const s = c.data[0];
+  const rows = funnelRows(Array.from({ length: n }, (_, i) => s?.values[i]));
   const widest = Math.max(...rows.map((r) => r.value ?? 0), 1);
   const names = Array.from({ length: n }, (_, i) => c.clip(c.labelAt(i), Math.min(W * 0.3, 126 * c.k)));
   const side = Math.max(...names.map(c.width)) + 12;
@@ -30,8 +31,8 @@ export function funnel(c: ChartContext): Drawn {
   const half = (i: number) => { const v = rows[i]?.value; return v === undefined ? v : Math.max((v / widest) * pw, 2) / 2; };
   const top = (i: number) => i * (rh + gap);
   const color = c.color(0, s);
-  const move = (e: PointerEvent) => {
-    const box = (e.currentTarget as Element).getBoundingClientRect();
+  const move = (e: On<SVGSVGElement, PointerEvent>) => {
+    const box = e.currentTarget.getBoundingClientRect();
     const i = Math.floor((e.clientY - box.top + gap / 2) / (rh + gap));
     c.setActive(i >= 0 && i < n ? i : -1);
   };

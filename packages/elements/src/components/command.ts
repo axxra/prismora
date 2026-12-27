@@ -1,3 +1,5 @@
+import { commandOf } from '../event-target';
+import type { On } from '../listener';
 import { composing } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -244,7 +246,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   declare _active: CommandItem | undefined;
   declare _rows: number;
   #mo?: MutationObserver | undefined;
-  #returnFocus?: HTMLElement | null | undefined;
+  #returnFocus?: (Element & Partial<HTMLOrSVGElement>) | null | undefined;
 
   constructor() {
     super();
@@ -253,7 +255,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     this.shortcut = 'mod+k'; this.emptyText = 'No results'; this._query = ''; this._rows = ROWS;
     // Invoker commands: <pm-button commandfor="cmd" command="--open|--close|--toggle">
     this.addEventListener('command', (e) => {
-      const cmd = (e as Event & { command?: string | undefined }).command;
+      const cmd = commandOf(e);
       if (cmd === '--open' || cmd === 'show-modal') this.show();
       else if (cmd === '--close' || cmd === 'close') this.hide();
       else if (cmd === '--toggle') this.toggle();
@@ -287,7 +289,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   #search = new RemoteRequest<string, CommandItem[]>(this, {
     debounce: () => this.debounce,
     run: async (query, ctx) => {
-      const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, { query, q: query }), ctx.signal);
+      const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src ?? '', { query, q: query }), ctx.signal);
       const list = pick(data, this.itemsPath);
       if (!Array.isArray(list)) throw new Error(`Expected a list${this.itemsPath ? ` at "${this.itemsPath}"` : ''} in the search response`);
       return list.map((item) => this.mapItem?.(item) ?? this.#toItem(item));
@@ -408,7 +410,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     if (changed.size && [...changed.keys()].every((key) => key === '_active' || key === '_rows')) return;
     const groups = new Map<string, CommandItem[]>();
     // Inline groups: one run of results in score order, each item labelled with its own group.
-    for (const it of this.#results) { const g = this.groupDisplay === 'inline' ? '' : it.group ?? ''; if (!groups.has(g)) groups.set(g, []); groups.get(g)!.push(it); }
+    for (const it of this.#results) { const g = this.groupDisplay === 'inline' ? '' : it.group ?? ''; const run = groups.get(g); if (run) run.push(it); else groups.set(g, [it]); }
     this.#groups = [...groups];
     this.#flat = this.#groups.flatMap(([, items]) => items);
   }
@@ -430,7 +432,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     const d = this.#dialog;
     if (!d?.isConnected) return;
     if (this.open && !d.open) {
-      this.#returnFocus = (focused() as HTMLElement | null);
+      this.#returnFocus = focused();
       this._query = '';
       this._active = undefined;
       this._rows = ROWS;
@@ -531,10 +533,10 @@ export class PmCommand extends PmElement<PmCommandEvents> {
         ${lineIcon(SEARCH)}
         <input part="input" name="search" type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"
           aria-label=${defaultMessage(this, 'label', this.label, 'Command palette')} placeholder=${defaultMessage(this, 'placeholder', this.placeholder, 'Type a command or search…')} .value=${this._query} aria-activedescendant=${at < 0 ? nothing : `cmd-opt-${at}`}
-          @input=${(e: Event) => this.#onQuery((e.target as HTMLInputElement).value)} @keydown=${this.#onKey} />
+          @input=${(e: On<HTMLInputElement>) => this.#onQuery(e.currentTarget.value)} @keydown=${this.#onKey} />
       </div>
       <div class="pm-listbox" role="listbox" id="cmd-list" aria-label=${defaultMessage(this, 'results-group', this.resultsGroup, 'Results')}
-          @scroll=${(e: Event) => this.#onScroll(e.currentTarget as Element, flat.length)}>
+          @scroll=${(e: On<Element>) => this.#onScroll(e.currentTarget, flat.length)}>
         ${this.#groups.map(([group, items], gi) => idx + 1 >= rows ? nothing : html`<div role="group" aria-labelledby=${group ? `cmd-g-${gi}` : nothing}>
           ${group ? html`<div class="pm-listbox-group" id=${`cmd-g-${gi}`} role="presentation">${group}</div>` : nothing}
           ${items.slice(0, rows - idx - 1).map((it) => { idx++; const i = idx; return html`<div class="pm-option" role="option" id=${`cmd-opt-${i}`} aria-selected=${i === at ? 'true' : 'false'}

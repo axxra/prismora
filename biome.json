@@ -45,7 +45,6 @@
   "overrides": [
     {
       "includes": [
-        "packages/elements/src/*.ts", "packages/elements/src/{components,data-table,patterns,color,app,ai,chart,editor,file-upload,notification-center,utils}/**",
         "packages/*/test/**", "packages/{fonts,cli,mcp}/src/**", "tools/**", "tests/**", "apps/site/src/**"
       ],
       "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }

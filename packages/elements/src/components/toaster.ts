@@ -1,3 +1,4 @@
+import { closestTarget } from '../event-target';
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
@@ -41,11 +42,11 @@ export class PmToaster extends SafeHTMLElement {
   }
   disconnectedCallback() { this.#unwatch?.(); document.removeEventListener('click', this.#onClick); }
   #onClick = (e: MouseEvent) => {
-    const t = (e.target as Element | null)?.closest?.('[data-toast]');
+    const t = closestTarget(e, '[data-toast]');
     if (!t) return;
     const raw = t.getAttribute('data-toast') ?? '';
     let opts: ToastOptions | string = raw;
-    if (raw.trim().startsWith('{')) { try { opts = JSON.parse(raw) as ToastOptions; } catch { /* plain text */ } }
+    if (raw.trim().startsWith('{')) { try { const read: unknown = JSON.parse(raw); if (typeof read === 'object' && read) opts = read; } catch { /* plain text */ } }
     toast(opts);
   };
   /** Show a toast (same as the `toast()` function). */

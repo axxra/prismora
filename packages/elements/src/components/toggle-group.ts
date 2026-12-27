@@ -1,3 +1,4 @@
+import { closestTarget } from '../event-target';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, type Size, defineElement } from '../base';
@@ -138,12 +139,12 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   }
 
   #onClick = (e: Event) => {
-    const t = (e.target as Element).closest?.('pm-toggle');
+    const t = closestTarget(e, 'pm-toggle');
     if (t instanceof PmToggle && t.parentElement === this) this.#toggle(t);
   };
   #onKey = (e: KeyboardEvent) => {
     const ts = this.#toggles().filter((t) => !t.disabled);
-    const cur = (e.target as Element).closest?.('pm-toggle') as PmToggle | null;
+    const cur = closestTarget(e, 'pm-toggle');
     const i = cur ? ts.indexOf(cur) : -1;
     const rtl = getComputedStyle(this).direction === 'rtl';
     const step = { ArrowRight: rtl ? -1 : 1, ArrowDown: 1, ArrowLeft: rtl ? 1 : -1, ArrowUp: -1 }[e.key];

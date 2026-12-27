@@ -86,7 +86,7 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
     for (const node of texts) node.remove();
     this.#text = `${this.#text ?? ''}${text}`;
     const lines = this.#text.replace(/^\s*\n/, '').trimEnd().split('\n');
-    const indent = Math.min(...lines.filter((line) => line.trim()).map((line) => /^[ \t]*/.exec(line)![0].length));
+    const indent = Math.min(...lines.filter((line) => line.trim()).map((line) => line.search(/[^ \t]/)));
     this.#taking = true;
     this.value = lines.map((line) => line.slice(indent)).join('\n');
   };
@@ -152,7 +152,7 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
       return { block, text, key: `${block.t}${'open' in block && block.open ? '…' : ''}${text}` };
     });
     let same = 0;
-    while (same < next.length && same < this.#parts.length && next[same]!.key === this.#parts[same]!.key) same++;
+    while (same < next.length && next[same]?.key === this.#parts[same]?.key) same++;
     // The first changed block grows from what is drawn of it: a finished chart, a field one types in and a selection stay.
     // Only while the same answer goes on: another one does not start with the sections opened in the last.
     const [first, now] = [this.#parts[same], next[same]];

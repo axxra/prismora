@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import toneCss from '../styles/tone';
 import utilityCss from '../styles/utilities';
 import { announce, modalAround } from '../announce';
@@ -246,12 +247,13 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
       const dialog = this.#dialog;
       if (dialog?.open) dialog.close();
       if (file) {
-        this.#originals.set(file, this.#originals.get(c.file) ?? c.file);
+        const original = this.#originals.get(c.file) ?? c.file;
+        this.#originals.set(file, original);
         if (c.replaces) {
           this.files = this.files.map((f) => (f === c.replaces ? file : f));
           this.emit('pm-change', { files: this.files });
         } else this.#add([file]);
-        this.emit('pm-crop', { file, original: this.#originals.get(file)! });
+        this.emit('pm-crop', { file, original });
       }
       if (this.#queue.length) void this.#cropNext();
       else this.renderRoot.querySelector<HTMLElement>('.pm-dropzone')?.focus();
@@ -286,32 +288,31 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     else if (e.key === 'Enter') { e.preventDefault(); this.#finishCrop(true); }
   }
 
-  #onPointerDown(e: PointerEvent) {
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  #onPointerDown(e: On<HTMLElement, PointerEvent>) {
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   }
-  #onPointerMove(e: PointerEvent) {
+  #onPointerMove(e: On<HTMLElement, PointerEvent>) {
     const c = this._crop;
     const last = this.#pointers.get(e.pointerId);
     if (!c || !last) return;
-    const others = [...this.#pointers].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
-    if (others.length === 1) {
+    const [o, ...more] = [...this.#pointers].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
+    if (o && !more.length) {
       // Two fingers: the distance between them zooms, about the point between them.
-      const o = others[0]!;
       const before = Math.hypot(last.x - o.x, last.y - o.y);
       const after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
-      const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const box = e.currentTarget.getBoundingClientRect();
       if (before > 0) this.#setView(zoomTo(c.view, c.view.scale * (after / before), c.img, c.frame, { x: (e.clientX + o.x) / 2 - box.left, y: (e.clientY + o.y) / 2 - box.top }));
     } else this.#setView(moveBy(c.view, e.clientX - last.x, e.clientY - last.y, c.img, c.frame));
     this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   }
   #onPointerUp(e: PointerEvent) { this.#pointers.delete(e.pointerId); }
   #onWheel = {
-    handleEvent: (e: WheelEvent) => {
+    handleEvent: (e: On<HTMLElement, WheelEvent>) => {
       const c = this._crop;
       if (!c) return;
       e.preventDefault();
-      const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const box = e.currentTarget.getBoundingClientRect();
       this.#setView(zoomTo(c.view, c.view.scale * Math.exp(-e.deltaY / 500), c.img, c.frame, { x: e.clientX - box.left, y: e.clientY - box.top }));
     },
     passive: false,
@@ -337,7 +338,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
         </div>
         <label class="pm-crop-zoom"><span>${this.#t('zoom')}</span>
           <input type="range" class="pm-slider" min="0" max="1" step="0.01" .value=${String(level)} style=${`--pm-value: ${level * 100}%`}
-            @input=${(e: Event) => { const cc = this._crop; if (cc) this.#setView(zoomTo(cc.view, scaleAt(Number((e.target as HTMLInputElement).value), cc.img, cc.frame), cc.img, cc.frame)); }} /></label>
+            @input=${(e: On<HTMLInputElement>) => { const cc = this._crop; if (cc) this.#setView(zoomTo(cc.view, scaleAt(Number(e.currentTarget.value), cc.img, cc.frame), cc.img, cc.frame)); }} /></label>
         <p class="pm-crop-hint" id=${`${this.#id}-ch`}>${this.#t('hint')}</p>
       </div>
       <footer>
@@ -396,7 +397,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   }
 
   #browse() { if (!this.off && !this.readonly) this.renderRoot.querySelector<HTMLInputElement>('input[type=file]')?.click(); }
-  #onPick(e: Event) { const i = e.target as HTMLInputElement; if (i.files) this.addFiles(i.files); i.value = ''; }
+  #onPick(e: On<HTMLInputElement>) { const i = e.currentTarget; if (i.files) this.addFiles(i.files); i.value = ''; }
   #onDrop(e: DragEvent) {
     e.preventDefault();
     this._dragging = false;

@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { msg as translate, type MessageKey } from '../messages';
 import toneCss from '../styles/tone';
 import utilityCss from '../styles/utilities';
@@ -215,9 +216,9 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     const word = (v: string) => WORDS[v] ? translate(this, WORDS[v]) : v;
     const select = (key: Key, label: MessageKey, options: readonly string[], none: MessageKey) => html`<div class="pm-field">
       <label class="pm-label" for=${`ts-${key}`}>${translate(this, label)}</label>
-      <select id=${`ts-${key}`} class="pm-select" data-size="sm" part=${`select ${key}`} @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value)}>
+      <select id=${`ts-${key}`} class="pm-select" data-size="sm" part=${`select ${key}`} @change=${(e: On<HTMLSelectElement>) => this.set(key, e.currentTarget.value)}>
         <option value="" .selected=${!this._s[key]}>${this.defaultLabels?.[key] ?? translate(this, none)}</option>
-        ${options.map((o) => html`<option value=${o} .selected=${this._s[key] === o}>${key === 'theme' ? o[0]!.toUpperCase() + o.slice(1) : word(o)}</option>`)}
+        ${options.map((o) => html`<option value=${o} .selected=${this._s[key] === o}>${key === 'theme' ? o.charAt(0).toUpperCase() + o.slice(1) : word(o)}</option>`)}
       </select>
     </div>`;
     return html`<div part="base">
@@ -239,7 +240,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
         return html`<div class="pm-field">
           <div class="tune-head"><label class="pm-label" for=${id}>${translate(this, t.label)}</label><output class="pm-muted" for=${id}>${t.unit === 'px' ? `${value} px` : `${value}×`}</output></div>
           <input id=${id} class="pm-slider" type="range" part=${`slider ${t.token.slice(5)}`} min=${t.min} max=${t.max} step=${t.step} .value=${String(value)}
-            style=${`--pm-value: ${(Math.min(1, Math.max(0, (value - t.min) / (t.max - t.min)))) * 100}%`} @input=${(e: Event) => this.tune(t.token, Number((e.target as HTMLInputElement).value))} />
+            style=${`--pm-value: ${(Math.min(1, Math.max(0, (value - t.min) / (t.max - t.min)))) * 100}%`} @input=${(e: On<HTMLInputElement>) => this.tune(t.token, Number(e.currentTarget.value))} />
         </div>`;
       })}
       ${GROUPS.slice(1).map((g) => (g.key === 'textSize'

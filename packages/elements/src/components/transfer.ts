@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { defaultMessage, msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
@@ -162,7 +163,7 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
     else if (e.key === 'Enter') {
       e.preventDefault();
       const ticked = this.#ticks(side);
-      this.move(ticked.length ? ticked : list[i] ? [list[i]!.value] : [], side === 'source' ? 'target' : 'source');
+      this.move(ticked.length ? ticked : list[i] ? [list[i].value] : [], side === 'source' ? 'target' : 'source');
     }
   }
 
@@ -175,7 +176,7 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
     return html`<div class="pm-transfer-pane" part="pane" data-side=${side} ?data-readonly=${this.readonly}>
       <div class="pm-transfer-head" aria-live=${side === 'target' ? 'polite' : nothing} aria-atomic="true"><span id="${id}-t">${title}</span><span class="pm-transfer-count">${ticked.length ? translate(this, '{count} of {total}', { count: ticked.length, total: list.length }) : list.length}</span></div>
       ${this.searchable ? html`<div class="pm-transfer-search"><input class="pm-input" data-size="sm" type="search" aria-label=${translate(this, 'Filter {label}', { label: title })} placeholder=${translate(this, 'Filter…')} .value=${this._query[side]}
-        ?disabled=${this.off} @input=${(e: Event) => { this._query = { ...this._query, [side]: (e.target as HTMLInputElement).value }; }} /></div>` : nothing}
+        ?disabled=${this.off} @input=${(e: On<HTMLInputElement>) => { this._query = { ...this._query, [side]: e.currentTarget.value }; }} /></div>` : nothing}
       <ul class="pm-listbox" role=${list.length ? 'listbox' : 'group'} id=${id} tabindex=${this.off ? -1 : 0} aria-multiselectable=${list.length ? 'true' : nothing} aria-labelledby="l ${id}-t"
         aria-describedby=${side === 'target' ? this.field.describedBy ?? nothing : nothing} aria-readonly=${this.readonly ? 'true' : nothing}
         aria-activedescendant=${list.length ? `${id}-${active}` : nothing} @keydown=${(e: KeyboardEvent) => this.#onKey(side, e)}>

@@ -993,7 +993,7 @@ const BIND = new RegExp(String.raw`\{\{\s*(${PATH})\s*\}\}`, 'g');
 const WHOLE = new RegExp(String.raw`^\{\{\s*(${PATH})\s*\}\}$`);
 const CONDITION = new RegExp(`^!?${PATH}$`);
 type Scope = Record<string, unknown>;
-const lookup = (path: string, scope: Scope): unknown => path.split('.').reduce<unknown>((v, k) => (v == null ? undefined : (v as Scope)[k]), scope);
+const lookup = (path: string, scope: Scope): unknown => path.split('.').reduce<unknown>((v, k) => (v == null ? undefined : Reflect.get(Object(v), k)), scope);
 /** A value that is shown: a path the data does not have is a mistake in the template, not an empty string. */
 const need = (path: string, scope: Scope): unknown => {
   const v = lookup(path, scope);
@@ -1054,7 +1054,7 @@ export const htmlToJsx = (html: string, by = ''): string => indent(render(parse(
 /** What the renderer knows inside a bound template: sample values (to tell objects from text) and loop variables. */
 interface BindCtx { scope: Scope; vars: string[]; used: Set<string> }
 /** Remember which top-level names of the data the page reads. */
-const note = (path: string, ctx: BindCtx) => { const root = path.replace(/^!/, '').split('.')[0]!; if (!ctx.vars.includes(root)) ctx.used.add(root); };
+const note = (path: string, ctx: BindCtx) => { const [root = ''] = path.replace(/^!/, '').split('.'); if (!ctx.vars.includes(root)) ctx.used.add(root); };
 
 /** Text as a framework's template reads it: braces (and `@` in Angular) start code there. */
 function literal(t: string, fw: Framework): string {
@@ -1070,7 +1070,7 @@ function boundText(t: string, fw: Framework, ctx: BindCtx): string {
   let out = '';
   let last = 0;
   for (const m of t.matchAll(BIND)) {
-    note(m[1]!, ctx);
+    note(m[1] ?? '', ctx);
     out += literal(t.slice(last, m.index), fw) + (fw === 'vue' || fw === 'angular' ? `{{ ${m[1]} }}` : `{${m[1]}}`);
     last = m.index + m[0].length;
   }
@@ -1078,7 +1078,7 @@ function boundText(t: string, fw: Framework, ctx: BindCtx): string {
 }
 
 function boundAttr(n: Node, k: string, v: string, fw: Framework, wrap: boolean, ctx: BindCtx): string {
-  for (const m of v.matchAll(BIND)) note(m[1]!, ctx);
+  for (const [, path = ''] of v.matchAll(BIND)) note(path, ctx);
   const whole = WHOLE.exec(v)?.[1];
   const sample = whole ? lookup(whole, ctx.scope) : '';
   // Objects, arrays and booleans are set as properties; text and numbers as attributes.
@@ -1105,7 +1105,7 @@ function boundAttr(n: Node, k: string, v: string, fw: Framework, wrap: boolean, 
       let last = 0;
       for (const m of v.matchAll(BIND)) {
         if (m.index > last) parts.push(`'${v.slice(last, m.index).replace(/[\\']/g, '\\$&')}'`);
-        parts.push(m[1]!);
+        parts.push(m[1] ?? '');
         last = m.index + m[0].length;
       }
       if (last < v.length) parts.push(`'${v.slice(last).replace(/[\\']/g, '\\$&')}'`);
@@ -1179,15 +1179,15 @@ function settle(n: Node, preformatted: boolean) {
 function parse(html: string): (Node | string)[] {
   const root: Node = { tag: '#root', attrs: [], children: [] };
   const stack = [root];
-  const close = () => { const node = stack.pop()!; settle(node, node.tag === 'pre' || stack.some((n) => n.tag === 'pre')); };
+  const close = () => { const node = stack.pop(); if (node) settle(node, node.tag === 'pre' || stack.some((n) => n.tag === 'pre')); };
   const re = /<\/([\w-]+)>|<([\w-]+)((?:\s+[\w:-]+(?:="[^"]*"|='[^']*')?)*)\s*(\/?)>|([^<]+)/g;
   const VOID = new Set(['hr', 'br', 'input', 'img']);
   for (const m of html.matchAll(re)) {
-    const top = stack[stack.length - 1]!;
+    const top = stack.at(-1) ?? root;
     if (m[1]) { if (stack.length > 1) close(); continue; }
     if (m[2]) {
       const attrs: [string, string | true][] = [];
-      for (const a of (m[3] ?? '').matchAll(/([\w:-]+)(?:="([^"]*)"|='([^']*)')?/g)) attrs.push([a[1]!, a[2] ?? a[3] ?? true]);
+      for (const [, name = '', double, single] of (m[3] ?? '').matchAll(/([\w:-]+)(?:="([^"]*)"|='([^']*)')?/g)) attrs.push([name, double ?? single ?? true]);
       const node: Node = { tag: m[2], attrs, children: [] };
       top.children.push(node);
       if (!m[4] && !VOID.has(m[2])) stack.push(node);
@@ -1288,12 +1288,12 @@ function renderNode(n: Node | string, fw: Framework, depth: number, ctx?: BindCt
     // The generated Svelte wrapper reserves the property name for the
     // attribute, e.g. icon="..." and {#snippet iconSlot()}.
     const slotProp = (slot: string) => attrType(n.tag, slot) ? `${camelCase(slot)}Slot` : camelCase(slot);
-    const slotOf = (c: Node | string) => (typeof c === 'string' ? undefined : (c.attrs.find(([k]) => k === 'slot')?.[1] as string | undefined));
+    const slotOf = (c: Node | string) => { const name = typeof c === 'string' ? undefined : c.attrs.find(([k]) => k === 'slot')?.[1]; return name === true ? undefined : name; };
     const plain = n.children.filter((c) => !slotOf(c));
     const named = new Map<string, Node[]>();
     for (const c of n.children) {
       const sl = slotOf(c);
-      if (sl) named.set(sl, [...(named.get(sl) ?? []), { ...(c as Node), attrs: (c as Node).attrs.filter(([k]) => k !== 'slot') }]);
+      if (sl && typeof c !== 'string') named.set(sl, [...(named.get(sl) ?? []), { ...c, attrs: c.attrs.filter(([k]) => k !== 'slot') }]);
     }
     const by = inline ? '' : `${pad}  `;
     const inner = [

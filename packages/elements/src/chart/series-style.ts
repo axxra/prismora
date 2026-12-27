@@ -7,9 +7,9 @@ export const SERIES_COLORS = [
 
 export function chartColor(i: number) {
   const index = i % SERIES_COLORS.length;
-  const [light, dark] = SERIES_COLORS[index]!;
+  const [light, dark] = SERIES_COLORS[index] ?? SERIES_COLORS[0];
   return `var(--pm-chart-${index + 1}, light-dark(${light}, ${dark}))`;
 }
 
 const DASH = ['none', '8 4', '1 4', '8 4 1 4', '3 3', '12 4', '3 3 1 3', '12 4 4 4'];
-export const seriesDash = (i: number) => DASH[i % DASH.length]!;
+export const seriesDash = (i: number) => DASH[i % DASH.length] ?? 'none';

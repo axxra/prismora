@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { dayOf, localDateText } from '../local-date';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, isServer, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -9,7 +10,7 @@ import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
-import { PmCalendar, parseISODate, toISODate, todayISO, utcDay } from './calendar';
+import { parseISODate, toISODate, todayISO, utcDay } from './calendar';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { elementLocale } from '../locale';
 import { endless, inheritedBoolean } from '../attribute-properties';
@@ -95,7 +96,8 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   static resolveDate(token: string, today = todayISO()): string | undefined {
     const t = token.trim();
     if (parseISODate(t)) return t;
-    const d = parseISODate(today)!;
+    const d = parseISODate(today);
+    if (!d) return undefined;
     const y = d.getUTCFullYear(); const m = d.getUTCMonth();
     if (t === 'today') return today;
     if (t === 'month-start') return toISODate(utcDay(y, m, 1));
@@ -104,16 +106,16 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     if (t === 'year-end') return toISODate(utcDay(y, 11, 31));
     const r = t.match(/^([+-]\d+)([dwmy])$/);
     if (!r) return undefined;
-    const n = +r[1]!;
+    const n = Number(r[1]);
     if (r[2] === 'd' || r[2] === 'w') return toISODate(new Date(d.getTime() + n * (r[2] === 'w' ? 7 : 1) * 864e5));
     const months = r[2] === 'y' ? n * 12 : n;
     const last = utcDay(y, m + months + 1, 0).getUTCDate();
     return toISODate(utcDay(y, m + months, Math.min(d.getUTCDate(), last)));
   }
   #resolve(v: string) {
-    const parts = v.split('/').map((p) => PmDatePicker.resolveDate(p));
-    if (parts.some((p) => !p)) return undefined;
-    return this.range ? (parts.length === 2 ? (parts as string[]).sort().join('/') : undefined) : parts[0];
+    const parts = v.split('/').map((p) => PmDatePicker.resolveDate(p) ?? '');
+    if (parts.includes('')) return undefined;
+    return this.range ? (parts.length === 2 ? parts.sort().join('/') : undefined) : parts[0];
   }
   #setValue(v: string) {
     this._text = undefined;
@@ -203,7 +205,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     if (this.#panel.update(this)) this.emit(this.open ? 'pm-open' : 'pm-close');
-    if (this.open && changed.has('open')) this.updateComplete.then(() => (this.renderRoot.querySelector('pm-calendar') as PmCalendar | null)?.renderRoot.querySelector<HTMLElement>('.pm-day[tabindex="0"]')?.focus());
+    if (this.open && changed.has('open')) this.updateComplete.then(() => this.renderRoot.querySelector('pm-calendar')?.renderRoot.querySelector<HTMLElement>('.pm-day[tabindex="0"]')?.focus());
   }
   override disconnectedCallback() { this.#panel.disconnect(); super.disconnectedCallback(); }
 
@@ -216,19 +218,19 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   }
 
   #popup() {
-    const presets = (this.presets ?? []).map((p) => ({ ...p, iso: this.#resolve(p.value) })).filter((p) => p.iso);
+    const presets = (this.presets ?? []).map((p) => ({ ...p, iso: this.#resolve(p.value) ?? '' })).filter((p) => p.iso);
     const today = todayISO();
     const [min, max] = this.#limits;
     const todayOk = !((min && today < min) || (max && today > max) || this.isDateDisabled?.(today));
     return html`<div class="body">
         ${presets.length ? html`<div class="presets" role="group" aria-label=${defaultMessage(this, 'presets-label', this.presetsLabel, 'Quick picks')}>${presets.map((p) => html`<button type="button" class="pm-listbox-btn"
-          aria-pressed=${p.iso === this.value ? 'true' : 'false'} @click=${() => this.#setValue(p.iso!)}>${p.label}</button>`)}</div>` : nothing}
+          aria-pressed=${p.iso === this.value ? 'true' : 'false'} @click=${() => this.#setValue(p.iso)}>${p.label}</button>`)}</div>` : nothing}
         <div>
           <pm-calendar .value=${this.value} .min=${min} .max=${max} .locale=${this.locale} .range=${this.range} .months=${this.months ?? 1}
             .isDateDisabled=${this.isDateDisabled} @pm-change=${this.#onCal}></pm-calendar>
           ${this.hideFooter ? nothing : html`<div class="foot">
             <button type="button" class="pm-listbox-btn" ?disabled=${!todayOk} @click=${() => {
-              if (this.range) (this.renderRoot.querySelector('pm-calendar') as PmCalendar | null)?.showDate(today);
+              if (this.range) this.renderRoot.querySelector('pm-calendar')?.showDate(today);
               else this.#setValue(today);
             }}>${this.todayLabel ?? (this.range ? translate(this, 'Go to today') : translate(this, 'Today'))}</button>
             <button type="button" class="pm-listbox-btn" ?disabled=${!this.value} @click=${() => this.#setValue('')}>${defaultMessage(this, 'clear-label', this.clearLabel, 'Clear')}</button>
@@ -253,7 +255,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly} ?data-pick=${this.range}
           @beforeinput=${(e: InputEvent) => { if (this.range) e.preventDefault(); }}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="dialog" aria-expanded=${this.open ? 'true' : 'false'}
-          @input=${(e: Event) => { if (this.range) this.requestUpdate(); else this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
+          @input=${(e: On<HTMLInputElement>) => { if (this.range) this.requestUpdate(); else this._text = e.currentTarget.value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
           @click=${() => { if (this.range) this.show(); }}
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey || e.key === 'ArrowDown' && this.range) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
         <span class="pm-input-actions"><button type="button" class="pm-input-action" part="trigger" aria-label=${translate(this, 'Choose date')} ?disabled=${this.off || this.readonly}

@@ -94,16 +94,15 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     }
   };
   /** The submenu an item opens, if any. */
-  #submenuOf(item: Element | null): PmMenu | null {
-    const id = item?.getAttribute('popovertarget');
-    const sub = byId(this, id);
+  #submenuOf(item: Element): PmMenu | null {
+    const sub = byId(this, item.getAttribute('popovertarget'));
     return sub instanceof PmMenu && sub !== this && this.contains(sub) ? sub : null;
   }
   /** Opens a submenu from script; `source` makes its item the anchor it is positioned against, and gets the focus back. */
   #open(el: HTMLElement, source: HTMLElement) {
     if (el.matches(':popover-open')) return;
     source.focus();
-    try { (el.showPopover as (o?: { source: HTMLElement }) => void)({ source }); } catch { /* not connected */ }
+    try { el.showPopover({ source }); } catch { /* not connected */ }
   }
   /** Closes a menu; the focus that was in it goes back to where it was (followPopover). */
   #close(el: HTMLElement) { try { if (el.matches(':popover-open')) el.hidePopover(); } catch { /* already closed */ } }
@@ -114,7 +113,7 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
   /** Fine pointers: hovering a submenu item opens it; hovering another item of this menu closes open submenus. */
   #onOver = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
-    const item = (e.target as HTMLElement).closest<HTMLElement>('[role^="menuitem"]');
+    const item = e.target instanceof Element && e.target.closest<HTMLElement>('[role^="menuitem"]');
     if (!item || item.closest('pm-menu') !== this) return;
     const sub = this.#submenuOf(item);
     for (const other of this.querySelectorAll<PmMenu>('pm-menu')) if (other !== sub && other.parentElement?.closest('pm-menu') === this) this.#close(other);
@@ -124,16 +123,16 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
   /** The submenu that opened because the pointer came to its item. */
   #hovered: PmMenu | null = null;
   #onKey = (e: KeyboardEvent) => {
+    const item = e.target instanceof HTMLElement && e.target;
     // Keys pressed inside a submenu are that submenu's to handle.
-    if ((e.target as HTMLElement).closest('pm-menu') !== this) return;
-    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
-    const sub = this.#submenuOf(active);
+    if (!item || item.closest('pm-menu') !== this) return;
+    const sub = this.#submenuOf(item);
     const forward = getComputedStyle(this).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const back = forward === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
-    if (sub && (e.key === forward || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.#open(sub, active as HTMLElement); return; }
+    if (sub && (e.key === forward || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.#open(sub, item); return; }
     if (this.hasAttribute('data-submenu') && e.key === back) { e.preventDefault(); e.stopPropagation(); this.#close(this); return; }
     const items = this.items;
-    const i = items.indexOf(active as HTMLElement);
+    const i = items.indexOf(item);
     const go = (n: number) => { e.preventDefault(); items[(n + items.length) % items.length]?.focus(); };
     if (e.key === 'ArrowDown') go(i + 1);
     else if (e.key === 'ArrowUp') go(i - 1);
@@ -148,7 +147,7 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     }
   };
   #onClick = (e: Event) => {
-    const item = (e.target as HTMLElement).closest<HTMLElement>('[role^="menuitem"]');
+    const item = e.target instanceof Element && e.target.closest<HTMLElement>('[role^="menuitem"]');
     if (!item || item.closest('pm-menu') !== this) return;
     // A disabled item does nothing, however it was reached (a click, Enter on a link that kept focus). The browser
     // only holds back a disabled button: a link marked `disabled` or `aria-disabled` would still follow its address.

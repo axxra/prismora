@@ -1,3 +1,5 @@
+import { closestTarget } from '../event-target';
+import type { On } from '../listener';
 import { dayOf, localDate } from '../local-date';
 import { defaultMessage, msg as translate } from '../messages';
 import toneCss from '../styles/tone';
@@ -200,7 +202,8 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     this.view = view;
     this.updateComplete.then(() => {
       const days = this.days;
-      this.emit('pm-navigate', { date: this.date, view: this.#mode, from: isoDay(days[0]!), to: isoDay(days[days.length - 1]!) });
+      const first = days[0], last = days.at(-1);
+      if (first && last) this.emit('pm-navigate', { date: this.date, view: this.#mode, from: isoDay(first), to: isoDay(last) });
     });
   }
   /** Show the previous or next period (-1 or 1). */
@@ -241,9 +244,9 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     const iso = (d: Date) => `${isoDay(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     this.emit('pm-slot-click', { start: iso(start), end: iso(end) });
   }
-  #onGridClick(day: Date, e: MouseEvent) {
-    if ((e.target as HTMLElement).closest('.pm-scheduler-event')) return;
-    const col = e.currentTarget as HTMLElement;
+  #onGridClick(day: Date, e: On<HTMLElement, MouseEvent>) {
+    if (closestTarget(e, '.pm-scheduler-event')) return;
+    const col = e.currentTarget;
     const hourPx = col.offsetHeight / Math.max(1, this.#end - this.#start);
     const minutes = Math.floor(((e.clientY - col.getBoundingClientRect().top) / hourPx) * 2) * 30;
     this.#slot(day, Math.max(0, minutes));
@@ -264,7 +267,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
           const more = list.length - shown.length;
           const name = fmtFull.format(d);
           return html`<div class="pm-scheduler-cell" part="day" ?data-today=${sameDay(d, today)} ?data-outside=${d.getMonth() !== focus.getMonth()}
-            @click=${(e: MouseEvent) => { if (!(e.target as HTMLElement).closest('button')) this.#slot(d, 120); }}>
+            @click=${(e: MouseEvent) => { if (!closestTarget(e, 'button')) this.#slot(d, 120); }}>
             <h3><button type="button" class="pm-scheduler-date" aria-label=${name} aria-current=${sameDay(d, today) ? 'date' : nothing} @click=${() => open(d)}>${d.getDate()}</button></h3>
             ${shown.length ? html`<ul aria-label=${translate(this, 'Events on {date}', { date: name })}>${shown.map((ev) => html`<li><button type="button" class="pm-scheduler-event" part="event" data-short data-tone=${ev.tone ?? 'accent'}
               @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class="pm-visually-hidden">, ${ev.allDay ? translate(this, 'all day') : translate(this, '{from} to {to}', { from: this.#time(localDate(ev.start)), to: this.#time(localDate(ev.end)) })}</span></button></li>`)}</ul>` : nothing}
@@ -281,8 +284,8 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     this.#start = Math.trunc(usable(this, 'start-hour', this.startHour, this.startHour >= 0 && this.startHour < 24) ?? 7);
     this.#end = Math.max(this.#start + 1, Math.ceil(usable(this, 'end-hour', this.endHour, this.endHour > 0 && this.endHour <= 24) ?? 20));
     // Keep configured hours on quiet days, extending the grid only for events in this period.
-    if (this.#mode !== 'month' && days.length) {
-      const first = days[0]!; const last = days.at(-1)!;
+    const first = days[0], last = days.at(-1);
+    if (this.#mode !== 'month' && first && last) {
       for (const event of this.events) {
         if (event.allDay) continue;
         const start = localDate(event.start); const end = localDate(event.end);
@@ -301,7 +304,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     const title = mode === 'month' ? new Intl.DateTimeFormat(loc, { calendar: 'gregory', month: 'long', year: 'numeric' }).format(this.#focus)
       : mode === 'day'
       ? new Intl.DateTimeFormat(loc, { calendar: 'gregory', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(days[0])
-      : new Intl.DateTimeFormat(loc, { calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric' }).formatRange(days[0]!, days[days.length - 1]!);
+      : new Intl.DateTimeFormat(loc, { calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric' }).formatRange(first ?? this.#focus, last ?? this.#focus);
     const hourLabel = new Intl.DateTimeFormat(loc, { calendar: 'gregory', hour: 'numeric' });
     const nowMin = (today.getHours() - this.#start) * 60 + today.getMinutes();
     const none = this.#any(days) ? '' : translate(this, 'Nothing here');
@@ -334,7 +337,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
           <div class="pm-scheduler-times" aria-hidden="true">${Array.from({ length: hours }, (_x, i) => html`<span>${hourLabel.format(new Date(2000, 0, 1, this.#start + i))}</span>`)}</div>
           ${days.map((d) => {
             const placed = layoutDay(this.events, d, this.#start, this.#end);
-            return html`<div class="pm-scheduler-day" part="day" ?data-today=${sameDay(d, today)} style="block-size: calc(var(--_hour) * ${hours})" @click=${(e: MouseEvent) => this.#onGridClick(d, e)}>
+            return html`<div class="pm-scheduler-day" part="day" ?data-today=${sameDay(d, today)} style="block-size: calc(var(--_hour) * ${hours})" @click=${(e: On<HTMLElement, MouseEvent>) => this.#onGridClick(d, e)}>
               ${sameDay(d, today) && nowMin >= 0 && nowMin <= hours * 60 ? html`<div class="pm-scheduler-now" style="inset-block-start: calc(var(--_hour) * ${nowMin / 60})"></div>` : nothing}
               <ul aria-label=${translate(this, 'Events on {date}', { date: fmtFull.format(d) })}>${placed.map((p) => html`<li>${evButton(p.event, translate(this, '{from} to {to}', { from: this.#time(p.start), to: this.#time(p.end) }),
                 `inset-block-start: calc(var(--_hour) * ${p.top / 60}); block-size: calc(var(--_hour) * ${p.height / 60}); inset-inline-start: ${(p.column / p.columns) * 100}%; inline-size: ${100 / p.columns}%`, p.height < 45)}</li>`)}</ul>

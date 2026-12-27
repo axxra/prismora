@@ -8993,7 +8993,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "MouseEvent"
+                    "text": "On<HTMLElement, MouseEvent>"
                   }
                 }
               ]
@@ -9040,7 +9040,7 @@
                 {
                   "name": "source",
                   "type": {
-                    "text": "EventTarget | null"
+                    "text": "HTMLElement"
                   }
                 }
               ],
@@ -11403,7 +11403,7 @@
               "name": "#slide",
               "privacy": "private",
               "type": {
-                "text": "HTMLElement | undefined | undefined"
+                "text": "Element | undefined | undefined"
               }
             },
             {
@@ -21831,7 +21831,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "PointerEvent"
+                    "text": "On<HTMLElement, PointerEvent>"
                   }
                 }
               ]
@@ -23483,7 +23483,7 @@
               "kind": "field",
               "name": "#remote",
               "privacy": "private",
-              "default": "new RemoteRequest<string, ComboboxOption[]>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, { query, q: query }), ctx.signal); const list = pick(data, this.optionsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at \"${this.optionsPath}\"` : ''} in the search response`); return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item))); }, done: (options, query) => { this.#loadedFor = query; this.options = options; this.emit('pm-load', { query, options }); }, failed: (error, query) => { this.#entered = ''; this.emit('pm-load-error', { query, error }); }, })"
+              "default": "new RemoteRequest<string, ComboboxOption[]>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src ?? '', { query, q: query }), ctx.signal); const list = pick(data, this.optionsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at \"${this.optionsPath}\"` : ''} in the search response`); return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item))); }, done: (options, query) => { this.#loadedFor = query; this.options = options; this.emit('pm-load', { query, options }); }, failed: (error, query) => { this.#entered = ''; this.emit('pm-load-error', { query, error }); }, })"
             },
             {
               "kind": "field",
@@ -23845,7 +23845,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLInputElement>"
                   }
                 }
               ]
@@ -25640,7 +25640,7 @@
               "name": "#returnFocus",
               "privacy": "private",
               "type": {
-                "text": "HTMLElement | null | undefined | undefined"
+                "text": "(Element & Partial<HTMLOrSVGElement>) | null | undefined | undefined"
               }
             },
             {
@@ -25661,7 +25661,7 @@
               "kind": "field",
               "name": "#search",
               "privacy": "private",
-              "default": "new RemoteRequest<string, CommandItem[]>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, { query, q: query }), ctx.signal); const list = pick(data, this.itemsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.itemsPath ? ` at \"${this.itemsPath}\"` : ''} in the search response`); return list.map((item) => this.mapItem?.(item) ?? this.#toItem(item)); }, done: (items, query) => { this._remote = items; this.emit('pm-load', { query, items }); }, // What is there answers another text. failed: (error, query) => { this._remote = []; this.emit('pm-load-error', { query, error }); }, })"
+              "default": "new RemoteRequest<string, CommandItem[]>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src ?? '', { query, q: query }), ctx.signal); const list = pick(data, this.itemsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.itemsPath ? ` at \"${this.itemsPath}\"` : ''} in the search response`); return list.map((item) => this.mapItem?.(item) ?? this.#toItem(item)); }, done: (items, query) => { this._remote = items; this.emit('pm-load', { query, items }); }, // What is there answers another text. failed: (error, query) => { this._remote = []; this.emit('pm-load-error', { query, error }); }, })"
             },
             {
               "kind": "method",
@@ -26723,7 +26723,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLInputElement>"
                   }
                 },
                 {
@@ -29634,7 +29634,7 @@
               "kind": "field",
               "name": "#remote",
               "privacy": "private",
-              "default": "new RemoteRequest<DataTableQuery, { rows: R[]; total?: number | undefined; totals: ReadonlyMap<string, unknown> | undefined }>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, queryParams(query), true), ctx.signal); const array = Array.isArray(data); const list = this.rowsPath ? pick(data, this.rowsPath) : array ? data : pick(data, 'rows') ?? pick(data, 'data') ?? pick(data, 'items'); if (!Array.isArray(list)) throw new Error(`Expected rows${this.rowsPath ? ` at \"${this.rowsPath}\"` : ''} in the server response`); const total = Number(this.totalPath ? pick(data, this.totalPath) : array ? undefined : pick(data, 'total') ?? pick(data, 'count')); const sent = array ? undefined : pick(data, 'aggregates'); return { rows: list.map((item) => (this.mapRow ? this.mapRow(item) : item as R)), total: Number.isFinite(total) ? total : undefined, totals: sent && typeof sent === 'object' ? new Map(Object.entries(sent)) : undefined, }; }, done: ({ rows, total, totals }, query) => { this.rows = rows; this.total = total; this.#totals = totals; this.emit('pm-load', { query, rows, total }); }, failed: (error, query) => this.emit('pm-load-error', { query, error }), })"
+              "default": "new RemoteRequest<DataTableQuery, { rows: R[]; total?: number | undefined; totals: ReadonlyMap<string, unknown> | undefined }>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src ?? '', queryParams(query), true), ctx.signal); const array = Array.isArray(data); const list = this.rowsPath ? pick(data, this.rowsPath) : array ? data : pick(data, 'rows') ?? pick(data, 'data') ?? pick(data, 'items'); if (!Array.isArray(list)) throw new Error(`Expected rows${this.rowsPath ? ` at \"${this.rowsPath}\"` : ''} in the server response`); const total = Number(this.totalPath ? pick(data, this.totalPath) : array ? undefined : pick(data, 'total') ?? pick(data, 'count')); const sent = array ? undefined : pick(data, 'aggregates'); return { rows: list.map((item) => (this.mapRow ? this.mapRow(item) : item)), total: Number.isFinite(total) ? total : undefined, totals: sent && typeof sent === 'object' ? new Map(Object.entries(sent)) : undefined, }; }, done: ({ rows, total, totals }, query) => { this.rows = rows; this.total = total; this.#totals = totals; this.emit('pm-load', { query, rows, total }); }, failed: (error, query) => this.emit('pm-load-error', { query, error }), })"
             },
             {
               "kind": "field",
@@ -30486,7 +30486,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "PointerEvent"
+                    "text": "On<HTMLElement, PointerEvent>"
                   }
                 },
                 {
@@ -30615,7 +30615,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "KeyboardEvent"
+                    "text": "On<HTMLElement, KeyboardEvent>"
                   }
                 }
               ]
@@ -30996,7 +30996,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLElement>"
                   }
                 }
               ]
@@ -37099,59 +37099,18 @@
             },
             {
               "kind": "field",
+              "name": "#ui",
+              "privacy": "private",
+              "type": {
+                "text": "Parts | undefined"
+              },
+              "description": "What it is made of, from the moment it is in the page."
+            },
+            {
+              "kind": "field",
               "name": "#area",
               "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#box",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#bar",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#linkRow",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#label",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#hint",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#error",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
+              "readonly": true
             },
             {
               "kind": "field",
@@ -37551,6 +37510,12 @@
               "privacy": "private",
               "parameters": [
                 {
+                  "name": "area",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
                   "name": "html",
                   "type": {
                     "text": "string"
@@ -37652,7 +37617,7 @@
                 {
                   "name": "tool",
                   "type": {
-                    "text": "Tool"
+                    "text": "Tool | undefined"
                   }
                 }
               ]
@@ -40156,7 +40121,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "PointerEvent"
+                    "text": "On<HTMLElement, PointerEvent>"
                   }
                 }
               ]
@@ -40169,7 +40134,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "PointerEvent"
+                    "text": "On<HTMLElement, PointerEvent>"
                   }
                 }
               ]
@@ -40194,7 +40159,7 @@
               "type": {
                 "text": "object"
               },
-              "default": "{ handleEvent: (e: WheelEvent) => { const c = this._crop; if (!c) return; e.preventDefault(); const box = (e.currentTarget as HTMLElement).getBoundingClientRect(); this.#setView(zoomTo(c.view, c.view.scale * Math.exp(-e.deltaY / 500), c.img, c.frame, { x: e.clientX - box.left, y: e.clientY - box.top })); }, passive: false, }"
+              "default": "{ handleEvent: (e: On<HTMLElement, WheelEvent>) => { const c = this._crop; if (!c) return; e.preventDefault(); const box = e.currentTarget.getBoundingClientRect(); this.#setView(zoomTo(c.view, c.view.scale * Math.exp(-e.deltaY / 500), c.img, c.frame, { x: e.clientX - box.left, y: e.clientY - box.top })); }, passive: false, }"
             },
             {
               "kind": "method",
@@ -40273,7 +40238,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLInputElement>"
                   }
                 }
               ]
@@ -41332,7 +41297,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLInputElement>"
                   }
                 }
               ]
@@ -46397,7 +46362,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLInputElement>"
                   }
                 }
               ],
@@ -48293,7 +48258,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<Element>"
                   }
                 },
                 {
@@ -48778,8 +48743,7 @@
         },
         {
           "kind": "variable",
-          "name": "column",
-          "default": "best.dataset['column']!"
+          "name": "column"
         },
         {
           "kind": "variable",
@@ -49846,7 +49810,7 @@
               "type": {
                 "text": "object"
               },
-              "default": "{ handleEvent: (e: Event) => { if (this.#swiped) { this.#swiped = false; e.preventDefault(); e.stopPropagation(); return; } if ((e.target as Element).closest?.('.pm-list-more')) { e.stopPropagation(); // The row under it does nothing with this click. const sides = (['end', 'start'] as const).filter((side) => this.#width(side)); this.open = sides[this.open ? sides.indexOf(this.open) + 1 : 0] ?? null; } else if ((e.target as Element).closest?.('[slot^=\"swipe-\"]')) queueMicrotask(() => this.close()); // A tap on an open row closes it instead of activating it. else if (this.open) { e.preventDefault(); e.stopPropagation(); this.close(); } }, capture: true, }"
+              "default": "{ handleEvent: (e: Event) => { if (this.#swiped) { this.#swiped = false; e.preventDefault(); e.stopPropagation(); return; } if (closestTarget(e, '.pm-list-more')) { e.stopPropagation(); // The row under it does nothing with this click. const sides = (['end', 'start'] as const).filter((side) => this.#width(side)); this.open = sides[this.open ? sides.indexOf(this.open) + 1 : 0] ?? null; } else if (closestTarget(e, '[slot^=\"swipe-\"]')) queueMicrotask(() => this.close()); // A tap on an open row closes it instead of activating it. else if (this.open) { e.preventDefault(); e.stopPropagation(); this.close(); } }, capture: true, }"
             },
             {
               "kind": "method",
@@ -51100,7 +51064,7 @@
                 {
                   "name": "item",
                   "type": {
-                    "text": "Element | null"
+                    "text": "Element"
                   }
                 }
               ],
@@ -52902,7 +52866,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "MouseEvent"
+                    "text": "On<HTMLElement, MouseEvent>"
                   }
                 },
                 {
@@ -58970,7 +58934,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "InputEvent"
+                    "text": "On<HTMLInputElement>"
                   }
                 }
               ]
@@ -59027,7 +58991,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "FocusEvent"
+                    "text": "On<HTMLInputElement, FocusEvent>"
                   }
                 }
               ],
@@ -66986,7 +66950,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "MouseEvent"
+                    "text": "On<HTMLElement, MouseEvent>"
                   }
                 }
               ]
@@ -69789,7 +69753,7 @@
               "kind": "field",
               "name": "#remote",
               "privacy": "private",
-              "default": "new RemoteRequest<null, (SelectOption & { group?: string | undefined })[]>(this, { run: async (_q, ctx) => { const data = this.loader ? await this.loader(ctx) : await fetchJson(this.src!, ctx.signal); const list = pick(data, this.optionsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at \"${this.optionsPath}\"` : ''} of options`); return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item))); }, done: (opts) => { const groups = new Map<string | undefined, SelectOption[]>(); for (const o of opts) { if (!groups.has(o.group)) groups.set(o.group, []); groups.get(o.group)!.push(o); } this.options = [...groups].flatMap(([g, list]): NonNullable<PmSelect['options']> => (g ? [{ group: g, options: list }] : list)); this.emit('pm-load', { options: opts }); }, failed: (error) => this.emit('pm-load-error', { error }), })"
+              "default": "new RemoteRequest<null, (SelectOption & { group?: string | undefined })[]>(this, { run: async (_q, ctx) => { const data = this.loader ? await this.loader(ctx) : await fetchJson(this.src ?? '', ctx.signal); const list = pick(data, this.optionsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at \"${this.optionsPath}\"` : ''} of options`); return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item))); }, done: (opts) => { const groups = new Map<string | undefined, SelectOption[]>(); for (const o of opts) { const group = groups.get(o.group); if (group) group.push(o); else groups.set(o.group, [o]); } this.options = [...groups].flatMap(([g, list]): NonNullable<PmSelect['options']> => (g ? [{ group: g, options: list }] : list)); this.emit('pm-load', { options: opts }); }, failed: (error) => this.emit('pm-load-error', { error }), })"
             },
             {
               "kind": "method",
@@ -69882,7 +69846,7 @@
               "kind": "field",
               "name": "#picker",
               "privacy": "private",
-              "default": "new ListPicker(this as never, { options: () => this.#options.map((o) => ({ ...o, hint: o.group })), value: () => this.#shown?.value, choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); }, label: () => this.label ?? this.placeholder ?? msg(this, 'Options'), searchable: () => this.#options.length > 12, })"
+              "default": "new ListPicker(this, { options: () => this.#options.map((o) => ({ ...o, hint: o.group })), value: () => this.#shown?.value, choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); }, label: () => this.label ?? this.placeholder ?? msg(this, 'Options'), searchable: () => this.#options.length > 12, })"
             },
             {
               "kind": "method",
@@ -72123,7 +72087,7 @@
                 {
                   "name": "ctx",
                   "type": {
-                    "text": "CanvasRenderingContext2D"
+                    "text": "CanvasRenderingContext2D | null"
                   }
                 },
                 {
@@ -72160,6 +72124,12 @@
                 }
               },
               "parameters": [
+                {
+                  "name": "pad",
+                  "type": {
+                    "text": "Element"
+                  }
+                },
                 {
                   "name": "e",
                   "type": {
@@ -76099,7 +76069,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "PointerEvent"
+                    "text": "On<HTMLElement, PointerEvent>"
                   }
                 }
               ]
@@ -84843,7 +84813,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "KeyboardEvent"
+                    "text": "On<HTMLElement, KeyboardEvent>"
                   }
                 }
               ]
@@ -89417,7 +89387,7 @@
               "name": "#trigger",
               "privacy": "private",
               "type": {
-                "text": "HTMLElement | null"
+                "text": "HTMLElement | SVGElement | null"
               },
               "default": "null"
             },
@@ -89474,7 +89444,7 @@
                 {
                   "name": "t",
                   "type": {
-                    "text": "HTMLElement"
+                    "text": "Element"
                   }
                 }
               ],
@@ -97378,7 +97348,7 @@
             {
               "name": "key",
               "type": {
-                "text": "ContextAttr"
+                "text": "string"
               }
             },
             {
@@ -97402,7 +97372,7 @@
             {
               "name": "ctor",
               "type": {
-                "text": "typeof SafeHTMLElement"
+                "text": "typeof SafeHTMLElement & { observedAttributes?: readonly string[] }"
               }
             },
             {

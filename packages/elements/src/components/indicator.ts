@@ -66,14 +66,14 @@ export class PmIndicator extends PmElement {
 
   protected override async updated(changed: PropertyValues<this>) {
     super.updated(changed);
-    const el = this.firstElementChild;
+    const el: (Element & { updateComplete?: Promise<unknown> | undefined }) | null = this.firstElementChild;
     if (!el) return this.#describe();
     // Slot assignment can precede registration. Upgrading the child does not fire slotchange.
     if (!el.matches(':defined') && el !== this.#target) {
       const ref = new WeakRef(this);
       void customElements.whenDefined(el.localName).then(() => ref.deref()?.requestUpdate());
     }
-    await (el as Element & { updateComplete?: Promise<unknown> | undefined }).updateComplete;
+    await el.updateComplete;
     if (!this.isConnected || el !== this.firstElementChild) return;
     // The element that receives focus: a component's inner control (shadow DOM), or the slotted element itself. One that
     // points to a hint of its own is described by that alone.

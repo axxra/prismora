@@ -1,4 +1,5 @@
 /** Radar: one spoke per label, one outline per series, rings at round values. Spokes run anticlockwise in RTL. */
+import type { On } from '../listener';
 import { nothing, svg } from 'lit';
 import { clamp, nearestSpoke, polar, roomyTicks } from './logic';
 import { runsOf } from './numbers';
@@ -29,12 +30,12 @@ export function radar(c: ChartContext): Drawn {
   };
   names = names.map((name, i) => (way(i) || n < 2 ? name : c.clip(name, 2 * Math.min(half(i, i - 1), half(i, i + 1)))));
   const ticks = roomyTicks(c.min ?? Math.min(0, ...all), c.max ?? Math.max(0, ...all), R / (13 * k));
-  const lo = ticks[0]!; const hi = ticks.at(-1)!;
+  const lo = Math.min(...ticks); const hi = Math.max(...ticks);
   const values = c.axis(ticks, data[0]);
   const rv = (v: number) => ((clamp(v, lo, hi) - lo) / (hi - lo)) * R;
   const ring = (r: number) => `${outline(Array.from({ length: n }, (_, i) => polar(cx, cy, r, deg(i))))}Z`;
-  const move = (e: PointerEvent) => {
-    const box = (e.currentTarget as Element).getBoundingClientRect();
+  const move = (e: On<SVGSVGElement, PointerEvent>) => {
+    const box = e.currentTarget.getBoundingClientRect();
     const dx = e.clientX - box.left - cx; const dy = e.clientY - box.top - cy;
     c.setActive(Math.hypot(dx, dy) <= R + side ? nearestSpoke(dx, dy, n, dir) : -1);
   };
@@ -49,7 +50,7 @@ export function radar(c: ChartContext): Drawn {
         const [x, y] = polar(cx, cy, R, deg(i));
         const [tx, ty] = at(i);
         return svg`<line class="pm-chart-grid" x1=${cx} y1=${cy} x2=${x} y2=${y}></line>
-          <text x=${tx} y=${ty} dominant-baseline="middle" text-anchor=${['end', 'middle', 'start'][way(i) + 1]!} ?data-active=${i === active}>${name}</text>`;
+          <text x=${tx} y=${ty} dominant-baseline="middle" text-anchor=${['end', 'middle', 'start'][way(i) + 1]} ?data-active=${i === active}>${name}</text>`;
       })}
       ${outer ? svg`<line class="pm-chart-guide" x1=${cx} y1=${cy} x2=${outer[0]} y2=${outer[1]}></line>` : nothing}
       <g class="pm-chart-marks">${data.map((s, si) => {

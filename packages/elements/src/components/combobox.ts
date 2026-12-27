@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { composing, held } from '../composing';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -178,7 +179,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   #remote = new RemoteRequest<string, ComboboxOption[]>(this, {
     debounce: () => this.debounce,
     run: async (query, ctx) => {
-      const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, { query, q: query }), ctx.signal);
+      const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src ?? '', { query, q: query }), ctx.signal);
       const list = pick(data, this.optionsPath);
       if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at "${this.optionsPath}"` : ''} in the search response`);
       return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item)));
@@ -210,7 +211,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       label: textOf(field(item, [this.labelKey, 'label', 'name', 'title']) ?? value),
       ...(desc != null ? { description: String(desc) } : {}),
       ...(group != null ? { group: String(group) } : {}),
-      ...((item as { disabled?: unknown }).disabled ? { disabled: true } : {}),
+      ...(pick(item, 'disabled') ? { disabled: true } : {}),
     };
   }
   /** Search the server now (e.g. after changing `src`). */
@@ -387,12 +388,9 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   }
 
   #nextEnabled(rows: Row[], from: number, dir: 1 | -1): number {
-    for (let i = from + dir, n = 0; n < rows.length; i += dir, n++) {
-      const k = (i + rows.length) % rows.length;
-      const r = rows[k]!;
-      if (r.kind === 'create' || !r.option.disabled) return k;
-    }
-    return -1;
+    const n = rows.length;
+    const free = rows.map((r) => r.kind === 'create' || !r.option.disabled);
+    return rows.map((_, i) => (from + dir * (i + 1) + n) % n).find((k) => free[k]) ?? -1;
   }
 
   /** `unseen`: a text that was entered, not a row in the list. A tag that has it already stays. */
@@ -439,8 +437,8 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   /** What is on show goes. A value that is not offered was not there to be cleared. */
   #clear() { this.#forget(); this.#remove(this.#shown); }
 
-  #onInput(e: Event) {
-    this._query = (e.target as HTMLInputElement).value;
+  #onInput(e: On<HTMLInputElement>) {
+    this._query = e.currentTarget.value;
     this._typing = true;
     this.#entered = '';
     this.emit('pm-search', { query: this._query });
@@ -493,9 +491,8 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     }
   }
 
-  #onFocusOut = (e: FocusEvent) => {
-    if (e.relatedTarget && this.contains(e.relatedTarget as Node)) return;
-    if (e.relatedTarget && this.renderRoot.contains(e.relatedTarget as Node)) return;
+  #onFocusOut = ({ relatedTarget: to }: FocusEvent) => {
+    if (to instanceof Node && (this.contains(to) || this.renderRoot.contains(to))) return;
     this.#close();
     this.onBlur();
   };

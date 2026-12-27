@@ -10,4 +10,4 @@ import { provideMessages } from './utils/locale';
 import { VERSION } from './version';
 
 define();
-(globalThis as unknown as { Prismora: unknown }).Prismora = { VERSION, provideMessages, toast, confirm, alert, define, registerIcons, registerIconLoader, setMobile, autoNative, isStandalone, haptic, syncThemeColor, trackKeyboard, onBack, viewTransition };
+Object.assign(globalThis, { Prismora: { VERSION, provideMessages, toast, confirm, alert, define, registerIcons, registerIconLoader, setMobile, autoNative, isStandalone, haptic, syncThemeColor, trackKeyboard, onBack, viewTransition } });

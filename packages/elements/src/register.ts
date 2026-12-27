@@ -50,7 +50,7 @@ export function defineShadow(tag: string, ctor: CustomElementConstructor | typeo
   // in the template's own document) nothing would match it, and arrows and thumbs would stand on the wrong side.
   // A server has a registry of elements, and no document.
   if (typeof document !== 'undefined') document.createElement('i').dir = 'ltr';
-  customElements.define(tag, ctor as CustomElementConstructor);
+  customElements.define(tag, ctor);
 }
 
 /**

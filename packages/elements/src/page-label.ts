@@ -20,11 +20,11 @@ const over = () => { tree = undefined; changes?.disconnect(); };
  * that draw together.
  */
 function labelsOf(el: Element): Node[] {
-  const root = el.getRootNode() as Document | ShadowRoot;
+  const root: Node & Partial<ParentNode> = el.getRootNode();
   if (changes?.takeRecords()[0] || tree !== root) {
     over();
     labels = new Map();
-    for (const label of root.querySelectorAll('label')) if (label.control) labels.set(label.control, [...labels.get(label.control) ?? [], label]);
+    root.querySelectorAll?.('label').forEach((label) => { if (label.control) labels.set(label.control, [...labels.get(label.control) ?? [], label]); });
     changes ??= new MutationObserver(over);
     changes.observe(tree = root, { childList: true, subtree: true, attributeFilter: ['for', 'id'] });
     queueMicrotask(over);

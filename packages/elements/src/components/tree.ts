@@ -1,3 +1,4 @@
+import { closestTarget } from '../event-target';
 import { held } from '../composing';
 import { say } from '../announce';
 import { msg as translate } from '../messages';
@@ -192,7 +193,7 @@ export class PmTree extends PmElement<PmTreeEvents> {
   /** Append tree items built from data to a parent item (or the tree). */
   appendItems(parent: HTMLElement, items: TreeItemData[]) {
     const make = (d: TreeItemData): PmTreeItem => {
-      const el = document.createElement('pm-tree-item') as PmTreeItem;
+      const el = document.createElement('pm-tree-item');
       el.label = d.label;
       if (d.value !== undefined) el.value = d.value;
       if (d.lazy) el.lazy = true;
@@ -209,7 +210,7 @@ export class PmTree extends PmElement<PmTreeEvents> {
     const value = item.itemValue;
     const signal = this.#loads.signal;
     try {
-      const data = this.loader ? await this.loader({ value, item }, { signal }) : await fetchJson(buildUrl(this.src!, { value }), signal);
+      const data = this.loader ? await this.loader({ value, item }, { signal }) : await fetchJson(buildUrl(this.src ?? '', { value }), signal);
       const list = pick(data, this.childrenPath);
       if (!Array.isArray(list)) throw new Error(`Expected a list${this.childrenPath ? ` at "${this.childrenPath}"` : ''} of children`);
       if (list.length) this.appendItems(item, list.map((x) => this.#toData(x)));
@@ -254,7 +255,7 @@ export class PmTree extends PmElement<PmTreeEvents> {
   }
 
   #sync = () => {
-    const all = [...this.querySelectorAll('pm-tree-item')] as PmTreeItem[];
+    const all = [...this.querySelectorAll('pm-tree-item')];
     if (this.value !== undefined && !this.#checkbox) for (const it of all) it.selected = it.itemValue === this.value;
     if (this.#checkbox) {
       if (!this.#seeded) { for (const it of all) if (it.checked) for (const d of it.querySelectorAll<PmTreeItem>('pm-tree-item')) d.checked = true; this.#seeded = true; }
@@ -291,7 +292,7 @@ export class PmTree extends PmElement<PmTreeEvents> {
   }
 
   #onFocus = (e: FocusEvent) => {
-    const it = (e.target as Element).closest?.('pm-tree-item');
+    const it = closestTarget(e, 'pm-tree-item');
     if (it instanceof PmTreeItem && it !== this.#active) this.#stop(it);
   };
 
@@ -312,12 +313,12 @@ export class PmTree extends PmElement<PmTreeEvents> {
 
   #onKey = (e: KeyboardEvent) => {
     // A field inside an item (an inline rename) keeps its keys: typing, arrows and Enter are its own.
-    const cur = (e.target as Element).closest?.('pm-tree-item');
+    const cur = closestTarget(e, 'pm-tree-item');
     if (!(cur instanceof PmTreeItem) || controlOf(e, cur) || held(e)) return;
     const vis = this.visibleItems();
     const i = vis.indexOf(cur);
     const rtl = getComputedStyle(this).direction === 'rtl';
-    const key = rtl ? ({ ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' } as Record<string, string>)[e.key] ?? e.key : e.key;
+    const key = !rtl ? e.key : e.key === 'ArrowLeft' ? 'ArrowRight' : e.key === 'ArrowRight' ? 'ArrowLeft' : e.key;
     const parent = cur.parentElement instanceof PmTreeItem ? cur.parentElement : undefined;
     switch (key) {
       case 'ArrowDown': vis[i + 1]?.focus(); break;
@@ -440,7 +441,7 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   }
   protected override updated(changed: PropertyValues<this>) {
     this.setAttribute('aria-level', String(this.depth + 1));
-    const tree = this.closest('pm-tree') as PmTree | null;
+    const tree = this.closest('pm-tree');
     if (changed.has('expanded') && !this.expanded) tree?.keepStop(this);
     if (tree?.selection === 'checkbox') { this.setAttribute('aria-checked', this.indeterminate ? 'mixed' : String(this.checked)); this.removeAttribute('aria-selected'); }
     else { this.removeAttribute('aria-checked'); this.setAttribute('aria-selected', String(this.selected)); }
@@ -452,15 +453,15 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   }
 
   #label() {
-    const tree = this.closest('pm-tree') as PmTree | null;
+    const tree = this.closest('pm-tree');
     const q = tree?.filter?.trim().toLowerCase();
     const text = this.label ?? '';
     const i = q ? text.toLowerCase().indexOf(q) : -1;
-    return i < 0 ? text : html`${text.slice(0, i)}<mark class="pm-tree-mark">${text.slice(i, i + q!.length)}</mark>${text.slice(i + q!.length)}`;
+    return !q || i < 0 ? text : html`${text.slice(0, i)}<mark class="pm-tree-mark">${text.slice(i, i + q.length)}</mark>${text.slice(i + q.length)}`;
   }
 
   override render() {
-    const tree = this.closest('pm-tree') as PmTree | null;
+    const tree = this.closest('pm-tree');
     const box = tree?.selection === 'checkbox';
     const tab = this._around ? '-1' : nothing;
     return html`<div class="pm-tree-row" part="row" style="--_depth: ${this.depth}" ?data-selected=${this.selected && !box} ?data-disabled=${this.disabled}
@@ -486,7 +487,7 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
     this.#hadChildren = this._hasChildren = kids.length > 0;
     if (this._hasChildren && this.loading) this.loading = false;
     for (const k of kids) if (!k._around && !k.hasAttribute('tabindex')) k.tabIndex = -1;
-    (this.closest('pm-tree') as PmTree | null)?.childrenChanged(this, first);
+    this.closest('pm-tree')?.childrenChanged(this, first);
   };
 
   #onToggle = (e: Event) => { e.stopPropagation(); this.toggle(); this.focus(); };
@@ -497,7 +498,7 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
     if (controlOf(e, e.currentTarget)) return;
     e.stopPropagation();
     this.focus();
-    const box = (this.closest('pm-tree') as PmTree | null)?.selection === 'checkbox';
+    const box = this.closest('pm-tree')?.selection === 'checkbox';
     if (!this.isLeaf && !box) this.toggle();
     this.emit('pm-tree-activate', { item: this }, { composed: false });
   };

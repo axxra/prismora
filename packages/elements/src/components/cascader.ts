@@ -1,3 +1,4 @@
+import { holds } from '../event-target';
 import { held } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -111,7 +112,7 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   /** The chosen option and its parents, top level first; empty while no option has the value. */
   get path(): CascaderOption[] { return optionPath(this.#options, textOf(this.value)); }
 
-  #onFocusOut = (e: FocusEvent) => { if (!e.relatedTarget || !this.contains(e.relatedTarget as Node)) queueMicrotask(() => { if (!this.matches(':focus-within')) this.#close(); }); };
+  #onFocusOut = (e: FocusEvent) => { if (!holds(this, e.relatedTarget)) queueMicrotask(() => { if (!this.matches(':focus-within')) this.#close(); }); };
   #open() {
     if (this._open || this.off || this.readonly) return;
     const path = this.path.map((o) => o.value);
@@ -126,11 +127,12 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   #firstEnabled(list: CascaderOption[]): string { return (list.find((o) => !o.disabled) ?? list[0])?.value ?? ''; }
   /** Columns to show: the top level, then the children of each highlighted option. */
   #columns(): CascaderOption[][] {
-    const cols: CascaderOption[][] = [this.#options];
+    let list = this.#options;
+    const cols = [list];
     for (const v of this._trail) {
-      const o = cols[cols.length - 1]!.find((x) => x.value === v);
+      const o = list.find((x) => x.value === v);
       if (!o?.children?.length) break;
-      cols.push(o.children);
+      cols.push(list = o.children);
     }
     return cols;
   }
@@ -166,7 +168,7 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
     const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
     const back = rtl ? 'ArrowRight' : 'ArrowLeft';
     const move = (dir: 1 | -1) => {
-      for (let k = i + dir; k >= 0 && k < col.length; k += dir) if (!col[k]!.disabled) { this._trail = [...this._trail.slice(0, depth), col[k]!.value]; return; }
+      for (let k = i + dir; k >= 0 && k < col.length; k += dir) { const o = col[k]; if (o && !o.disabled) { this._trail = [...this._trail.slice(0, depth), o.value]; return; } }
     };
     if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }

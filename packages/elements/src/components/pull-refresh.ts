@@ -1,3 +1,4 @@
+import { commandOf } from '../event-target';
 import { defaultMessage } from '../messages';
 import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
@@ -55,7 +56,7 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
     this.addEventListener('touchend', this.#onEnd);
     this.addEventListener('touchcancel', this.#onEnd);
     // Invoker buttons: <pm-button commandfor="id" command="--refresh">.
-    this.addEventListener('command', (e) => { if ((e as Event & { command?: string }).command === '--refresh') this.refresh(); });
+    this.addEventListener('command', (e) => { if (commandOf(e) === '--refresh') this.refresh(); });
     if (!this.hasUpdated) afterTask(this.#reachable);
   }
   /** A region that scrolls itself must be reachable by keyboard to scroll it (WCAG 2.1.1). */
@@ -85,13 +86,15 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
   }
 
   #onStart = (e: TouchEvent) => {
-    if (this.disabled || e.touches.length !== 1 || !this.#atTop(e)) { this.#from = undefined; return; }
-    this.#from = { y: e.touches[0]!.clientY, x: e.touches[0]!.clientX, pulling: false };
+    const touch = e.touches[0];
+    if (!touch || this.disabled || e.touches.length !== 1 || !this.#atTop(e)) { this.#from = undefined; return; }
+    this.#from = { y: touch.clientY, x: touch.clientX, pulling: false };
   };
   #onMove = (e: TouchEvent) => {
     const f = this.#from;
-    if (!f) return;
-    const dy = e.touches[0]!.clientY - f.y, dx = e.touches[0]!.clientX - f.x;
+    const touch = e.touches[0];
+    if (!f || !touch) return;
+    const dy = touch.clientY - f.y, dx = touch.clientX - f.x;
     if (!f.pulling) {
       if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || !this.#atTop(e)) { if (Math.abs(dy) > 6 || Math.abs(dx) > 6) this.#from = undefined; return; }
       if (dy < 6) return;

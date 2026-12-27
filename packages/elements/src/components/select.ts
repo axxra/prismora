@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { HeldValue, normalizeOptions, textOf } from '../choices';
@@ -94,14 +95,14 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   declare groupKey?: string | undefined;
   #remote = new RemoteRequest<null, (SelectOption & { group?: string | undefined })[]>(this, {
     run: async (_q, ctx) => {
-      const data = this.loader ? await this.loader(ctx) : await fetchJson(this.src!, ctx.signal);
+      const data = this.loader ? await this.loader(ctx) : await fetchJson(this.src ?? '', ctx.signal);
       const list = pick(data, this.optionsPath);
       if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at "${this.optionsPath}"` : ''} of options`);
       return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item)));
     },
     done: (opts) => {
       const groups = new Map<string | undefined, SelectOption[]>();
-      for (const o of opts) { if (!groups.has(o.group)) groups.set(o.group, []); groups.get(o.group)!.push(o); }
+      for (const o of opts) { const group = groups.get(o.group); if (group) group.push(o); else groups.set(o.group, [o]); }
       this.options = [...groups].flatMap(([g, list]): NonNullable<PmSelect['options']> => (g ? [{ group: g, options: list }] : list));
       this.emit('pm-load', { options: opts });
     },
@@ -112,7 +113,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     const value = textOf(field(item, [this.valueKey, 'value', 'id']));
     const group = field(item, [this.groupKey, 'group']);
     return { value, label: textOf(field(item, [this.labelKey, 'label', 'name', 'title']) ?? value), ...(group != null ? { group: String(group) } : {}),
-      ...((item as { disabled?: unknown }).disabled ? { disabled: true } : {}) };
+      ...(field(item, ['disabled']) ? { disabled: true } : {}) };
   }
   /** Load the options from `src` / `loader` again. */
   reload() { if (this.src || this.loader) this.#remote.request(null, true); }
@@ -127,7 +128,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   #compact?: MediaQueryList | undefined;
   #offMobile?: (() => void) | undefined;
   #checkSheet = () => { const next = isCompact(this); if (next !== this.#sheet) { this.#sheet = next; this.#picker.close(); this.requestUpdate(); } };
-  #picker = new ListPicker(this as never, {
+  #picker = new ListPicker(this, {
     options: () => this.#options.map((o) => ({ ...o, hint: o.group })),
     value: () => this.#shown?.value,
     choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); },
@@ -200,8 +201,8 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       aria-expanded=${a.expanded} aria-controls=${a.controls} aria-activedescendant=${a.active ?? nothing}
       aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.showInvalid ? 'true' : nothing}
       aria-describedby=${ifDefined(this.describedBy())} aria-readonly=${this.readonly ? 'true' : nothing}
-      @click=${(e: Event) => { if (!this.readonly) this.#picker.toggle(e.currentTarget as HTMLElement); }}
-      @keydown=${(e: KeyboardEvent) => { if (!this.readonly) this.#picker.onKey(e, e.currentTarget as HTMLElement); }}
+      @click=${(e: On<HTMLElement>) => { if (!this.readonly) this.#picker.toggle(e.currentTarget); }}
+      @keydown=${(e: On<HTMLElement, KeyboardEvent>) => { if (!this.readonly) this.#picker.onKey(e, e.currentTarget); }}
       @blur=${this.onBlur}><span lang=${chosen?.lang || nothing} dir=${chosen?.dir || nothing}>${text}</span></button>${this.#picker.render()}`;
   }
 
@@ -210,7 +211,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     this.#options = this.options?.length
       ? this.options.flatMap((o): Choice[] => (typeof o === 'object' && 'options' in o ? normalizeOptions(o.options).map((x) => ({ ...x, group: o.group })) : normalizeOptions([o])))
       : [...this.querySelectorAll('option')].map((o) => ({ ...optionText(o), value: o.value, label: o.label || o.textContent?.trim() || o.value, disabled: o.disabled || !!o.closest('optgroup:disabled'),
-        selected: o.selected && o.hasAttribute('selected'), group: (o.parentElement as HTMLOptGroupElement | null)?.closest('optgroup')?.label }));
+        selected: o.selected && o.hasAttribute('selected'), group: o.closest('optgroup')?.label }));
     this.#show();
   }
 
@@ -276,7 +277,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       data-transition=${ifDefined(this.transition)}
       id=${this.controlId}
       name=${ifDefined(this.name)}
-      autocomplete=${ifDefined(this.autocomplete as never)}
+      autocomplete=${ifDefined(this.autocomplete)}
       data-size=${ifDefined(this.size)}
       ?required=${this.required}
       ?disabled=${this.off}

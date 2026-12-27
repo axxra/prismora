@@ -92,7 +92,7 @@ export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
     let text = this.value ?? '';
     if (this.for) {
       const el = byId(this, this.for);
-      text = el && 'value' in el && typeof (el as HTMLInputElement).value === 'string' ? (el as HTMLInputElement).value : (el?.textContent ?? '');
+      text = el && 'value' in el && typeof el.value === 'string' ? el.value : (el?.textContent ?? '');
     }
     try {
       await navigator.clipboard.writeText(text);

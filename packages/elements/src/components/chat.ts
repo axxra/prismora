@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { composing } from '../composing';
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
@@ -329,7 +330,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
         .value=${this.value} ?disabled=${this.#off} enterkeyhint="enter"
         aria-autocomplete=${this.#people.length ? 'list' : nothing} aria-controls=${mentionOpen ? `${this.#listId}-list` : nothing}
         aria-activedescendant=${mentionOpen && this.#matches[this._active] ? `${this.#listId}-${this._active}` : nothing}
-        @input=${(e: Event) => { this.value = (e.target as HTMLTextAreaElement).value; this.#findMention(); this.emit('pm-input', { value: this.value }); }}
+        @input=${(e: On<HTMLTextAreaElement>) => { this.value = e.currentTarget.value; this.#findMention(); this.emit('pm-input', { value: this.value }); }}
         @keydown=${this.#onKey} @click=${() => this.#findMention()} @keyup=${(e: KeyboardEvent) => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) this.#findMention(); }}
         @blur=${() => { this._mention = null; }}></textarea>
       <div class="pm-composer-end">

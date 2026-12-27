@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { composing } from '../composing';
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
@@ -67,15 +68,15 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
     if (!this.emit('pm-clear', undefined, { cancelable: true })) return;
     clearTimeout(this.#timer);
     // The button goes away with what it cleared: focus moves to the search field, not to the page.
-    const onButton = (this.renderRoot as ShadowRoot).activeElement?.classList.contains('pm-filter-clear');
+    const onButton = this.shadowRoot?.activeElement?.classList.contains('pm-filter-clear');
     if (this.value) { this.value = ''; this.emit('pm-search', { value: '' }); }
     if (onButton) void this.updateComplete.then(() => this.#field()?.focus());
   }
 
   #field() { return this.renderRoot.querySelector<HTMLInputElement>('input'); }
 
-  #onInput(e: Event) {
-    this.value = (e.target as HTMLInputElement).value;
+  #onInput(e: On<HTMLInputElement>) {
+    this.value = e.currentTarget.value;
     clearTimeout(this.#timer);
     this.#timer = window.setTimeout(() => this.emit('pm-search', { value: this.value }), Math.max(0, this.debounce || 0));
   }

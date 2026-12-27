@@ -1,4 +1,5 @@
 /** Bar, line, area and combo (bars with lines on a second axis) charts: categories along x, values up. */
+import type { On } from '../listener';
 import { nothing, svg, type TemplateResult } from 'lit';
 import { seriesDash } from './series-style';
 import { alignedTicks, clamp, roomyTicks } from './logic';
@@ -68,7 +69,7 @@ export function cartesian(c: ChartContext): Drawn {
   const left = Math.max(...names1.map(c.width)) + 10;
   const right = two ? Math.max(...names2.map(c.width)) + 10 : 8;
   const pw = Math.max(W - left - right, 10);
-  const scale = (t: number[]) => { const lo = t[0]!; const hi = t.at(-1)!; return (v: number) => top + (1 - (clamp(v, lo, hi) - lo) / (hi - lo)) * ph; };
+  const scale = (t: number[]) => { const lo = Math.min(...t); const hi = Math.max(...t); return (v: number) => top + (1 - (clamp(v, lo, hi) - lo) / (hi - lo)) * ph; };
   const y1 = scale(ticks);
   const y2 = two ? scale(ticks2) : y1;
   const yOf = (si: number) => (axes[si] === 'secondary' ? y2 : y1);
@@ -86,9 +87,9 @@ export function cartesian(c: ChartContext): Drawn {
   const bw = Math.min((band * 0.72) / Math.max(slots.length, 1), 48);
   const tracked = new Set<number>();
   for (const si of barSeries) {
-    const s = data[si]!; const y = yOf(si);
+    const s = data[si]; const y = yOf(si);
     for (let i = 0; i < n; i++) {
-      const v = s.values[i];
+      const v = s?.values[i];
       if (v === undefined) continue;
       const b = base(si, i);
       const ya = y(b); const yb = y(b + v);
@@ -119,8 +120,8 @@ export function cartesian(c: ChartContext): Drawn {
       if (p) lines.push(svg`<circle class="pm-chart-dot" cx=${p.x} cy=${p.y} r="4.5" fill=${color}></circle>`);
     }
   });
-  const move = (e: PointerEvent) => {
-    const box = (e.currentTarget as Element).getBoundingClientRect();
+  const move = (e: On<SVGSVGElement, PointerEvent>) => {
+    const box = e.currentTarget.getBoundingClientRect();
     const i = Math.floor((e.clientX - box.left - left) / band);
     c.setActive(i >= 0 && i < n ? i : -1);
   };

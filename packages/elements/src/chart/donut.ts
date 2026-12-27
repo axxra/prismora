@@ -6,7 +6,7 @@ import type { ChartContext, Drawn } from './types';
 export function donut(c: ChartContext): Drawn {
   const { H, active } = c;
   const W = Math.max(c.W, 120);
-  const { values } = c.data[0]!;
+  const values = c.data[0]?.values ?? [];
   const vals = values.map((v) => Math.max(v ?? 0, 0));
   const total = vals.reduce((a, b) => a + b, 0);
   const shown = active >= 0 ? values[active] : total;

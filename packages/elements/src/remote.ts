@@ -20,7 +20,7 @@ export function pick(value: unknown, path?: string | null): unknown {
   if (!path) return value;
   for (const key of path.split('.')) {
     if (value == null || typeof value !== 'object') return undefined;
-    value = (value as Record<string, unknown>)[key];
+    value = Reflect.get(value, key);
   }
   return value;
 }

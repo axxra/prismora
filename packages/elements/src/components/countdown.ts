@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { localDate } from '../local-date';
 import { elementLocale } from '../locale';
@@ -41,8 +41,8 @@ export class PmCountdown extends PmElement<PmCountdownEvents> {
   #done = false;
 
   constructor() { super(); this._now = Date.now(); }
-  protected override willUpdate(changed: Map<PropertyKey, unknown>) {
-    super.willUpdate(changed as never);
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
     if (changed.has('to')) {
       const t = this.to ?? '';
       this._now = Date.now();

@@ -52,12 +52,12 @@ export class PmAvatar extends PmElement {
   }
 
   override render() {
-    const img = this.src && !this._failed;
+    const img = !this._failed && this.src;
     const status = this.status && translate(this, this.status);
     return html`<span part="base" class="pm-avatar" data-size=${ifDefined(this.size)} data-shape=${ifDefined(this.shape)}
       role="img" aria-label=${ifDefined(this.name && status ? `${this.name} (${status})` : this.name || status)}>
       ${img
-        ? html`<img src=${this.src!} alt="" loading="lazy" decoding="async" @error=${() => { this._failed = true; }} />`
+        ? html`<img src=${img} alt="" loading="lazy" decoding="async" @error=${() => { this._failed = true; }} />`
         : html`<span aria-hidden="true">${this.initials || '?'}</span>`}
     </span>${this.status ? html`<span class="pm-avatar-status" part="status" data-status=${this.status} aria-hidden="true"></span>` : nothing}`;
   }
