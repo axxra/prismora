@@ -201,7 +201,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean; children?: 
   const modeSwitch = () => (<pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) el.controller = c; })} innerHTML={themeSwitchFallback()} />)
   if (props.bare) return null
   return (
-    <>{(outdated.value) ? (<><pm-banner class="site-old-version" tone="warning" label="Version notice">
+    <>{(outdated.value) ? (<><pm-banner class="site-old-version" tone="warning">
 This is the documentation of{' '}<strong>Prismora{' '}{versionLine(VERSION)}</strong>{' '}(v{VERSION}), an earlier version.{' '}
 <a class="pm-button" slot="actions" data-variant="soft" data-tone="warning" data-size="sm" href={`${LATEST_SITE}${page.url.pathname}`}>{versions.value.latest ? `See this page for v${versions.value.latest}` : 'See this page for the latest version'}</a></pm-banner></>) : null}
 {/* Prismora's app bar (class="pm-app-bar") with its nav (class="pm-nav"): a row on wide screens, a slide-in panel

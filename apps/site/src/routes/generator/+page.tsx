@@ -507,7 +507,7 @@ export function Generator(props: { data: ReturnType<typeof loader>; children?: J
 <span class="pm-spacer"></span>
 <div class="pm-cluster"><pm-button-group class="rand" label="Randomize"><pm-button class="rand-main" variant="soft" label="Randomize" title="Randomize" ref={attach(press(() => doRandom()))}><Raw html={slotted(shuffle)} /><span class="wide-label">Randomize</span></pm-button>{' '}
 <pm-button variant="soft" icon popovertarget="rand-menu" label="Randomize only part of the theme"><Raw html={slotted(chevronDown)} /></pm-button></pm-button-group>{' '}
-<pm-menu id="rand-menu" label="Randomize"><span class="pm-menu-label">Randomize</span>
+<pm-menu id="rand-menu" aria-label="Randomize"><span class="pm-menu-label">Randomize</span>
 {each(Object.values(RANDOM), (r) => (<><button type="button" role="menuitem" onClick={() => doRandom(r)}>{r.label}</button></>))}</pm-menu>{' '}
 <pm-button class="hist-btn" variant="soft" tone="neutral" popovertarget="gen-history" label={past.value.length ? `History: ${past.value.length} earlier themes` : 'History: no earlier themes yet'}><Raw html={slotted(historyIcon)} /><span class="wide-label">History</span>{(past.value.length) ? (<><span class="pm-badge" data-size="sm">{past.value.length}</span></>) : null}</pm-button>{' '}
 <pm-popover class="history" id="gen-history" placement="bottom"><header><strong>Earlier themes</strong></header>
@@ -520,7 +520,7 @@ export function Generator(props: { data: ReturnType<typeof loader>; children?: J
 <button type="button" class="pm-button wide-only" data-variant="soft" data-tone="neutral" onClick={copyPrompt}>Copy AI prompt</button>
 {/* On phones both copy actions share one menu. */}
 <pm-button class="narrow-only" variant="soft" tone="neutral" icon popovertarget="share-menu" label="Share: copy the link or an AI prompt"><Raw html={slotted(share2)} /></pm-button>{' '}
-<pm-menu id="share-menu" label="Share"><button type="button" role="menuitem" onClick={copyLink}><Raw html={icon(linkIcon)} />{' '}Copy link</button>{' '}
+<pm-menu id="share-menu" aria-label="Share"><button type="button" role="menuitem" onClick={copyLink}><Raw html={icon(linkIcon)} />{' '}Copy link</button>{' '}
 <button type="button" role="menuitem" onClick={copyPrompt}><Raw html={icon(sparkles)} />{' '}Copy AI prompt</button></pm-menu>
 {/* A phone: the preview's colour mode is this one button (the preview row keeps only its two choices). */}
 <pm-theme-switch class="narrow-only" variant="toggle" label="Preview colour mode" ref={attach(drivePreviewMode)}></pm-theme-switch>{' '}
