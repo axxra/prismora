@@ -10,9 +10,9 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type Browser, chromium } from 'playwright-core';
+import type { Browser } from 'playwright-core';
 import { checkApp } from './framework-app';
-import { CHROME_PATH } from '../tools/browser';
+import { launch } from '../tools/browser';
 import SUPPORT from '../frameworks.json';
 
 const ROOT = join(import.meta.dir, '..');
@@ -74,7 +74,7 @@ let browser: Browser;
 let packs: Record<string, string>;
 beforeAll(async () => {
   packs = tarballs();
-  browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
+  browser = await launch();
   // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
   // then over 20.
 }, 60_000);

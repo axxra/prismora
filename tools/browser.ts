@@ -25,11 +25,40 @@ export const BROWSER = (() => {
 /** Requests of each page that failed (Chrome's reason, and whether the service worker made them), for `startupState`. */
 const failedRequests = new WeakMap<Page, string[]>();
 
-/** Start the chosen browser. Context options an engine does not have are left out, so one test file serves all three. */
+/**
+ * The environment of every browser started here: without the desktop of whoever runs the tests. A headless Chrome still
+ * asks the desktop over the session bus for some things (a colour from the screen), and the desktop then waits for a
+ * person's click.
+ */
+function apart(): Record<string, string | undefined> {
+  const env = Object.entries(process.env).filter(([name]) => !/^(?:DISPLAY|WAYLAND_DISPLAY|DBUS_.*)$/.test(name));
+  return { ...Object.fromEntries(env), DBUS_SESSION_BUS_ADDRESS: 'disabled:' };
+}
+
+declare global {
+  interface Window {
+    /** The colour a person takes from the screen, in a test. Without one they cancel. */
+    pmPicked?: string;
+    EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> };
+  }
+}
+
+/** Runs in each page before its scripts: the screen's colour picker is one that gives what the test says. */
+function standIns(): void {
+  if (!('EyeDropper' in window)) return;
+  window.EyeDropper = class {
+    async open() {
+      if (window.pmPicked === undefined) throw new DOMException('The user canceled the selection.', 'AbortError');
+      return { sRGBHex: window.pmPicked };
+    }
+  };
+}
+
+/** Start the chosen browser: the one place that does (packages/mcp/test/drift.test.ts). Context options an engine does not have are left out, so one test file serves all three. */
 export async function launch(): Promise<Browser> {
   const browser = BROWSER === 'chromium'
-    ? await chromium.launch({ executablePath: CHROME_PATH })
-    : await (BROWSER === 'firefox' ? firefox : webkit).launch();
+    ? await chromium.launch({ executablePath: CHROME_PATH, env: apart() })
+    : await (BROWSER === 'firefox' ? firefox : webkit).launch({ env: apart() });
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (options: BrowserContextOptions = {}) => {
     // Clipboard permissions are a Chrome concept; Firefox has no mobile emulation (the viewport and touch still apply).
@@ -53,6 +82,7 @@ export async function launch(): Promise<Browser> {
     });
     // Each page load starts a new list: what the last page let go of when it was left is not this page's failure.
     ctx.on('page', (p) => p.on('framenavigated', (frame) => { if (frame === p.mainFrame()) failedRequests.delete(p); }));
+    await ctx.addInitScript(standIns);
     // Every page keeps its uncaught errors and rejections, so `hydrated()` can name what stopped a start-up.
     await ctx.addInitScript(() => {
       const errors: string[] = [];

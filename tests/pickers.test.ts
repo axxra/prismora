@@ -15,6 +15,7 @@ import { BROWSER, launch, serve, until, updated } from './serve';
 // In the page: the library, and the server of a combobox: what it was asked, its answer when the test gives one, and what the form heard.
 declare const Prismora: { provideMessages: typeof provideMessages };
 declare const backend: { asked: string[]; heard: string[]; answer(labels: string[]): void };
+declare global { interface Window { /** The values of a colour picker that the page heard of. */ pmHeard?: string[] } }
 
 setDefaultTimeout(30_000);
 let browser: Browser;
@@ -481,6 +482,33 @@ test.skipIf(BROWSER === 'webkit')('in forced colours a marked word can be read o
   expect(marks.length).toBeGreaterThanOrEqual(5);
   expect(marks.filter(({ contrast }) => contrast < 7)).toEqual([]);
 }, { forcedColors: 'active', colorScheme: 'dark', mode: 'dark' }));
+
+// The picker of the screen is the stand-in of tools/browser.ts, in every page of every suite: the real one waits on the
+// desktop of whoever runs the tests. Firefox and Safari have none.
+test.skipIf(BROWSER !== 'chromium')('a colour is taken from the screen, a person can cancel, and a browser without a picker has no button', () =>
+  on('<pm-color-picker inline alpha label="Ink" value="#3366cc80"></pm-color-picker>', async (page) => {
+    const eye = page.locator('pm-color-picker').getByRole('button', { name: 'Pick a colour from the screen' });
+    const heard = () => page.evaluate(() => window.pmHeard);
+    await page.evaluate(() => {
+      window.pmHeard = [];
+      document.querySelector('pm-color-picker')?.addEventListener('pm-change', (e) => { if (e instanceof CustomEvent) window.pmHeard?.push(e.detail.value); });
+    });
+    await eye.click();
+    await updated(page);
+    expect(await heard()).toEqual([]);
+    await page.evaluate(() => { window.pmPicked = '#22c55e'; });
+    await eye.click();
+    await updated(page);
+    // The opacity it had stays.
+    expect(await heard()).toEqual(['#22c55e80']);
+    await page.evaluate(() => {
+      delete window.EyeDropper;
+      document.querySelector('pm-color-picker')?.remove();
+      document.querySelector('#stage')?.insertAdjacentHTML('beforeend', '<pm-color-picker inline label="Ink"></pm-color-picker>');
+    });
+    await page.locator('pm-color-picker .pm-color-hue').waitFor();
+    expect(await eye.count()).toBe(0);
+  }));
 
 test('the focus is seen on every preset colour, also on the one that is chosen', async () => {
   for (const forcedColors of BROWSER === 'webkit' ? ['none'] as const : ['none', 'active'] as const) {

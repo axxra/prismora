@@ -8,16 +8,16 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { noFlashScript } from '@prismora/elements/theme';
-import { type Browser, chromium } from 'playwright-core';
+import type { Browser } from 'playwright-core';
 import ts from 'typescript';
 import { checkApp } from './framework-app';
-import { CHROME_PATH, serve } from '../tools/browser';
+import { launch, serve } from '../tools/browser';
 
 const EXAMPLES = join(import.meta.dir, '../examples');
 // Starting Chrome on a busy CI runner can take longer than the 5 s default for hooks.
 setDefaultTimeout(30_000);
 let browser: Browser;
-beforeAll(async () => { browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true }); }, 60_000);
+beforeAll(async () => { browser = await launch(); }, 60_000);
 afterAll(async () => { await browser?.close(); });
 
 const cases: { name: string; initial: string; out: string; head: string }[] = [
