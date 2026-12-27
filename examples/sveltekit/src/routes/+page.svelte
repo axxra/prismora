@@ -14,9 +14,9 @@
   let theme: ThemeController | undefined;
   let dark = $state(false);
   onMount(() => {
-    theme = new ThemeController();
-    dark = theme.resolvedMode === 'dark';
-    return theme.subscribe(() => (dark = theme!.resolvedMode === 'dark'));
+    const controller = theme = new ThemeController();
+    dark = controller.resolvedMode === 'dark';
+    return controller.subscribe(() => (dark = controller.resolvedMode === 'dark'));
   });
 </script>
 
