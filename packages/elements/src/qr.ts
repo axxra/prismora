@@ -16,33 +16,28 @@ const LEVEL_BITS: Record<QrLevel, number> = { L: 1, M: 0, Q: 3, H: 2 };
 
 /** Data capacity in bytes of a version at a level (after the mode and length header). */
 const capacity = (version: number, level: QrLevel) => {
-  const [, b1 = 0, d1 = 0, b2 = 0, d2 = 0] = BLOCKS[level][version - 1]!;
+  const [, b1 = 0, d1 = 0, b2 = 0, d2 = 0] = BLOCKS[level][version - 1] ?? [];
   const dataBits = (b1 * d1 + b2 * d2) * 8;
   return Math.floor((dataBits - 4 - (version < 10 ? 8 : 16)) / 8);
 };
 /** The largest text (in UTF-8 bytes) a level can hold. */
 export const qrMaxBytes = (level: QrLevel = 'M') => capacity(10, level);
 
-// Galois field GF(256) with polynomial 0x11d, for Reed–Solomon error correction.
-const EXP = new Uint8Array(512);
-const LOG = new Uint8Array(256);
-for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
-for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255]!;
-const mul = (a: number, b: number) => (a && b ? EXP[LOG[a]! + LOG[b]!]! : 0);
+/** The product of two bytes in the Galois field GF(256) with polynomial 0x11d, for Reed–Solomon error correction. */
+function mul(a: number, b: number): number {
+  let product = 0;
+  for (let i = 7; i >= 0; i--) product = (product << 1) ^ ((product >>> 7) * 0x11d) ^ (((b >>> i) & 1) * a);
+  return product;
+}
 
 function reedSolomon(data: number[], eccLen: number): number[] {
   // Generator polynomial (x - a^0)(x - a^1)…(x - a^(n-1)).
   let gen = [1];
-  for (let i = 0; i < eccLen; i++) {
-    const next = new Array<number>(gen.length + 1).fill(0);
-    for (let j = 0; j < gen.length; j++) { next[j] = next[j]! ^ gen[j]!; next[j + 1] = next[j + 1]! ^ mul(gen[j]!, EXP[i]!); }
-    gen = next;
-  }
-  const rem = new Array<number>(eccLen).fill(0);
+  for (let i = 0, power = 1; i < eccLen; i++, power = mul(power, 2)) gen = [...gen, 0].map((g, j) => g ^ mul(gen[j - 1] ?? 0, power));
+  let rem = new Array<number>(eccLen).fill(0);
   for (const byte of data) {
-    const factor = byte ^ rem.shift()!;
-    rem.push(0);
-    for (let j = 0; j < eccLen; j++) rem[j] = rem[j]! ^ mul(gen[j + 1]!, factor);
+    const [first = 0, ...rest] = rem;
+    rem = [...rest, 0].map((v, j) => v ^ mul(gen[j + 1] ?? 0, byte ^ first));
   }
   return rem;
 }
@@ -55,46 +50,44 @@ function bch(value: number, poly: number): number {
   return v;
 }
 
-/**
- * Encode text as a QR code. Returns the modules as rows of booleans (true = dark), without the quiet zone.
- * Throws a RangeError when the text does not fit in a version 10 symbol at the chosen level.
- */
-export function qrMatrix(text: string, level: QrLevel = 'M'): boolean[][] {
-  const bytes = [...new TextEncoder().encode(text)];
-  let version = 1;
-  while (version <= 10 && capacity(version, level) < bytes.length) version++;
-  if (version > 10) throw new RangeError(`QR code: ${bytes.length} bytes do not fit (maximum ${qrMaxBytes(level)} at level ${level}).`);
-  const [eccLen = 0, b1 = 0, d1 = 0, b2 = 0, d2 = 0] = BLOCKS[level][version - 1]!;
+/** A square of modules, each dark (1) or light. What is outside of it is left out, and reads as light. */
+type Grid = Uint8Array[];
+const grid = (size: number): Grid => Array.from({ length: size }, () => new Uint8Array(size));
+const at = (g: Grid, r: number, c: number) => g[r]?.[c] ?? 0;
+/** A typed array takes nothing outside of its length. */
+const put = (g: Grid, r: number, c: number, on: number | boolean) => { const row = g[r]; if (row) row[c] = Number(on); };
+
+/** What a symbol holds, byte by byte: the text split into blocks, with their error correction, interleaved. */
+function codewords(bytes: number[], version: number, level: QrLevel): number[] {
+  const [eccLen = 0, b1 = 0, d1 = 0, b2 = 0, d2 = 0] = BLOCKS[level][version - 1] ?? [];
   const dataLen = b1 * d1 + b2 * d2;
 
   // Bit stream: mode 0100 (bytes), length, data, terminator, pad to a byte, then alternating pad bytes.
   const bits: number[] = [];
-  const put = (value: number, length: number) => { for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
-  put(4, 4);
-  put(bytes.length, version < 10 ? 8 : 16);
-  for (const b of bytes) put(b, 8);
-  put(0, Math.min(4, dataLen * 8 - bits.length));
+  const add = (value: number, length: number) => { for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
+  add(4, 4);
+  add(bytes.length, version < 10 ? 8 : 16);
+  for (const b of bytes) add(b, 8);
+  add(0, Math.min(4, dataLen * 8 - bits.length));
   while (bits.length % 8) bits.push(0);
   const data: number[] = [];
   for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => (a << 1) | b, 0));
   for (let pad = 0xec; data.length < dataLen; pad ^= 0xec ^ 0x11) data.push(pad);
 
-  // Split into blocks, add error correction, interleave.
   const blocks: number[][] = [];
-  const eccs: number[][] = [];
-  let at = 0;
-  for (const [count, size] of [[b1, d1], [b2, d2]] as const) {
-    for (let i = 0; i < count; i++) { const block = data.slice(at, at + size); at += size; blocks.push(block); eccs.push(reedSolomon(block, eccLen)); }
-  }
-  const stream: number[] = [];
-  for (let i = 0; i < Math.max(d1, d2); i++) for (const b of blocks) if (i < b.length) stream.push(b[i]!);
-  for (let i = 0; i < eccLen; i++) for (const e of eccs) stream.push(e[i]!);
+  for (const [count, size] of [[b1, d1], [b2, d2]] as const) for (let i = 0; i < count; i++) blocks.push(data.splice(0, size));
+  const eccs = blocks.map((block) => reedSolomon(block, eccLen));
+  /** The first of each block, then the second of each. A shorter block has no last one. */
+  const interleaved = (all: number[][], length: number) => Array.from({ length }, (_x, i) => all.flatMap((block) => block.slice(i, i + 1))).flat();
+  return [...interleaved(blocks, Math.max(d1, d2)), ...interleaved(eccs, eccLen)];
+}
 
-  // Function patterns.
+/** The parts every symbol of a version has: finders, timing, alignment, version. `fixed` marks them, and the place of the format. */
+function functionPatterns(version: number): { dark: Grid; fixed: Grid } {
   const size = version * 4 + 17;
-  const dark: boolean[][] = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
-  const fixed: boolean[][] = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
-  const set = (r: number, c: number, on: boolean) => { if (r >= 0 && r < size && c >= 0 && c < size) { dark[r]![c] = on; fixed[r]![c] = true; } };
+  const dark = grid(size);
+  const fixed = grid(size);
+  const set = (r: number, c: number, on: boolean) => { put(dark, r, c, on); put(fixed, r, c, 1); };
   const finder = (r: number, c: number) => {
     for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
       const ring = Math.max(Math.abs(dr - 3), Math.abs(dc - 3));
@@ -102,14 +95,15 @@ export function qrMatrix(text: string, level: QrLevel = 'M'): boolean[][] {
     }
   };
   finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
-  for (let i = 8; i < size - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
-  const centres = ALIGN[version - 1]!;
+  const centres = ALIGN[version - 1] ?? [];
   for (const r of centres) for (const c of centres) {
-    if ((r === 6 && c === 6) || (r === 6 && c === size - 7) || (r === size - 7 && c === 6)) continue;
+    if (at(fixed, r, c)) continue; // a finder is there
     for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) set(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
   }
-  // Reserve the format areas (written per mask below) and place the dark module.
-  for (let i = 0; i < 9; i++) { if (!fixed[8]![i]) set(8, i, false); if (!fixed[i]![8]) set(i, 8, false); }
+  // The timing lines go through the alignment patterns, which have the same modules there.
+  for (let i = 8; i < size - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  // Reserve the format areas (written per mask in masked()) and place the dark module.
+  for (let i = 0; i < 9; i++) { if (!at(fixed, 8, i)) set(8, i, false); if (!at(fixed, i, 8)) set(i, 8, false); }
   for (let i = 0; i < 8; i++) { set(8, size - 1 - i, false); set(size - 1 - i, 8, false); }
   set(size - 8, 8, true);
   if (version >= 7) {
@@ -120,6 +114,71 @@ export function qrMatrix(text: string, level: QrLevel = 'M'): boolean[][] {
       set(size - 11 + (i % 3), Math.floor(i / 3), on);
     }
   }
+  return { dark, fixed };
+}
+
+const MASKS: ((r: number, c: number) => boolean)[] = [
+  (r, c) => (r + c) % 2 === 0, (r) => r % 2 === 0, (_r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
+  (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+  (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0, (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
+];
+
+/** The symbol with one of the masks over its data, and the format that names the mask and the level. */
+function masked(dark: Grid, fixed: Grid, level: QrLevel, flips: (r: number, c: number) => boolean, mask: number): Grid {
+  const size = dark.length;
+  const m = dark.map((row, r) => row.map((on, c) => on ^ Number(!at(fixed, r, c) && flips(r, c))));
+  const named = (LEVEL_BITS[level] << 3) | mask;
+  const format = (named << 10 | bch(named, 0x537)) ^ 0x5412;
+  for (let i = 0; i < 15; i++) {
+    const on = (format >>> i) & 1;
+    // Once around the first finder, past the timing lines, and once split over the other two.
+    if (i < 8) { put(m, i + Number(i > 5), 8, on); put(m, 8, size - 1 - i, on); }
+    else { put(m, 8, i < 9 ? 7 : 14 - i, on); put(m, size - 15 + i, 8, on); }
+  }
+  return m;
+}
+
+/** Penalty score of a masked symbol (the four rules of the standard); the lowest wins. */
+function penalty(m: Grid): number {
+  const size = m.length;
+  let score = 0;
+  const line = (get: (i: number) => number) => {
+    let run = 1;
+    for (let i = 1; i <= size; i++) {
+      if (i < size && get(i) === get(i - 1)) run++;
+      else { if (run >= 5) score += run - 2; run = 1; }
+    }
+    // Finder-like pattern 1:1:3:1:1 with four light modules on either side.
+    for (let i = 0; i + 10 < size; i++) {
+      const s = Array.from({ length: 11 }, (_x, k) => get(i + k)).join('');
+      if (s === '10111010000' || s === '00001011101') score += 40;
+    }
+  };
+  let darkCount = 0;
+  for (let r = 0; r < size; r++) {
+    line((i) => at(m, r, i));
+    line((i) => at(m, i, r));
+    for (let c = 0; c < size; c++) {
+      const on = at(m, r, c);
+      if (on) darkCount++;
+      if (r + 1 < size && c + 1 < size && on === at(m, r, c + 1) && on === at(m, r + 1, c) && on === at(m, r + 1, c + 1)) score += 3;
+    }
+  }
+  return score + Math.floor(Math.abs((darkCount * 20) / (size * size) - 10)) * 10;
+}
+
+/**
+ * Encode text as a QR code. Returns the modules as rows of booleans (true = dark), without the quiet zone.
+ * Throws a RangeError when the text does not fit in a version 10 symbol at the chosen level.
+ */
+export function qrMatrix(text: string, level: QrLevel = 'M'): boolean[][] {
+  const bytes = [...new TextEncoder().encode(text)];
+  let version = 1;
+  while (version <= 10 && capacity(version, level) < bytes.length) version++;
+  if (version > 10) throw new RangeError(`QR code: ${bytes.length} bytes do not fit (maximum ${qrMaxBytes(level)} at level ${level}).`);
+  const stream = codewords(bytes, version, level);
+  const { dark, fixed } = functionPatterns(version);
+  const size = dark.length;
 
   // Data modules: two-column zigzag from the bottom right, skipping the vertical timing column.
   let bit = 0;
@@ -129,73 +188,30 @@ export function qrMatrix(text: string, level: QrLevel = 'M'): boolean[][] {
       const upward = ((size - 1 - right) >> 1) % 2 === 0;
       const r = upward ? size - 1 - v : v;
       for (const c of [right, right - 1]) {
-        if (fixed[r]![c]) continue;
-        dark[r]![c] = bit < stream.length * 8 && ((stream[bit >> 3]! >>> (7 - (bit & 7))) & 1) === 1;
+        if (at(fixed, r, c)) continue;
+        put(dark, r, c, ((stream[bit >> 3] ?? 0) >>> (7 - (bit & 7))) & 1);
         bit++;
       }
     }
   }
-
-  const MASKS: ((r: number, c: number) => boolean)[] = [
-    (r, c) => (r + c) % 2 === 0, (r) => r % 2 === 0, (_r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
-    (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
-    (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0, (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
-  ];
-  const build = (mask: number): boolean[][] => {
-    const m = dark.map((row, r) => row.map((on, c) => (fixed[r]![c] ? on : on !== MASKS[mask]!(r, c))));
-    const format = (((LEVEL_BITS[level] << 3) | mask) << 10 | bch((LEVEL_BITS[level] << 3) | mask, 0x537)) ^ 0x5412;
-    const f = (i: number) => ((format >>> i) & 1) === 1;
-    for (let i = 0; i <= 5; i++) m[i]![8] = f(i);
-    m[7]![8] = f(6); m[8]![8] = f(7); m[8]![7] = f(8);
-    for (let i = 9; i < 15; i++) m[8]![14 - i] = f(i);
-    for (let i = 0; i < 8; i++) m[8]![size - 1 - i] = f(i);
-    for (let i = 8; i < 15; i++) m[size - 15 + i]![8] = f(i);
-    return m;
-  };
-  /** Penalty score of a masked symbol (the four rules of the standard); the lowest wins. */
-  const penalty = (m: boolean[][]): number => {
-    let score = 0;
-    const line = (get: (i: number) => boolean) => {
-      let run = 1;
-      for (let i = 1; i <= size; i++) {
-        if (i < size && get(i) === get(i - 1)) run++;
-        else { if (run >= 5) score += run - 2; run = 1; }
-      }
-      // Finder-like pattern 1:1:3:1:1 with four light modules on either side.
-      for (let i = 0; i + 10 < size; i++) {
-        const s = Array.from({ length: 11 }, (_x, k) => (get(i + k) ? '1' : '0')).join('');
-        if (s === '10111010000' || s === '00001011101') score += 40;
-      }
-    };
-    let darkCount = 0;
-    for (let r = 0; r < size; r++) {
-      line((i) => m[r]![i]!);
-      line((i) => m[i]![r]!);
-      for (let c = 0; c < size; c++) {
-        if (m[r]![c]) darkCount++;
-        if (r + 1 < size && c + 1 < size && m[r]![c] === m[r]![c + 1] && m[r]![c] === m[r + 1]![c] && m[r]![c] === m[r + 1]![c + 1]) score += 3;
-      }
-    }
-    return score + Math.floor(Math.abs((darkCount * 20) / (size * size) - 10)) * 10;
-  };
-  let best = build(0);
-  let bestScore = penalty(best);
-  for (let mask = 1; mask < 8; mask++) {
-    const candidate = build(mask);
-    const score = penalty(candidate);
-    if (score < bestScore) { best = candidate; bestScore = score; }
-  }
-  return best;
+  let best = dark;
+  let lowest = Infinity;
+  MASKS.forEach((flips, mask) => {
+    const symbol = masked(dark, fixed, level, flips, mask);
+    const score = penalty(symbol);
+    if (score < lowest) { best = symbol; lowest = score; }
+  });
+  return best.map((row) => Array.from(row, Boolean));
 }
 
 /** SVG path data for a matrix: one square per dark module, on a grid of `matrix.length + 2 * margin` units. */
 export function qrPath(matrix: boolean[][], margin = 4): string {
   let d = '';
-  for (let r = 0; r < matrix.length; r++) {
+  for (const [r, row] of matrix.entries()) {
     for (let c = 0; c < matrix.length; c++) {
-      if (!matrix[r]![c]) continue;
+      if (!row[c]) continue;
       let w = 1;
-      while (c + w < matrix.length && matrix[r]![c + w]) w++;
+      while (c + w < matrix.length && row[c + w]) w++;
       d += `M${c + margin} ${r + margin}h${w}v1h-${w}z`;
       c += w - 1;
     }

@@ -7,7 +7,7 @@ import { duplicates, longFunctions, measure, type Report, told, type Tree, TREES
 
 /** Only ever lower these. */
 const BUDGETS: Record<Tree, Record<keyof Report, number>> = {
-  'packages/elements/src': { files: 2, functions: 23, duplicates: 2 },
+  'packages/elements/src': { files: 2, functions: 22, duplicates: 2 },
   'packages/icons': { files: 0, functions: 0, duplicates: 0 },
   'packages/fonts': { files: 0, functions: 0, duplicates: 0 },
   'packages/brand': { files: 0, functions: 0, duplicates: 0 },

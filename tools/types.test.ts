@@ -11,7 +11,7 @@ import { type Area, AREAS, type Escape, escapes, KINDS, measure } from './type-e
 
 /** Only ever lower these. */
 const BUDGETS: Record<Area, Partial<Record<Escape, number>>> = {
-  'packages/elements/src': { any: 1, 'as unknown as': 8, 'cast to a named type': 55, 'non-null assertion': 170 },
+  'packages/elements/src': { any: 1, 'as unknown as': 8, 'cast to a named type': 55, 'non-null assertion': 124 },
   'packages/elements/src/react': { 'suppressed error': 1 },
   'packages/elements/src/vue': { 'cast to a named type': 1 },
   'packages/elements/src/svelte': {},
