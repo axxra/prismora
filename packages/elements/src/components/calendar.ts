@@ -12,17 +12,26 @@ import { AFTER, BEFORE } from '../shapes';
 import { usable } from '../warn';
 
 /* Plain calendar dates ("YYYY-MM-DD") as UTC-midnight Dates: no timezone drift. */
+/** Midnight UTC of a day; a month or a day past the end counts on. `Date.UTC()` takes the years 0 to 99 for 1900 to 1999. */
+export const utcDay = (year: number, month: number, day: number): Date => new Date(new Date(0).setUTCFullYear(year, month, day));
+/** The first and the last day that have a date of ten letters, and so the ends of every calendar. */
+const FIRST = '0001-01-01';
+const LAST = '9999-12-31';
 export const parseISODate = (s?: string | null): Date | undefined => {
   const m = s?.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return undefined;
-  const d = new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!));
+  const d = utcDay(+m[1]!, +m[2]! - 1, +m[3]!);
   return d.getUTCMonth() === +m[2]! - 1 ? d : undefined;
 };
-export const toISODate = (d: Date) => d.toISOString().slice(0, 10);
+/** A day before the year 1 or after 9999 is the first or the last one that can be written. */
+export const toISODate = (d: Date) => {
+  const year = d.getUTCFullYear();
+  return year < 1 ? FIRST : year > 9999 ? LAST : d.toISOString().slice(0, 10);
+};
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 864e5);
 const addMonths = (d: Date, n: number) => {
-  const r = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
-  const last = new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth() + 1, 0)).getUTCDate();
+  const r = utcDay(d.getUTCFullYear(), d.getUTCMonth() + n, 1);
+  const last = utcDay(r.getUTCFullYear(), r.getUTCMonth() + 1, 0).getUTCDate();
   r.setUTCDate(Math.min(d.getUTCDate(), last));
   return r;
 };
@@ -94,8 +103,8 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
   get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
   get #range(): [(string | undefined)?, (string | undefined)?] { const [a, b] = this.value.split('/'); return [a || undefined, b || undefined]; }
   get #count() { return Math.min(3, Math.floor(usable(this, 'months', this.months, this.months >= 1) ?? 1)); }
-  get #min() { return dayOf(this, 'min', this.min); }
-  get #max() { return dayOf(this, 'max', this.max); }
+  get #min() { return dayOf(this, 'min', this.min) ?? FIRST; }
+  get #max() { return dayOf(this, 'max', this.max) ?? LAST; }
   get #weekStart() {
     const day = this.firstDay;
     return usable(this, 'first-day', day, day === undefined || [0, 1, 2, 3, 4, 5, 6].includes(day)) ?? firstDayOf(this.#locale);
@@ -115,11 +124,14 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     const last = this._start ? toISODate(addMonths(parseISODate(this._start)!, this.#count - 1)) : '';
     if (!this._start || f < this._start) this._start = f;
     else if (f > last) this._start = toISODate(addMonths(parseISODate(f)!, -(this.#count - 1)));
+    // The last month there is stands last.
+    const latest = toISODate(addMonths(parseISODate(`${LAST.slice(0, 7)}-01`)!, 1 - this.#count));
+    if (this._start > latest) this._start = latest;
   }
 
   #clamp(iso: string) {
     const [min, max] = [this.#min, this.#max];
-    return min && iso < min ? min : max && iso > max ? max : iso;
+    return iso < min ? min : iso > max ? max : iso;
   }
   #disabled(iso: string) { return this.#clamp(iso) !== iso || !!this.isDateDisabled?.(iso); }
 
@@ -204,15 +216,15 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
   #pickMonth(month: number) {
     const d = parseISODate(this._focus)!;
     const y = d.getUTCFullYear();
-    const last = new Date(Date.UTC(y, month + 1, 0)).getUTCDate();
-    this._focus = this.#clamp(toISODate(new Date(Date.UTC(y, month, Math.min(d.getUTCDate(), last)))));
+    const last = utcDay(y, month + 1, 0).getUTCDate();
+    this._focus = this.#clamp(toISODate(utcDay(y, month, Math.min(d.getUTCDate(), last))));
     this._start = '';
     this.#setView('days');
   }
   #pickYear(year: number) {
     const d = parseISODate(this._focus)!;
-    const last = new Date(Date.UTC(year, d.getUTCMonth() + 1, 0)).getUTCDate();
-    this._focus = this.#clamp(toISODate(new Date(Date.UTC(year, d.getUTCMonth(), Math.min(d.getUTCDate(), last)))));
+    const last = utcDay(year, d.getUTCMonth() + 1, 0).getUTCDate();
+    this._focus = this.#clamp(toISODate(utcDay(year, d.getUTCMonth(), Math.min(d.getUTCDate(), last))));
     this.#setView('months');
   }
 
@@ -242,7 +254,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
         <tbody>${weeks.map((week) => html`<tr role="row">${week.map((d) => {
           const iso = toISODate(d);
           const outside = d.getUTCMonth() !== m;
-          if (outside && multi) return html`<td role="presentation"><span role="gridcell" class="pm-day" data-blank aria-hidden="true"></span></td>`;
+          if (outside && (multi || d.getUTCFullYear() < 1 || d.getUTCFullYear() > 9999)) return html`<td role="presentation"><span role="gridcell" class="pm-day" data-blank aria-hidden="true"></span></td>`;
           const selected = this.range ? iso === rsEff || iso === re : iso === this.value;
           const inRange = this.range && !!rsEff && !!re && iso > rsEff && iso < re;
           const dis = this.#disabled(iso);
@@ -268,15 +280,15 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     const monthShort = new Intl.DateTimeFormat(loc, { calendar: 'gregory', month: 'short', timeZone: 'UTC' });
     const yearFmt = new Intl.DateTimeFormat(loc, { calendar: 'gregory', year: 'numeric', timeZone: 'UTC' });
     const [min, max] = [this.#min, this.#max];
-    const minY = min ? +min.slice(0, 4) : -Infinity;
-    const maxY = max ? +max.slice(0, 4) : Infinity;
+    const minY = +min.slice(0, 4);
+    const maxY = +max.slice(0, 4);
     const id = `cal-${this._start}`;
 
     if (this.view === 'months' || this.view === 'years') {
       const years = this.view === 'years';
       const base = years ? Math.floor(fy / 10) * 10 - 1 : fy;
       const cells = Array.from({ length: 12 }, (_, i) => years ? base + i : i);
-      const title = years ? `${yearFmt.format(new Date(Date.UTC(base, 0, 1)))} – ${yearFmt.format(new Date(Date.UTC(base + 11, 0, 1)))}` : yearFmt.format(focus);
+      const title = years ? `${yearFmt.format(utcDay(base, 0, 1))} – ${yearFmt.format(utcDay(base + 11, 0, 1))}` : yearFmt.format(focus);
       const prevDis = years ? base - 1 < minY : fy - 1 < minY;
       const nextDis = years ? base + 12 > maxY : fy + 1 > maxY;
       const step = (months: number) => { this._focus = this.#clamp(toISODate(addMonths(focus, years ? months * 10 : months))); };
@@ -295,13 +307,13 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
           ${[0, 1, 2, 3].map((r) => html`<div role="row">${cells.slice(r * 3, r * 3 + 3).map((c) => {
             const isFocus = years ? c === fy : c === focus.getUTCMonth();
             const disabled = years ? c < minY || c > maxY
-              : (!!min && toISODate(new Date(Date.UTC(fy, c + 1, 0))) < min) || (!!max && toISODate(new Date(Date.UTC(fy, c, 1))) > max);
+              : toISODate(utcDay(fy, c + 1, 0)) < min || toISODate(utcDay(fy, c, 1)) > max;
             const sel = this.value.split('/').filter(Boolean).some((v) => years ? +v.slice(0, 4) === c : +v.slice(0, 4) === fy && +v.slice(5, 7) - 1 === c);
             const current = years ? c === curY : fy === curY && c === curM;
-            const label = years ? yearFmt.format(new Date(Date.UTC(c, 0, 1))) : monthShort.format(new Date(Date.UTC(fy, c, 1)));
+            const label = years ? yearFmt.format(utcDay(c, 0, 1)) : monthShort.format(utcDay(fy, c, 1));
             return html`<span role="gridcell" class="pm-calendar-cell" tabindex=${isFocus ? 0 : -1} aria-selected=${sel ? 'true' : 'false'}
               aria-disabled=${disabled ? 'true' : nothing} aria-current=${current ? 'date' : nothing} ?data-today=${current}
-              aria-label=${years ? label : monthYear.format(new Date(Date.UTC(fy, c, 1)))}
+              aria-label=${years ? label : monthYear.format(utcDay(fy, c, 1))}
               @click=${() => { if (disabled) return; if (years) this.#pickYear(c); else this.#pickMonth(c); }}
               @keydown=${(e: KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && !disabled) { e.preventDefault(); if (years) this.#pickYear(c); else this.#pickMonth(c); } }}>${label}</span>`;
           })}</div>`)}
@@ -310,15 +322,14 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     }
 
     const title = count === 1 ? monthYear.format(firsts[0]!) : `${monthYear.format(firsts[0]!)} – ${monthYear.format(lastFirst)}`;
-    const prevMonthEnd = toISODate(addDays(firsts[0]!, -1));
-    const nextMonthStart = toISODate(addMonths(lastFirst, 1));
+    const month = (iso: string) => iso.slice(0, 7);
     return html`<div class="pm-calendar" part="base" data-view="days">
       <div class="pm-calendar-head">
         <button type="button" class="pm-calendar-btn pm-calendar-title" id=${id} aria-live="polite" aria-label=${msg(this, '{title}, choose month and year', { title })}
           @click=${() => this.#setView('months')}>${title}${arrowIcon()}</button>
         <span class="nav">
-          ${this.#arrow(this.prevLabel ?? msg(this, 'Previous month'), !!min && prevMonthEnd < min, false, () => this.#shift(-1))}
-          ${this.#arrow(this.nextLabel ?? msg(this, 'Next month'), !!max && nextMonthStart > max, true, () => this.#shift(1))}
+          ${this.#arrow(this.prevLabel ?? msg(this, 'Previous month'), month(toISODate(startD)) <= month(min), false, () => this.#shift(-1))}
+          ${this.#arrow(this.nextLabel ?? msg(this, 'Next month'), month(toISODate(lastFirst)) >= month(max), true, () => this.#shift(1))}
         </span>
       </div>
       <div class="months">${firsts.map((first, i) => html`<div class="month">

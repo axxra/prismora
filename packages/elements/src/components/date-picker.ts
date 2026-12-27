@@ -9,7 +9,7 @@ import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
-import { PmCalendar, parseISODate, toISODate, todayISO } from './calendar';
+import { PmCalendar, parseISODate, toISODate, todayISO, utcDay } from './calendar';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { elementLocale } from '../locale';
 import { endless, inheritedBoolean } from '../attribute-properties';
@@ -98,17 +98,17 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     const d = parseISODate(today)!;
     const y = d.getUTCFullYear(); const m = d.getUTCMonth();
     if (t === 'today') return today;
-    if (t === 'month-start') return toISODate(new Date(Date.UTC(y, m, 1)));
-    if (t === 'month-end') return toISODate(new Date(Date.UTC(y, m + 1, 0)));
-    if (t === 'year-start') return toISODate(new Date(Date.UTC(y, 0, 1)));
-    if (t === 'year-end') return toISODate(new Date(Date.UTC(y, 11, 31)));
+    if (t === 'month-start') return toISODate(utcDay(y, m, 1));
+    if (t === 'month-end') return toISODate(utcDay(y, m + 1, 0));
+    if (t === 'year-start') return toISODate(utcDay(y, 0, 1));
+    if (t === 'year-end') return toISODate(utcDay(y, 11, 31));
     const r = t.match(/^([+-]\d+)([dwmy])$/);
     if (!r) return undefined;
     const n = +r[1]!;
     if (r[2] === 'd' || r[2] === 'w') return toISODate(new Date(d.getTime() + n * (r[2] === 'w' ? 7 : 1) * 864e5));
     const months = r[2] === 'y' ? n * 12 : n;
-    const last = new Date(Date.UTC(y, m + months + 1, 0)).getUTCDate();
-    return toISODate(new Date(Date.UTC(y, m + months, Math.min(d.getUTCDate(), last))));
+    const last = utcDay(y, m + months + 1, 0).getUTCDate();
+    return toISODate(utcDay(y, m + months, Math.min(d.getUTCDate(), last)));
   }
   #resolve(v: string) {
     const parts = v.split('/').map((p) => PmDatePicker.resolveDate(p));

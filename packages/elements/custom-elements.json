@@ -9502,6 +9502,36 @@
       "declarations": [
         {
           "kind": "function",
+          "name": "utcDay",
+          "return": {
+            "type": {
+              "text": "Date"
+            }
+          },
+          "parameters": [
+            {
+              "name": "year",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "month",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "day",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "description": "Midnight UTC of a day; a month or a day past the end counts on. `Date.UTC()` takes the years 0 to 99 for 1900 to 1999."
+        },
+        {
+          "kind": "function",
           "name": "parseISODate",
           "return": {
             "type": {
@@ -9528,7 +9558,8 @@
                 "text": "Date"
               }
             }
-          ]
+          ],
+          "description": "A day before the year 1 or after 9999 is the first or the last one that can be written."
         },
         {
           "kind": "function",
@@ -10453,6 +10484,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "utcDay",
+          "declaration": {
+            "name": "utcDay",
+            "module": "src/components/calendar.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "parseISODate",
