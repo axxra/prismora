@@ -125,6 +125,8 @@ function install(): void {
     if (pseudo && (s.content === 'none' || s.content === 'normal' || s.content === '')) return [];
     const is: Record<string, string> = {};
     for (const key of KEYS) is[key] = value(s, key);
+    // A word in a line of text has no size of its own to change.
+    if (s.display === 'inline') is.scale = 'none';
     // A shadow of nothing holds the place of one that glides in.
     if (/^(?:rgba\(0, 0, 0, 0\)(?: 0px){4}(?: inset)?(?:, )?)+$/.test(is.boxShadow ?? '')) is.boxShadow = 'none';
     is.grow = s.getPropertyValue('--_grow');
