@@ -4,6 +4,7 @@ import { SafeHTMLElement, defineElement } from '../light-element';
 import helpersCss from '../styles/helpers';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { parentScope } from '../locale';
+import { formFields } from '../form-fields';
 import { submitButtons, type SubmitButton } from '../submit-button';
 import { focused } from '../focused';
 import { pageName } from '../page-label';
@@ -113,7 +114,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
       this.#save = null;
     }
     // The helper shows the problems itself: without this the browser checks first and never sends `submit`.
-    now?.setAttribute('novalidate', '');
+    if (now) now.noValidate = true;
     return now;
   }
   /** True while a `waitUntil` promise is pending. */
@@ -141,7 +142,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     for (const type of EDITS) this.removeEventListener(type, this.#onEdit);
   }
 
-  #fields(): Field[] { return this.form ? ([...this.form.elements] as Field[]).filter((el) => typeof el.checkValidity === 'function' && el.willValidate !== false) : []; }
+  #fields(): Field[] { return this.form ? (formFields(this.form) as Field[]).filter((el) => typeof el.checkValidity === 'function' && el.willValidate !== false) : []; }
   /** What the page calls the field comes first: the `label` of some elements starts as "Choose". */
   #labelOf(el: Field) {
     return pageName(el) || el.label || el.getAttribute('name') || translate(this, 'Field');
@@ -307,8 +308,8 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     const unchecked = !!submitter && 'formNoValidate' in submitter && submitter.formNoValidate === true;
     if (!unchecked && !this.validate()) { e.preventDefault(); e.stopPropagation(); return; }
     const data = entries(form, submitter);
-    const values: FormSubmitDetail['values'] = {};
-    for (const key of new Set(data.keys())) { const all = data.getAll(key); values[key] = all.length > 1 ? all : all[0]!; }
+    // Each name is a key of its own, also `__proto__`.
+    const values: FormSubmitDetail['values'] = Object.fromEntries([...new Set(data.keys())].map((key) => { const all = data.getAll(key); return [key, all.length > 1 ? all : all[0]!]; }));
     const pending: Promise<unknown>[] = [];
     const ev = new CustomEvent<PmFormEvents['pm-submit']>('pm-submit', { bubbles: true, composed: true, cancelable: true, detail: { form, data, values, waitUntil: (p) => { pending.push(Promise.resolve(p).then(answered, (reason) => { if (refused(reason)) return answered(reason); throw reason; })); } } });
     const go = this.dispatchEvent(ev);

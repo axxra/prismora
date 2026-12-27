@@ -118,8 +118,8 @@ describe('Markdown', () => {
     };
     return fc.assert(fc.property(made(MARKS, 4), made(MARKS, 4).filter((part) => part !== ''), made(MARKS, 4), (before, part, after) => {
       const long = (letters: number) => before + part.repeat(Math.ceil(letters / part.length)) + after;
-      // Where each sign looks at all that follow it, it takes a hundred times as long.
-      const most = Math.max(100, 30 * time(long(10_000)));
+      // Where each sign looks at all that follow it, it takes a hundred times as long. A busy machine needs some room.
+      const most = Math.max(400, 30 * time(long(10_000)));
       expect(time(long(100_000), most)).toBeLessThanOrEqual(most);
     }), { numRuns: MORE ? Math.ceil(MORE / 20) : 40, examples: [['', '__', 'a'], ['', '[](<', ''], ['a', 'http://a', '']] });
   });

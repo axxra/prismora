@@ -147,7 +147,7 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
         problems.push(`${at}.${key}: expected ${field.bounds.join(' to ')}`);
         continue;
       }
-      if (key === 'action' && actions && (typeof value !== 'string' || !actions.has(value))) {
+      if (key === 'action' && (value === '' || (actions && (typeof value !== 'string' || !actions.has(value))))) {
         problems.push(`${at}.action: undeclared action`);
         continue;
       }

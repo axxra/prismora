@@ -7,11 +7,13 @@ import { html, type LitElement } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import { say } from './announce';
 import type { Tone } from './base';
+import { cssValue } from './css-value';
 import { byteSize } from './byte-size';
 import { localeOf } from './locale';
 import { msg } from './messages';
 import { lineIcon } from './named-icon';
 import { appUrl } from './safe-url';
+import { trustedHtml } from './trusted-html';
 import { EITHER, FALL, RISE } from './shapes';
 
 export type Row = Record<string, unknown>;
@@ -180,32 +182,50 @@ const get = (o: unknown, path: string) => path.split('.').reduce<unknown>((x, k)
 const URL_ATTRS = /^(href|src|action|formaction|xlink:href|data)$/i;
 /** A drawing (`data:image/svg+xml`) is a document that can run script, but not where it is shown as a picture. */
 const isPicture = (el: Element, url: string) => /^(?:img|image)$/i.test(el.localName) && /^\s*data:image\//i.test(url);
-const plainText = (value: string) => value;
-const asHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 /** Replace the `{{field}}` placeholders in a text. */
-const fill = (text: string, data: Record<string, unknown>, write = plainText) => text.replace(/\{\{\s*([\w.$-]+)\s*\}\}/g, (_, k: string) => { const v = get(data, k); return v == null ? '' : write(String(v)); });
+const fill = (text: string, data: Record<string, unknown>, write = (value: string) => value) => text.replace(/\{\{\s*([\w.$-]+)\s*\}\}/g, (_, k: string) => { const v = get(data, k); return v == null ? '' : write(String(v)); });
+/** What is in these is a program, a style sheet or text that HTML has no way to escape. */
+const RAW = new Set(['script', 'style', 'noscript', 'iframe', 'noembed', 'noframes', 'xmp', 'plaintext']);
+
+/** An attribute of a template with its values, or undefined when it has to go. */
+function attributeOf(el: Element, { name, value }: Attr, data: Record<string, unknown>): string | undefined {
+  if (name === 'srcdoc') return filledPage(value, data);
+  // `style="{{look}}"` says that the field is a whole style.
+  if (name === 'style' && !/^\s*\{\{[^{}]*\}\}\s*$/.test(value)) return fill(value, data, cssValue);
+  const text = fill(value, data);
+  return URL_ATTRS.test(name) && text.trim() && !isPicture(el, text) && !appUrl(text) ? undefined : text;
+}
+/** Fill the placeholders of a tree. `own` says whether an event handler without a placeholder may stay. */
+function fillTree(root: Node, data: Record<string, unknown>, own: boolean): void {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n instanceof Text) { if (n.data.includes('{{')) n.data = fill(n.data, data); continue; }
+    const el = n as Element;
+    // A value is never part of a program: placeholders in a script stay as they are.
+    if (RAW.has(el.localName)) for (let last = el.lastChild; last; last = last.lastChild) walker.currentNode = last;
+    for (const a of el.localName === 'script' ? [] : [...el.attributes]) {
+      const filled = a.value.includes('{{');
+      const value = /^on/i.test(a.name) ? (filled || !own ? undefined : a.value) : filled ? attributeOf(el, a, data) : a.value;
+      if (value === undefined) el.removeAttribute(a.name); else if (filled) el.setAttribute(a.name, value);
+    }
+    if (el instanceof HTMLTemplateElement) fillTree(el.content, data, own);
+  }
+}
+/** A page in a `srcdoc` follows the same rules as the template around it, so it is read as a page before it is filled. */
+function filledPage(html: string, data: Record<string, unknown>): string {
+  const page = new DOMParser().parseFromString(trustedHtml(html), 'text/html');
+  fillTree(page, data, true);
+  return (page.doctype ? '<!doctype html>' : '') + page.documentElement.outerHTML;
+}
 /**
  * Clone a template and fill `{{field}}` placeholders in text and attributes with escaped values (never parsed as
- * HTML, also not in a `srcdoc`; a `<script>` gets none). Event-handler attributes and addresses that would run script are
- * removed. Available fields: the row's fields (dotted paths allowed), `value` (raw), `text` (formatted), `key`, `label`.
+ * HTML, also not in a `srcdoc`; a `<script>` and a `<style>` get none, and in a `style` a value stays one value).
+ * Event-handler attributes and addresses that would run script are removed. Available fields: the row's fields (dotted
+ * paths allowed), `value` (raw), `text` (formatted), `key`, `label`.
  */
 function fillTemplate(tpl: HTMLTemplateElement, data: Record<string, unknown>): DocumentFragment {
   const frag = tpl.content.cloneNode(true) as DocumentFragment;
-  const sub = (s: string) => fill(s, data);
-  const walker = document.createTreeWalker(frag, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    // A value is never part of a program: placeholders in a script stay as they are.
-    if ((n.nodeType === Node.TEXT_NODE ? n.parentNode : n)?.nodeName.toLowerCase() === 'script') continue;
-    if (n.nodeType === Node.TEXT_NODE) { const t = n as Text; if (t.data.includes('{{')) t.data = sub(t.data); continue; }
-    const el = n as Element;
-    for (const a of [...el.attributes]) {
-      if (/^on/i.test(a.name)) { el.removeAttribute(a.name); continue; }
-      if (!a.value.includes('{{')) continue;
-      const v = a.name === 'srcdoc' ? fill(a.value, data, asHtml) : sub(a.value);
-      if (URL_ATTRS.test(a.name) && v.trim() && !isPicture(el, v) && !appUrl(v)) el.removeAttribute(a.name);
-      else el.setAttribute(a.name, v);
-    }
-  }
+  fillTree(frag, data, false);
   return frag;
 }
 /**

@@ -11,6 +11,7 @@ import tableCss from '../styles/table';
 import badgeCss from '../styles/badge';
 import toneCss from '../styles/tone';
 import { SORT_ICON, alignOf, cellClassOf, cellContent, headerContent, nameCustomHeaders, tellRows, watchTemplates, noWrap, sortRows, type Row, type SortState, type TableColumn } from '../table-core';
+import { cssValue } from '../css-value';
 
 export interface PmTableEvents<R extends Row = Row> {
   'pm-sort': { key: string; direction: SortState['direction'] | undefined };
@@ -116,14 +117,14 @@ export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
     // The cell that names a clickable row holds its button: a `tr` is no control, and a click handler has no key.
     const named = this.rowClickable ? this.columns.find((c) => c.stack === 'title') ?? this.columns.find((c) => c.stack !== 'hide') : undefined;
     return html`<div class="pm-table-wrap" part="base" data-stack=${this.stack ?? 'auto'}>
-      <div class="pm-table-scroll" part="scroll" tabindex="0" role="region" aria-label=${this.label ?? translate(this, 'Table')} style=${this.maxHeight ? `--pm-table-max-height:${this.maxHeight}` : nothing} @scroll=${markScrolling}>
+      <div class="pm-table-scroll" part="scroll" tabindex="0" role="region" aria-label=${this.label ?? translate(this, 'Table')} style=${this.maxHeight ? `--pm-table-max-height:${cssValue(this.maxHeight)}` : nothing} @scroll=${markScrolling}>
         <table class="pm-table" ?data-striped=${this.striped} data-hover aria-busy=${this.loading ? 'true' : 'false'}>
           ${this.label ? html`<caption class="pm-visually-hidden">${this.label}</caption>` : nothing}
           <thead><tr>${this.columns.map((c) => {
             const dir = this.sort?.key === c.key ? this.sort.direction : undefined;
             const head = headerContent(c, this);
             const custom = head !== c.label;
-            return html`<th scope="col" class=${c.headerClass ?? nothing} data-align=${alignOf(c) ?? nothing} style=${c.width ? `inline-size:${c.width}` : nothing}
+            return html`<th scope="col" class=${c.headerClass ?? nothing} data-align=${alignOf(c) ?? nothing} style=${c.width ? `inline-size:${cssValue(c.width)}` : nothing}
               data-custom-head=${custom && !c.sortable ? c.label : nothing}
               aria-sort=${dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : c.sortable ? 'none' : nothing}>${c.sortable
                 ? html`<button type="button" class="pm-sort" data-dir=${dir ?? nothing} data-custom-head=${custom ? c.label : nothing} @click=${() => this.#toggle(c)}>${head}${SORT_ICON(dir)}</button>`

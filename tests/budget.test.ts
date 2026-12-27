@@ -67,6 +67,7 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // labels break or end inside their element, panels stay on a small screen, and focus rings are seen whole. The standalone file
 // 311.6 to 316.6: that, both editors (+1, below), what changes after the first draw, a number that is none, double clicks,
 // a key that is held.
+// The standalone file 316.7 to 317.7: values in table templates, sizes in styles, drops and code are read in full.
 const BUDGETS: [file: string, kb: number][] = [
   // + page layout for templates (split, switcher, scroll lanes, app shell; layout.css, page-only) ≈ 0.8 KB.
   // + app-shell drawer for phones in responsive web (popover sidebar + menu button) ≈ 0.2 KB.
@@ -411,7 +412,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // alone, and a number filter that writes out only the numbers near its own. Measured apart from the rest: 311.91 KB before, 312.28 with them.
   // +1 (Unreleased): both text editors leave out pasted text that its page hides, and read bold and italic, and where
   // they end, from the style of every element. Measured: 311.91 KB before, 312.87 with it.
-  ['packages/elements/dist/prismora.standalone.js', 316.7],
+  ['packages/elements/dist/prismora.standalone.js', 317.7],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

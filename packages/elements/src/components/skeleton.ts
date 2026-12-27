@@ -2,6 +2,7 @@ import { css, html, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
 import skeletonCss from '../styles/skeleton';
+import { cssValue } from '../css-value';
 
 /**
  * Loading placeholder.
@@ -28,7 +29,7 @@ export class PmSkeleton extends PmElement {
   override render() {
     // A number that no page means (the count of what loads, by mistake) is not to draw for ever.
     const lines = this.lines >= 0 ? Math.min(100, this.lines) : 1;
-    const style = `${this.width ? `inline-size:${this.width};` : ''}${this.height ? `block-size:${this.height};` : ''}`;
+    const style = `${this.width ? `inline-size:${cssValue(this.width)};` : ''}${this.height ? `block-size:${cssValue(this.height)};` : ''}`;
     return html`<div aria-hidden="true">
       ${Array.from({ length: lines }, (_, i) => html`<span part="base" class="pm-skeleton" data-shape=${ifDefined(this.shape)}
         style=${this.shape === 'text' && i === lines - 1 && lines > 1 ? 'inline-size:60%' : style}></span>`)}

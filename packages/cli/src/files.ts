@@ -2,8 +2,8 @@
  * Writing into a project. A file that a person wrote is never replaced: the command stops before it writes anything
  * and names the file. With --force the file is replaced and a copy of it stays next to it.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { isRecord } from '@prismora/elements/utils/validate';
 import { CliError, flags, info, out } from './command';
 
@@ -70,20 +70,67 @@ export function loses({ file, content, generated }: Output): boolean {
   return !kind || kind !== exportKind(content);
 }
 
-/** The name of the copy that --force keeps: `theme.css.bak`, then `theme.css.bak2`. An older copy stays. */
+/** What stands at a path itself: a link is a link, also when it leads nowhere. */
+const entry = (path: string) => lstatSync(path, { throwIfNoEntry: false });
+
+/** The name of the copy that --force keeps: `theme.css.bak`, then `theme.css.bak2`. An older copy stays, and so does a link of that name. */
 export function backupName(file: string, cwd = ''): string {
   const old = readFileSync(resolve(cwd, file));
   for (let n = 1; ; n++) {
     const name = `${file}.bak${n > 1 ? n : ''}`;
-    if (!existsSync(resolve(cwd, name)) || readFileSync(resolve(cwd, name)).equals(old)) return name;
+    const there = entry(resolve(cwd, name));
+    if (!there || (there.isFile() && readFileSync(resolve(cwd, name)).equals(old))) return name;
   }
 }
 
-const isFolder = ({ file }: Output) => !!statSync(file, { throwIfNoEntry: false })?.isDirectory();
+/** Whether a folder holds a whole repository or workspace: its parts may share files. */
+function isRoot(dir: string): boolean {
+  if (existsSync(join(dir, '.git')) || existsSync(join(dir, 'pnpm-workspace.yaml'))) return true;
+  const file = join(dir, 'package.json');
+  try { const pkg: unknown = existsSync(file) && JSON.parse(plain(readFileSync(file, 'utf8'))); return isRecord(pkg) && !!pkg['workspaces']; } catch { return false; }
+}
+/**
+ * Where a file is written, with every link on the way followed, also one whose target is not there yet: writing makes
+ * that target. Undefined for links that lead in a circle.
+ */
+function realPlace(path: string): string | undefined {
+  let links = 0;
+  const follow = (at: string): string | undefined => {
+    if (at === dirname(at)) return at;
+    const folder = follow(dirname(at));
+    if (folder === undefined) return undefined;
+    const place = join(folder, basename(at));
+    if (!entry(place)?.isSymbolicLink()) return place;
+    // As many as Linux follows.
+    return ++links > 40 ? undefined : follow(resolve(folder, readlinkSync(place)));
+  };
+  return follow(resolve(path));
+}
+/**
+ * Whether a file is outside the repository of this project. The project's own files (prismora.json, a linked folder) name
+ * the place, and somebody else may have written them. A file or folder named on the command line can be anywhere.
+ */
+function isOutside(file: string): boolean {
+  const below = (folder: string, path: string) => path === folder || path.startsWith(folder.endsWith(sep) ? folder : folder + sep);
+  if ([flags.out, flags.css, flags.config].some((named) => named && below(resolve(named), resolve(file)))) return false;
+  const here = realpathSync(process.cwd());
+  let root = here;
+  for (let dir = here; dir !== dirname(dir); dir = dirname(dir)) if (isRoot(dir)) { root = dir; break; }
+  const place = realPlace(file);
+  return place !== undefined && !below(root, place);
+}
+
+/** Why a file cannot be written at its place, also not with --force. The links come first: nothing can be asked of a circle. */
+function misplaced(file: string): string | undefined {
+  if (realPlace(file) === undefined) return `${file} is a link that leads in a circle.`;
+  if (isOutside(file)) return `${file} is outside the project.`;
+  return statSync(file, { throwIfNoEntry: false })?.isDirectory() ? `${file} is a folder.` : undefined;
+}
 /** Why a file cannot be written, or undefined. */
 export function obstacle(output: Output): string | undefined {
   const { file, fresh } = output;
-  if (isFolder(output)) return `${file} is a folder.`;
+  const wrong = misplaced(file);
+  if (wrong) return wrong;
   if (flags.force) return undefined;
   if (fresh && existsSync(file)) return `${file} already exists.`;
   return loses(output) ? `${file} already exists with other content.` : undefined;
@@ -96,7 +143,7 @@ export function check(outputs: readonly Output[]) {
   const it = blocked.length > 1 ? 'them' : 'it';
   const ways = [
     blocked.every((output) => output.option) ? `name another file with ${blocked[0]?.option}` : '',
-    blocked.some(isFolder) ? '' : `pass --force to replace ${it} and keep a copy next to ${it}`,
+    blocked.some((output) => misplaced(output.file)) ? '' : `pass --force to replace ${it} and keep a copy next to ${it}`,
   ].filter(Boolean).join(', or ');
   throw new CliError(`${blocked.map(obstacle).join(' ')} Nothing was written${ways && `: ${ways}`}.`);
 }

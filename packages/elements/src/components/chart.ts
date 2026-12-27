@@ -18,6 +18,7 @@ import { facesOf, ruler, tip } from '../chart/parts';
 import { radar } from '../chart/radar';
 import { scatter } from '../chart/scatter';
 import type { ChartContext, ChartSeries, ChartType, Drawn, Reading, Series } from '../chart/types';
+import { cssValue } from '../css-value';
 
 export { niceTicks } from '../chart/logic';
 export type { ChartPoint, ChartSeries, ChartType } from '../chart/types';
@@ -210,7 +211,7 @@ export class PmChart extends PmElement<PmChartEvents> {
   /** What the arrow keys step through. */
   get #items() { return itemCount(this.#type, this.#data, this.#count, (i) => this.#labelAt(i)); }
   #color(i: number, s?: Series) {
-    if (s?.tone) return `var(--pm-color-${s.tone}-mark, var(--pm-color-${s.tone}-text))`;
+    if (s?.tone) return cssValue(`var(--pm-color-${s.tone}-mark, var(--pm-color-${s.tone}-text))`);
     return this.#data.length === 1 && this.#type !== 'donut' ? 'var(--pm-tone-mark, var(--pm-tone-text))' : chartColor(i);
   }
   #slice = chartColor;

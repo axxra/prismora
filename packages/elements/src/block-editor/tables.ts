@@ -2,15 +2,19 @@
 
 type Cell = HTMLTableCellElement;
 
-/** The cells by row and column. */
+/** The most columns a joined cell covers, as in a browser. The numbers of others may ask for a thousand times a thousand places. */
+const WIDEST = 1000;
+
+/** The cells by row and column. A cell always has a place of its own; what it covers beyond the widest table is left out. */
 export function gridOf(table: HTMLTableElement): Cell[][] {
   const grid: Cell[][] = Array.from(table.rows, () => []);
   Array.from(table.rows).forEach((row, r) => {
     let c = 0;
     for (const cell of row.cells) {
       while (grid[r]?.[c]) c++;
-      for (const covered of grid.slice(r, r + cell.rowSpan)) for (let i = 0; i < cell.colSpan; i++) covered[c + i] = cell;
-      c += cell.colSpan;
+      const wide = Math.max(1, Math.min(cell.colSpan, WIDEST - c));
+      for (const covered of grid.slice(r, r + cell.rowSpan)) for (let i = 0; i < wide; i++) covered[c + i] = cell;
+      c += wide;
     }
   });
   return grid;

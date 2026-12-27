@@ -1,6 +1,6 @@
 /** The address of a link that the app itself gives: any scheme, but none that runs script. */
 import { expect, spyOn, test } from 'bun:test';
-import { appUrl } from '../src/safe-url';
+import { appUrl, safeUrl } from '../src/safe-url';
 
 test.each([
   'https://example.com', '/docs', '?page=2', '#top', 'page.html', '//cdn.example.com/a.pdf', 'mailto:a@example.com', 'tel:+123', 'sms:+15551234567', 'webcal://example.com/team.ics',
@@ -23,4 +23,9 @@ test('an address that would run script is none, which the console says once', ()
 
 test('what is no text, or an empty one, is no address', () => {
   for (const value of [undefined, null, '', '  ', 5, {}]) expect(appUrl(value)).toBeUndefined();
+});
+
+test('an address that others wrote has no scheme in character references: HTML would read them', () => {
+  for (const address of ['javascript&colon;x', 'javascript&#58;x', '&#106;avascript:x', 'javascript&Tab;:x']) expect(safeUrl(address), address).toBeUndefined();
+  for (const address of ['/a&b;c', '?a=1&copy;', 'a&b', '#x&y;', 'https://example.com/?a=1&b;']) expect(safeUrl(address)).toBe(address);
 });

@@ -16,6 +16,19 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `pm-block-editor` and `sanitizeBlocks()`: an empty list straight in a list leaves nothing. It left an empty item that a second cleaning emptied again.
 - `toHex()` and `toOklchString()` write a colour that can be read for any number: an opacity below 0 is 0, and a hue has no limit.
 - A theme with a number beyond any use (a `growth` or a `neutralChroma` of 1e308) gives valid CSS. It gave `Infinity` in the sheet, or an error that did not name the field.
+- `<template data-cell>` and `<template data-header>`: a `{{field}}` in a `srcdoc` follows the rules of the template around it. A value fills only its own attribute or text there, an address that would run script is left out, and a script in it gets no value.
+- `<template data-cell>` and `<template data-header>`: a `{{field}}` that is a part of a `style` stays one value. One that would add another declaration or load something is left out. `style="{{look}}"` still takes a whole style.
+- `pm-block-editor`: what is dropped from another page or program always follows the rules of a paste, also after the app wrote the document anew while its text was being dragged.
+- `pm-editor` and `sanitizeRichText()`: elements that stand in each other more than 64 deep are read as their text.
+- `toMarkdown()` and the table tools of `pm-block-editor`: a table with many joined cells takes a second at most. A long word without a space is written at once, too.
+- `pm-ai-response`: a form whose `action` is empty is left out, and a form never sends its fields to the address of the page.
+- `prismora theme build` and `prismora add --write` write nothing outside the repository or workspace of the project, wherever its `prismora.json` or a link points, also a link whose target is not there yet. Links that lead in a circle are named. A file that you name with `-o` can be anywhere.
+- A size, a ratio, a `fit` or a gap that an element writes into its style stays one value (`pm-carousel`, `pm-chart`, `pm-collapsible`, `pm-data-table`, `pm-image`, `pm-scheduler`, `pm-signature`, `pm-skeleton`, `pm-table`, `pm-transfer`, `pm-virtual-list`). Text with more in it, as another declaration or an address to load, is left out. The widths in a saved `state` of `pm-data-table` are numbers.
+- `pm-scheduler` lays out a day with thousands of events at one time at once.
+- `toCsv()` and the export of `pm-data-table` also put an apostrophe before the full-width forms of `=`, `+`, `-` and `@`.
+- `pm-form` and the submit keys of the fields work whatever a field is called. With a field named `elements` the form was sent without its check, and one named `__proto__` was missing in `detail.values`.
+- `safeUrl()` refuses a scheme that is written with character references (`javascript&colon;`), which HTML put together as text would read as one.
+- `pm-code-block` and `highlight()`: code with many comments, strings or words that never end is coloured in a time that grows with its length.
 
 ## 0.19.1 (2026-12-26)
 

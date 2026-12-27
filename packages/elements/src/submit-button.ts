@@ -1,3 +1,5 @@
+import { formFields } from './form-fields';
+
 /** A submit button: the browser's own or `pm-button`. */
 export type SubmitButton = HTMLElement & { disabled?: boolean | undefined; loading?: boolean | undefined };
 
@@ -7,7 +9,7 @@ export type SubmitButton = HTMLElement & { disabled?: boolean | undefined; loadi
  * A picture that is a button (`<input type="image">`) is one too, and the only field that `form.elements` leaves out.
  */
 export function submitButtons(form: HTMLFormElement): SubmitButton[] {
-  const buttons = [...form.elements].filter((el): el is SubmitButton => 'type' in el && el.type === 'submit');
+  const buttons = formFields(form).filter((el): el is SubmitButton => 'type' in el && el.type === 'submit');
   const root = form.getRootNode();
   const images = [...(root instanceof ShadowRoot ? root : document).querySelectorAll<HTMLInputElement>('input[type="image"]')].filter((el) => el.form === form);
   if (!images.length) return buttons;

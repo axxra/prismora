@@ -432,6 +432,8 @@ class Renderer {
       case 'form': {
         const label = String(p('submit') ?? translate(this.host, 'Send'));
         const form = this.h('form', { class: 'pm-stack' }, ...this.kids(n, path), this.h('div', { class: 'pm-cluster' }, this.h('pm-button', { type: 'submit' }, label)));
+        // It is there to report its action. It never sends its fields to the page's own address, whoever listens.
+        form.onsubmit = () => false;
         return this.act(form, n['action'], n['params'], label);
       }
       case 'input': return this.h('pm-input', { ...this.field(n), type: p('kind'), placeholder: p('placeholder'), value: p('value') });

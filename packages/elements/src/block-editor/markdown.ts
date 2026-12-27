@@ -7,7 +7,7 @@ import { isList, isNested } from './tags';
 
 const CALLOUT: Record<string, string> = { info: 'NOTE', success: 'TIP', warning: 'WARNING', danger: 'CAUTION', neutral: 'NOTE' };
 /** An address typed as text is a link as it stands. A backslash would become a part of it, so its signs are written by number. */
-const ADDRESS = /(?:https?:\/\/|www\.)[^\s<>]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi;
+const ADDRESS = /(?:https?:\/\/|www\.)[^\s<>]+|(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi;
 const inAddress = (url: string) => url.replace(/[\\`*[\]~]|(?<!\w)_|_(?!\w)|&(?=#?\w+;)/g, (c) => `&#${c.charCodeAt(0)};`);
 const LINE_BREAK = '  \n';
 

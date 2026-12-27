@@ -7,6 +7,7 @@ import collapsibleCss from '../styles/collapsible';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 import { arrowIcon } from '../named-icon';
 import { DOWN } from '../shapes';
+import { cssValue } from '../css-value';
 
 export interface PmCollapsibleEvents extends TransitionEvents { 'pm-toggle': { open: boolean }; 'pm-open': void; 'pm-close': void }
 
@@ -131,7 +132,7 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
         : html`<slot name="trigger">${this.heading}</slot>`}${arrowIcon(DOWN, 'pm-collapsible-chevron')}</button>`;
     const body = html`<div class="pm-collapsible-body" id="body" part="content"><div class="pm-collapsible-inner" ?inert=${!preview && !this.open} @focusin=${this.#focusIn}><slot></slot></div></div>`;
     return html`<div class="pm-collapsible" ?data-open=${this.open || this.#leaving} data-transition=${this.transition ?? 'expand'} ?data-preview=${preview} ?data-fits=${preview && this._fits}
-      style=${preview ? `--_preview:${this.previewSize}` : nothing}>${preview ? [body, trigger] : [trigger, body]}</div>`;
+      style=${preview ? `--_preview:${cssValue(this.previewSize ?? '')}` : nothing}>${preview ? [body, trigger] : [trigger, body]}</div>`;
   }
 }
 

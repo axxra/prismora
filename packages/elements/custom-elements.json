@@ -6064,6 +6064,15 @@
             },
             {
               "kind": "field",
+              "name": "#dragged",
+              "privacy": "private",
+              "type": {
+                "text": "Node | undefined"
+              },
+              "description": "What a person drags within the document."
+            },
+            {
+              "kind": "field",
               "name": "#slash",
               "privacy": "private",
               "type": {
@@ -66549,11 +66558,7 @@
         },
         {
           "kind": "variable",
-          "name": "column",
-          "type": {
-            "text": "number"
-          },
-          "default": "0"
+          "name": "column"
         },
         {
           "kind": "class",

@@ -6,6 +6,7 @@ import { reducedMotion, watchMotion } from '../reduced-motion';
 import carouselCss from '../styles/carousel';
 import { lineIcon } from '../named-icon';
 import { AFTER, BEFORE } from '../shapes';
+import { cssValue } from '../css-value';
 
 const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d=${d}/></svg>`;
 const PAUSE = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
@@ -161,7 +162,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     const canPrev = this.loop || this._index > 0;
     const canNext = this.loop || this._index < pages - 1;
     // Only what the element was given: a value the page's stylesheet sets otherwise still applies.
-    const style = `${this.perView ? `--pm-carousel-per-view: ${this.perView};` : ''}${this.gap ? ` --pm-carousel-gap: ${this.gap};` : ''}`;
+    const style = `${this.perView ? `--pm-carousel-per-view: ${this.perView};` : ''}${this.gap ? ` --pm-carousel-gap: ${cssValue(this.gap)};` : ''}`;
     return html`<section class="pm-carousel" part="base" aria-roledescription=${translate(this, 'carousel')} aria-label=${defaultMessage(this, 'label', this.label, 'Carousel')} style=${style}
         @focusin=${this.#onFocusIn} @keydown=${this.#onKey}>
       ${this.hideControls ? nothing : html`
