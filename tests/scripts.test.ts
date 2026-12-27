@@ -103,7 +103,7 @@ describe('languages with tall scripts', () => {
       await page.goto(`http://localhost:${server.port}/tests/fixtures/heights.html`);
       await page.waitForFunction(() => document.querySelectorAll('#rows .pm-input').length > 0);
       await page.evaluate((l) => { document.documentElement.lang = l; }, lang);
-      return page.evaluate(() => [...document.querySelectorAll('#rows *')].filter((el) => !/^(pm-icon|svg|path)/.test(el.localName)).map((el) => `${el.localName}.${el.getAttribute('class') ?? ''} ${Math.round(el.getBoundingClientRect().height * 10) / 10}`));
+      return page.evaluate(() => [...document.querySelectorAll('#rows *')].filter((el) => !/^(pm-icon|svg|path)/.test(el.localName) && !el.matches('.pm-search-trigger-text') /* text in a box: as high as its script */).map((el) => `${el.localName}.${el.getAttribute('class') ?? ''} ${Math.round(el.getBoundingClientRect().height * 10) / 10}`));
     };
     const usual = await heights('en');
     expect(usual.length).toBeGreaterThan(20);

@@ -8,7 +8,7 @@ import {
   parseColor,
   toOklchString,
 } from '../color/index';
-import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairing, type FontPairingId, RADIUS_ALIASES, fontStack, lineDeclarations, lineHeight, pairingDeclarations, primitiveDeclarations, rootSize, SCRIPTS, shadowDeclarations, tunedDeclarations } from '../tokens/index';
+import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairing, type FontPairingId, RADIUS_ALIASES, fontStack, lineDeclarations, pairingDeclarations, primitiveDeclarations, rootSize, SCRIPTS, shadowDeclarations, tunedDeclarations } from '../tokens/index';
 import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, type ThemeConfig, type Typography } from './config';
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
 import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations, currentWidthDeclarations } from './current';
@@ -291,12 +291,12 @@ function fontDeclarations(set: Typography = {}, page?: Typography): string[] {
 /**
  * Line heights and letter spacing for the languages whose script needs them (`SCRIPTS`), on the page or on an element
  * that says its language. One language per `:lang()`: Chrome ignores a list in it. Without specificity, so that any rule
- * of an app wins. A field or a toggle is one line in a box of a fixed height: its line stays as high as elsewhere. An element in another language inside goes back to the theme's own; so does a romanized one (`hi-Latn`).
+ * of an app wins. An element in another language inside goes back to the theme's own; so does a romanized one (`hi-Latn`).
  */
 function scriptsCss(): string {
   const any = (languages: readonly string[]) => `:where(${languages.map((l) => `:lang(${l})`).join(', ')})`;
   const all = any(SCRIPTS.flatMap((s) => s.languages));
-  const none = ['--pm-heading-leading-min: initial;', '--pm-body-leading-min: initial;', '--pm-script-tracking: initial;', '--pm-control-leading: initial;'];
+  const none = ['--pm-heading-leading-min: initial;', '--pm-body-leading-min: initial;', '--pm-script-tracking: initial;'];
   return [
     `:where([lang])${all}, ${all} :where([lang]) {
   ${[...none, ...lineDeclarations()].join('\n  ')}
@@ -305,7 +305,7 @@ function scriptsCss(): string {
 :where(main, article, section, aside, blockquote, p):where([lang])${all}, ${all} :where(main, article, section, aside, blockquote, p):where([lang]) {
   line-height: var(--pm-line-height-normal); letter-spacing: var(--pm-tracking-normal);
 }`,
-    ...SCRIPTS.map((s) => `:where(:root, [lang])${any(s.languages)} { --pm-heading-leading-min: ${s.heading}; --pm-body-leading-min: ${s.body}; --pm-script-tracking: 0em; --pm-control-leading: ${lineHeight.normal}; }`),
+    ...SCRIPTS.map((s) => `:where(:root, [lang])${any(s.languages)} { --pm-heading-leading-min: ${s.heading}; --pm-body-leading-min: ${s.body}; --pm-script-tracking: 0em; }`),
     `:where([lang*="-Latn" i]) { ${none.join(' ')} }`,
   ].join('\n');
 }

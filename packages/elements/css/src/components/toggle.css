@@ -14,7 +14,9 @@
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     background: var(--pm-sf-control-bg);
     color: var(--pm-color-fg-muted);
-    font: inherit; line-height: var(--pm-control-leading, inherit);
+    /* One line, as high as its script needs, and never higher than the box. */
+    --_line: min(var(--pm-body-leading-min) * 1em, var(--_h) - 2px);
+    font: inherit; line-height: var(--_line, inherit);
     font-size: var(--pm-font-size-sm);
     font-weight: var(--pm-font-weight-medium);
     white-space: nowrap;
