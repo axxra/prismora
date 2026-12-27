@@ -7,7 +7,7 @@ import { versionList } from '#lib/versions.ts'
 export default function VersioningPage() {
   const versions = versionList(VERSION).versions;
     // The examples name this release, so they never fall behind it.
-    const [major, minor] = VERSION.split('.').map(Number) as [number, number];
+    const [major = 0, minor = 0] = VERSION.split('.').map(Number);
   return (
     <><h1>Versioning and stability</h1>
 <p class="pm-lead">One version for every package, and a clear promise about what may change between versions.</p>

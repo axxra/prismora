@@ -25,7 +25,9 @@ export default function ChangelogPage(props: { data: PageData }) {
   // The others stay in the page, hidden until found, so find-in-page and the browser's search still reach them.
   const on = started();
   const ofAddress = shownRelease(() => props.data.releases);
-  const shown = computed(() => ofAddress.value ?? props.data.releases[0]!);
+  const newest = props.data.releases[0];
+  if (!newest) throw new Error('CHANGELOG.md has no release');
+  const shown = computed(() => ofAddress.value ?? newest);
   // The pager is not the same markup for every release (the newest has no "Newer"): the server's, for the newest,
   // until the page has started. The sections and the picker differ by attributes, which are written at once.
   const index = computed(() => (on() ? props.data.releases.indexOf(shown.value) : 0));

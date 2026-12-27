@@ -1,6 +1,6 @@
 import './IdPage.css'
 import { computed } from 'fyrqo'
-import { each, state, bindTo } from '#lib/reactive.ts'
+import { capitalized, each, state, bindTo } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { Pager } from '#lib/components/Pager.tsx'
 import { PreviewFrame } from '#lib/components/PreviewFrame.tsx'
@@ -8,7 +8,7 @@ import { PreviewToolbar } from '#lib/components/PreviewToolbar.tsx'
 import { fitted } from '#lib/chrome.ts'
 import { DeviceFrame } from '#lib/components/DeviceFrame.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
-import type { Device, PreviewOptions } from '#lib/preview.ts'
+import { type Device, type PreviewOptions, optionsToQuery } from '#lib/preview.ts'
 import { useSiteSurface } from '#lib/site-surface.ts'
 import { FRAMEWORKS, snippet, pascalName, catalogEntry, type Framework } from '@prismora/elements/catalog'
 
@@ -72,7 +72,7 @@ export default function IdPage(props: { data: PageData }) {
     const code = computed(() => support.value?.code ?? pageCode.value);
     // The preview alone is told the surface: the one picked here, else the one the site is in.
     const site = useSiteSurface();
-    const query = computed(() => new URLSearchParams(Object.entries({ ...options.value, surface: options.value.surface || site.current }).filter(([, v]) => v) as [string, string][]).toString());
+    const query = computed(() => new URLSearchParams(optionsToQuery({ ...options.value, surface: options.value.surface || site.current })).toString());
 
   return (
     <><div class="pm-container pm-stack page s-id-page pm-gap-6"><nav aria-label="Breadcrumb"><ol class="pm-breadcrumb pm-text-sm"><li><a href="/examples">Templates</a></li><li><span aria-current="page">{p.value.category}</span></li></ol></nav>
@@ -81,7 +81,7 @@ export default function IdPage(props: { data: PageData }) {
 <p class="pm-lead">{p.value.description}</p></header>
 <section class="pm-stack preview-section" aria-labelledby="preview-title"><h2 class="pm-visually-hidden" id="preview-title">Live preview</h2>
 <PreviewToolbar device={bindTo(device)} options={bindTo(options)} defaults={DEFAULTS} title={p.value.title} fullScreen={`/examples/${p.value.id}/preview?${query.value}`} extras={() => (<>{(p.value.states?.length) ? (<>{(!fit.sidebar) ? (<><span class="pm-label" aria-hidden="true">State</span></>) : null}
-<Segmented name="state" label="State" value={options.value.state ?? 'ready'} onchange={(value: string) => (options.value.state = value as PreviewOptions['state'])} options={[{ value: 'ready', label: 'Ready' }, ...p.value.states.map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))]} /></>) : null}</>)} />
+<Segmented name="state" label="State" value={options.value.state ?? 'ready'} onchange={(value) => (options.value.state = value)} options={(['ready', ...p.value.states] as const).map((s) => ({ value: s, label: capitalized(s) }))} /></>) : null}</>)} />
 <div class="stage" data-peek-target data-device={device.value}>{(device.value === 'desktop') ? (<><div class="browser"><PreviewFrame src={`/examples/${p.value.id}/preview`} title={`${p.value.title} preview`} options={options.value} /></div></>) : (<><DeviceFrame device={device.value} mode={options.value.mode} theme={options.value.theme}><PreviewFrame src={`/examples/${p.value.id}/preview`} title={`${p.value.title} preview`} options={options.value} /></DeviceFrame></>)}</div>
 <p class="pm-text-xs pm-muted hint">{(device.value === 'desktop') ? (<>
 Desktops have one layout. On phones and tablets the same markup can also lay itself out like a native app:{' '}

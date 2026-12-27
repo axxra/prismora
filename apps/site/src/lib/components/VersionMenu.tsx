@@ -29,7 +29,7 @@ export function VersionMenu(props: { list: VersionList; current: string; archive
      * arrival, the step walked back out of the page just chosen ("About versions", then "Changelog", and the browser
      * was on About versions again). So the choice is followed once the menu's entry has been left.
      */
-    const follow = (menu: HTMLElement) => on<MouseEvent>(menu, 'click', (e) => {
+    const follow = (menu: HTMLElement) => on(menu, 'click', (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (!a || (a.target && a.target !== '_self') || new URL(a.href, location.href).origin !== location.origin) return;

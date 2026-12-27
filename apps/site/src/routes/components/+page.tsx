@@ -16,17 +16,17 @@ import { CATEGORIES, TOP_LEVEL, catalogEntry, component, pascalName } from '#lib
 import { FOUNDATION_DEMOS, stageOf } from '#lib/gallery.ts';
 import { spellings } from '#lib/names.ts';
 export const loader = () => ({
-  categories: [...CATEGORIES] as string[],
+  categories: CATEGORIES.map(String),
   components: TOP_LEVEL.map((e) => ({
     tag: e.tag,
     title: pascalName(e.tag),
-    category: e.category as string,
+    category: String(e.category),
     aka: spellings(e.aka).join(' '),
     about: component(e.tag)?.description.split('\n')[0] ?? '',
     demo: catalogEntry(e.tag)?.demo ?? '',
     stage: stageOf(e.tag),
   })),
-  foundations: Object.fromEntries(FOUNDATION_DEMOS.map((f) => [f.name, f.demo])) as Record<string, string>,
+  foundations: Object.fromEntries(FOUNDATION_DEMOS.map((f) => [f.name, f.demo])),
 });
 
 type PageData = ReturnType<typeof loader>

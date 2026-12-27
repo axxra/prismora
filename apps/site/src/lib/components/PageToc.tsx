@@ -51,8 +51,9 @@ export function PageToc(props: {
       const out: { h: Heading; children: Heading[] }[] = [];
       const top = Math.min(...headings.value.map((h) => h.level));
       for (const h of headings.value) {
-        if (h.level === top || !out.length) out.push({ h, children: [] });
-        else out.at(-1)!.children.push(h);
+        const last = out.at(-1);
+        if (h.level === top || !last) out.push({ h, children: [] });
+        else last.children.push(h);
       }
       return out;
     });
@@ -70,7 +71,7 @@ export function PageToc(props: {
     };
   return (
     <>{(headings.value.length > 1) ? (<><PanelSheet id="doc-toc-sheet" title={(props.title ?? 'On this page')} sheet={{ below: 80 }}>{/* A section chosen in the open sheet: the sheet closes, and then the page goes there (one history entry, not one on top of the sheet's own). */}
-<nav class="pm-nav site-doc-toc" aria-label="On this page" ref={attach<HTMLElement>((nav) => on<MouseEvent>(nav, 'click', (e) => { const id = sheetOpen('doc-toc-sheet') ? placeChosen(e) : undefined; if (!id) return; e.preventDefault(); void chooseInSheet('doc-toc-sheet', id); }), follow)}><h2 class="pm-nav-heading site-from-80">{(props.title ?? 'On this page')}</h2>
+<nav class="pm-nav site-doc-toc" aria-label="On this page" ref={attach<HTMLElement>((nav) => on(nav, 'click', (e) => { const id = sheetOpen('doc-toc-sheet') ? placeChosen(e) : undefined; if (!id) return; e.preventDefault(); void chooseInSheet('doc-toc-sheet', id); }), follow)}><h2 class="pm-nav-heading site-from-80">{(props.title ?? 'On this page')}</h2>
 <div class="pm-nav-list" role="list">{each(tree.value, ({ h, children }) => (<>{/* A section holding the one being read stays marked; Prismora's nav fills only the deepest. */}
 <div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={`#${h.id}`} aria-current={active.value === h.id || children.some((c) => c.id === active.value) ? 'location' : undefined}><span class="pm-nav-label">{h.text}</span></a>
 {(children.length) ? (<><div class="pm-nav-children" data-guide role="list" aria-label={h.text}>{each(children, (c) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={`#${c.id}`} aria-current={active.value === c.id ? 'location' : undefined}><span class="pm-nav-label">{c.text}</span></a></div></>))}</div></>) : null}</div></>))}</div></nav></PanelSheet>

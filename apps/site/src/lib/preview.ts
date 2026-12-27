@@ -5,6 +5,7 @@
  * The page in the iframe has its own viewport, so a phone width gives the real phone layout (bottom sheets, tab
  * bar). It gets the options from its frame (`postMessage`) or, opened alone, from its address.
  */
+import { isRecord } from '@prismora/elements/utils/validate';
 import { STYLE_CONTROLS } from '@prismora/elements/theme';
 import type { ApiAttribute } from './api';
 import type { SiteLook } from './site-mode';
@@ -102,6 +103,13 @@ export function applyPreviewOptions(options: IncomingOptions | undefined, root =
 export type PlaygroundEntry = Pick<import('@prismora/elements/catalog').CatalogEntry, 'playground' | 'choices'>
 export type PropValues = Record<string, string | boolean>;
 
+/** What the demo's own markup sets (its attributes), for the props that have a control: a switch is on or off. */
+export const startProps = (controls: ApiAttribute[], written: PropValues): PropValues =>
+  Object.fromEntries(controls.flatMap(({ name, type }) => { const v = written[name]; return v === undefined ? [] : [[name, type === 'boolean' ? v !== false : v]]; }));
+
+/** The options as an address has them: only those that are set. */
+export const optionsToQuery = (options: PreviewOptions): [string, string][] => Object.entries(options).flatMap(([key, value]) => (value ? [[key, String(value)]] : []));
+
 /** The props a component page offers as controls. */
 export function playgroundControls(entry: PlaygroundEntry, api: { attributes: ApiAttribute[] }): ApiAttribute[] {
   return (entry.playground ?? [])
@@ -117,9 +125,9 @@ export const controlOptions = (entry: PlaygroundEntry, a: ApiAttribute): readonl
  */
 export function cleanProps(controls: ApiAttribute[], entry: PlaygroundEntry, raw: unknown): PropValues {
   const out: PropValues = {};
-  if (!raw || typeof raw !== 'object') return out;
+  if (!isRecord(raw)) return out;
   for (const c of controls) {
-    const v = (raw as Record<string, unknown>)[c.name];
+    const v = raw[c.name];
     if (v === undefined || v === null) continue;
     if (c.type === 'boolean') { if (typeof v === 'boolean') out[c.name] = v; else if (v === '1' || v === '0') out[c.name] = v === '1'; }
     else if (v === '') out[c.name] = '';

@@ -6,10 +6,12 @@ import { rotateCcw } from '#lib/site-icons.ts'
 import type { Snippet } from '#lib/snippet.ts'
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleColor, type StyleControl, type StyleGroup, controlDefault, controlsFor } from '@prismora/elements/theme'
 
-const TITLES: Record<string, string> = {
+/** The key of a group's fieldset: the shadows are drawn by the light. */
+const section = (group: StyleGroup) => (group === 'shadow' ? 'light' : group);
+const TITLES = {
   light: 'Light and shadows', border: 'Borders', glass: 'Glass', gradient: 'Gradient', neumorphic: 'Neumorphic',
-  radius: 'Corners', space: 'Space and density', typography: 'Type', icon: 'Icons', motion: 'Motion',
-};
+  radius: 'Corners', space: 'Space and density', typography: 'Type', icon: 'Icons', motion: 'Motion', focus: 'Focus ring',
+} satisfies Record<ReturnType<typeof section>, string>;
 const UNIT: Record<string, string> = { deg: '°', px: ' px', '%': '%', '': '×', rem: ' rem', em: ' em' };
 
 /** Where colour controls read and write: both or neither (no colour controls then). */
@@ -47,15 +49,14 @@ export function StyleControls(props: {
     
 
     
-    const section = (group: StyleGroup) => (group === 'shadow' ? 'light' : group);
     
 
     const sections = computed(() => {
-      const out: { key: string; title: string; controls: StyleControl[]; colors: { color: StyleColor; access: ColorAccess }[] }[] = [];
+      const out: { key: ReturnType<typeof section>; title: string; controls: StyleControl[]; colors: { color: StyleColor; access: ColorAccess }[] }[] = [];
       const add = (group: StyleGroup) => {
         const key = section(group);
         let s = out.find((x) => x.key === key);
-        if (!s) out.push((s = { key, title: TITLES[key]!, controls: [], colors: [] }));
+        if (!s) out.push((s = { key, title: TITLES[key], controls: [], colors: [] }));
         return s;
       };
       for (const c of controlsFor(STYLE_CONTROLS, props.surface)) if (!props.groups || props.groups.includes(c.group)) add(c.group).controls.push(c);

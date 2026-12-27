@@ -1,23 +1,25 @@
 import { HARMONIES as ALL_HARMONIES, ROLES, STATUS_SEEDS, parseColor, toHex, type Harmony, type Oklch, type StatusRole } from '@prismora/elements/color';
 import { DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, SURFACES, parseThemeConfig, auditTheme, buildThemeCss, tuningOptions, type ThemeConfig } from '@prismora/elements/theme';
-import { isRecord } from '@prismora/elements/utils/validate';
+import { isKey, isRecord } from '@prismora/elements/utils/validate';
 import { SITE_URL } from '@prismora/elements/version';
 import { SITE_TEXT } from '../themes.ts';
 
 // Every option list comes from the package that owns it; only the order shown is chosen here.
-/** The harmonies with a second hue first, one colour last. */
-export const HARMONIES: Harmony[] = [...ALL_HARMONIES.filter((h) => h !== 'mono'), 'mono'];
+/** The harmonies with a second hue. */
+const [, ...TWO_HUES] = ALL_HARMONIES;
+/** Those first, one colour last. */
+export const HARMONIES: readonly Harmony[] = [...TWO_HUES, ALL_HARMONIES[0]];
 export { SURFACES };
 /** A theme's corners in a few words: the base radius, and "round controls" where the controls are pills. */
 export function radiusLabel(radius: ThemeConfig['radius']): string {
   const r = tuningOptions({ radius }).radius;
   return `${r?.base ?? 8} px corners${(r?.control ?? 1) >= 4 ? ', round controls' : ''}`;
 }
-export const STATUS = Object.keys(STATUS_SEEDS) as StatusRole[];
+export const STATUS: StatusRole[] = ROLES.filter((role) => isKey(STATUS_SEEDS, role));
 export const PIN_ROLES = ROLES;
 
 /** System font stacks (no web-font downloads; works offline). */
-export const FONT_STACKS: { id: string; label: string; stack: string }[] = [
+export const FONT_STACKS = [
   { id: 'system', label: 'System UI', stack: 'system-ui, sans-serif' },
   { id: 'neo-grotesque', label: 'Neo-grotesque', stack: "Inter, Roboto, 'Helvetica Neue', 'Arial Nova', 'Nimbus Sans', Arial, sans-serif" },
   { id: 'geometric', label: 'Geometric', stack: "Avenir, Montserrat, Corbel, 'URW Gothic', source-sans-pro, sans-serif" },
@@ -26,7 +28,7 @@ export const FONT_STACKS: { id: string; label: string; stack: string }[] = [
   { id: 'transitional', label: 'Transitional serif', stack: "Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif" },
   { id: 'old-style', label: 'Old-style serif', stack: "'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif" },
   { id: 'industrial', label: 'Industrial', stack: "Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Nimbus Sans Narrow', sans-serif-condensed, sans-serif" },
-];
+] as const satisfies readonly { id: string; label: string; stack: string }[];
 
 /** The system's default theme, under a name of the visitor's own. */
 export const DEFAULT_CONFIG: ThemeConfig = { ...DEFAULT_THEME, name: 'my-theme' };
@@ -35,10 +37,10 @@ export const PRESETS: { name: string; config: ThemeConfig }[] = [
   { name: 'Prismora', config: DEFAULT_CONFIG },
   { name: 'Ocean glass', config: { ...DEFAULT_CONFIG, name: 'ocean-glass', seed: '#0ea5e9', secondary: '#6366f1', surface: 'glass', radius: { base: 12 } } },
   { name: 'Sunset', config: { ...DEFAULT_CONFIG, name: 'sunset', seed: '#f97316', secondary: '#e11d48', surface: 'gradient', radius: { base: 8, control: 10 } } },
-  { name: 'Forest', config: { ...DEFAULT_CONFIG, name: 'forest', seed: '#15803d', harmony: 'analogous', neutralChroma: 0.008, radius: { base: 4 }, typography: { scale: 1.2, sans: FONT_STACKS[3]!.stack } } },
+  { name: 'Forest', config: { ...DEFAULT_CONFIG, name: 'forest', seed: '#15803d', harmony: 'analogous', neutralChroma: 0.008, radius: { base: 4 }, typography: { scale: 1.2, sans: FONT_STACKS[3].stack } } },
   { name: 'Sand neu', config: { ...DEFAULT_CONFIG, name: 'sand', seed: '#b45309', neutralChroma: 0.025, surface: 'neumorphic', radius: { base: 12 } } },
-  { name: 'Mono ink', config: { ...DEFAULT_CONFIG, name: 'mono-ink', seed: '#27272a', harmony: 'mono', neutralChroma: 0, surface: 'outline', radius: { base: 0 }, typography: { scale: 1.25, sans: FONT_STACKS[1]!.stack } } },
-  { name: 'Rose editorial', config: { ...DEFAULT_CONFIG, name: 'rose', seed: '#e11d48', harmony: 'split', typography: { scale: 1.333, sans: FONT_STACKS[5]!.stack } } },
+  { name: 'Mono ink', config: { ...DEFAULT_CONFIG, name: 'mono-ink', seed: '#27272a', harmony: 'mono', neutralChroma: 0, surface: 'outline', radius: { base: 0 }, typography: { scale: 1.25, sans: FONT_STACKS[1].stack } } },
+  { name: 'Rose editorial', config: { ...DEFAULT_CONFIG, name: 'rose', seed: '#e11d48', harmony: 'split', typography: { scale: 1.333, sans: FONT_STACKS[5].stack } } },
   { name: 'Midnight', config: { ...DEFAULT_CONFIG, name: 'midnight', seed: '#8b5cf6', secondary: '#22d3ee', neutralChroma: 0.03, surface: 'glass', themes: { midnight: { scheme: 'dark', seed: '#a78bfa', secondary: '#22d3ee', neutralChroma: 0.035 } } } },
 ];
 
@@ -99,7 +101,7 @@ export function storedJson(key: string): unknown {
   }
 }
 
-const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
+const pick = <T,>(a: readonly [T, ...T[]]): T => a[Math.floor(Math.random() * a.length)] ?? a[0];
 
 /** Random but tasteful theme; locked groups keep their current values. */
 export function randomize(cfg: ThemeConfig, locks: Locks): ThemeConfig {
@@ -109,7 +111,7 @@ export function randomize(cfg: ThemeConfig, locks: Locks): ThemeConfig {
     const c = 0.11 + Math.random() * 0.12;
     const l = 0.52 + Math.random() * 0.16;
     next.seed = toHex({ l, c, h });
-    next.harmony = pick(HARMONIES.filter((h) => h !== 'mono'));
+    next.harmony = pick(TWO_HUES);
     next.neutralChroma = Math.round(Math.random() * 25) / 1000;
   }
   if (!locks.secondary) delete next.secondary;
@@ -121,7 +123,7 @@ export function randomize(cfg: ThemeConfig, locks: Locks): ThemeConfig {
     while (next.surface === cfg.surface && JSON.stringify(next.radius) === JSON.stringify(cfg.radius));
   }
   if (!locks.type) {
-    do next.typography = { scale: pick([1.125, 1.2, 1.25, 1.333]), sans: pick(FONT_STACKS).stack };
+    do next.typography = { scale: pick([1.125, 1.2, 1.25, 1.333]), sans: pick<(typeof FONT_STACKS)[number]>(FONT_STACKS).stack };
     while (next.typography.scale === cfg.typography?.scale && next.typography.sans === cfg.typography?.sans);
   }
   return next;
@@ -129,20 +131,17 @@ export function randomize(cfg: ThemeConfig, locks: Locks): ThemeConfig {
 
 /** Strip undefined/empty values so exports and share links stay minimal. */
 export function clean(cfg: ThemeConfig): ThemeConfig {
-  const walk = (v: unknown): unknown => {
-    if (Array.isArray(v)) return v.map(walk);
-    if (v && typeof v === 'object') {
-      const o: Record<string, unknown> = {};
-      for (const [k, x] of Object.entries(v)) {
-        const w = walk(x);
-        if (w === undefined || w === '' || (w && typeof w === 'object' && !Array.isArray(w) && !Object.keys(w).length)) continue;
-        o[k] = w;
-      }
-      return o;
+  const strip = (v: unknown): void => {
+    if (Array.isArray(v)) return v.forEach(strip);
+    if (!isRecord(v)) return;
+    for (const [k, x] of Object.entries(v)) {
+      strip(x);
+      if (x === undefined || x === '' || (isRecord(x) && !Object.keys(x).length)) delete v[k];
     }
-    return v;
   };
-  return walk(cfg) as ThemeConfig;
+  const next = structuredClone(cfg);
+  strip(next);
+  return next;
 }
 
 /** The name, or the first of "name 2", "name 3" and so on that is not taken. */
@@ -182,7 +181,7 @@ export function previewCss(cfg: ThemeConfig, scope = '.gen-scope'): string {
 
 export interface AuditSummary {
   total: number;
-  failed: { theme: string; mode: string; fg: string; bg: string; ratio: number; required: number; apca: number; kind: string }[];
+  failed: { theme: string; mode: 'light' | 'dark'; fg: string; bg: string; ratio: number; required: number; apca: number; kind: string }[];
   groups: ReturnType<typeof auditTheme>;
 }
 
@@ -205,7 +204,7 @@ export function autoFix(cfg: ThemeConfig): { config: ThemeConfig; applied: strin
   const roles = new Set(f.flatMap((x) => [x.fg.split('-')[0], x.bg.split('-')[0]]));
   const stripPins = (o: { pins?: Record<string, unknown> | undefined } | undefined, all: boolean) => {
     if (!o?.pins) return;
-    for (const k of Object.keys(o.pins)) if (all || roles.has(k.split('-')[0]!)) { delete o.pins[k]; applied.push(`removed pin ${k}`); }
+    for (const k of Object.keys(o.pins)) if (all || roles.has(k.split('-')[0])) { delete o.pins[k]; applied.push(`removed pin ${k}`); }
   };
   const scopes = () => [next, next.light, next.dark, ...Object.values(next.themes ?? {}), ...Object.values(next.themes ?? {}).flatMap((t) => [t.light, t.dark])];
   for (const s of scopes()) stripPins(s, false);
@@ -238,12 +237,12 @@ const CRC_TABLE = (() => {
   for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
   return t;
 })();
-function crc32(b: Uint8Array) { let c = 0xffffffff; for (const x of b) c = CRC_TABLE[(c ^ x) & 0xff]! ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function crc32(b: Uint8Array) { let c = 0xffffffff; for (const x of b) c = (CRC_TABLE[(c ^ x) & 0xff] ?? 0) ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
 
 export function zip(files: { name: string; content: string }[]): Blob {
   const enc = new TextEncoder();
-  const chunks: Uint8Array[] = [];
-  const central: Uint8Array[] = [];
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  const central: Uint8Array<ArrayBuffer>[] = [];
   let offset = 0;
   for (const f of files) {
     const name = enc.encode(f.name);
@@ -265,5 +264,5 @@ export function zip(files: { name: string; content: string }[]): Blob {
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
   end.setUint32(12, size, true); end.setUint32(16, offset, true);
-  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)] as BlobPart[], { type: 'application/zip' });
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
 }

@@ -62,7 +62,8 @@ export default function PreviewPage(props: { data: ReturnType<typeof loader> }) 
         if (e.defaultPrevented) return; // The template's own behaviour handled it.
         e.preventDefault();
         const { toast } = await import('@prismora/elements/toast');
-        const form = e.target as HTMLFormElement;
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) return;
         toast({ title: 'Demo form', description: `In your app this sends to ${form.getAttribute('action') ?? 'your handler'}.`, tone: 'info' });
       };
       document.addEventListener('submit', onSubmit);

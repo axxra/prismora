@@ -1,3 +1,5 @@
+import { isSearchItem } from '#lib/names.ts'
+import type { PmCommandEvents } from '@prismora/elements/command'
 import './SiteSearch.css'
 import { computed } from 'fyrqo'
 import { hotkey } from '@prismora/elements/utils/dom'
@@ -8,7 +10,6 @@ import { icon } from '@prismora/icons'
 import { search } from '#lib/site-icons.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
-type Palette = HTMLElement & { items?: unknown[]; show(): void; hide(): void };
 
 /** What an empty list says: it may be on its way, or not have come. */
 const EMPTY = {
@@ -24,7 +25,7 @@ export function SiteSearch() {
      * (components, templates, docs pages and sections, icons), fetched the first time it is needed and again after a
      * failure, when the palette is opened or typed in.
      */
-    const palette = state<Palette | undefined>();
+    const palette = state<HTMLElementTagNameMap['pm-command']>();
     const index = state<keyof typeof EMPTY>();
 
     async function load() {
@@ -33,8 +34,8 @@ export function SiteSearch() {
       try {
         const answer = await fetch('/search.json');
         if (!answer.ok) throw new Error(answer.statusText);
-        const items: unknown[] = await answer.json();
-        if (palette.value) palette.value.items = items;
+        const items: unknown = await answer.json();
+        if (palette.value && Array.isArray(items)) palette.value.items = items.filter(isSearchItem);
         index.value = 'ready';
       } catch { index.value = 'failed'; }
     }
@@ -57,9 +58,9 @@ export function SiteSearch() {
     // The no-flash script has marked an Apple keyboard on <html> (#lib/head-scripts.ts): one rule for the page.
     watch(() => { mac.value = 'apple' in document.documentElement.dataset; });
 
-    function onSelect(e: Event) {
-      const item = (e as CustomEvent<{ item?: { href?: string } }>).detail.item;
-      if (!item?.href) return;
+    function onSelect(e: CustomEvent<PmCommandEvents['pm-select']>) {
+      const item = e.detail.item;
+      if (!item.href) return;
       // Client-side navigation instead of a full page load.
       e.preventDefault();
       palette.value?.hide();
@@ -67,6 +68,6 @@ export function SiteSearch() {
     }
   return (
     <><button class="pm-button search-btn s-site-search" type="button" data-variant="soft" data-tone="neutral" onClick={open} aria-keyshortcuts={shortcut.value ? mac.value ? 'Meta+K' : 'Control+K' : undefined}><Raw html={icon(search)} /><span class="pm-visually-hidden">Search</span><span class="search-text" aria-hidden="true">Search</span>{/* Both keys are in the page and SiteSearch.css shows one, from `data-apple` on <html> (written before the first paint): the server does not know the keyboard. */}<kbd class="pm-kbd" data-size="sm" aria-hidden="true"><span class="pm-key-apple">⌘</span><span class="pm-key-other">Ctrl</span>{' '}K</kbd></button>{' '}
-<pm-command data-defer-elements class="s-site-search" id="site-search" group-display="inline" label="Search Prismora" placeholder="Search components, templates, docs, icons…" empty-text={EMPTY[index.value ?? 'loading']} shortcut="" onInput={load} onPm-select={onSelect} ref={refTo(palette)}></pm-command></>
+<pm-command data-defer-elements class="s-site-search" id="site-search" group-display="inline" label="Search Prismora" placeholder="Search components, templates, docs, icons…" empty-text={EMPTY[index.value ?? 'loading']} shortcut="" onInput={load} onPm-select={onSelect} ref={refTo(palette, 'pm-command')}></pm-command></>
   )
 }

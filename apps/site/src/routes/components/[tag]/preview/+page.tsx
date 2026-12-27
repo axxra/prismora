@@ -3,7 +3,7 @@ import { computed } from 'fyrqo'
 import { attach, state, watch, onMount, bindTo } from '#lib/reactive.ts'
 import { loadElements } from '#lib/elements.ts'
 import { setAttrs, demoAttrs, pascalName } from '#lib/api.ts'
-import { type IncomingOptions, type PropValues, applyPreviewOptions, cleanProps, optionsFromQuery, playgroundControls, propsFromQuery, propsToQuery } from '#lib/preview.ts'
+import { type IncomingOptions, type PropValues, applyPreviewOptions, cleanProps, optionsFromQuery, playgroundControls, propsFromQuery, propsToQuery, startProps } from '#lib/preview.ts'
 import { PanelSheet, openSheet } from '#lib/components/PanelSheet.tsx'
 import { PropControls, ResetProps } from '#lib/components/PropControls.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
@@ -24,7 +24,7 @@ export const loader = ({ params }: RequestContext) => {
   const api = componentOf(tag)
   const entry = catalogEntryOf(tag)
   if (!api || !entry || entry.childOf) throw error(404, 'Unknown component')
-  const children = CATALOG.filter((e) => e.childOf === tag).map((e) => componentOf(e.tag)!)
+  const children = CATALOG.filter((e) => e.childOf === tag).flatMap((e) => componentOf(e.tag) ?? [])
   return { api, entry, children }
 }
 
@@ -53,10 +53,7 @@ export default function PreviewPage(props: { data: PageData }) {
     
     const controls = computed(() => playgroundControls(props.data.entry, props.data.api));
     /** What the demo's own markup sets, so a control shows the demo's state before it is touched. */
-    const start = computed(() => {
-      const d = demoAttrs(props.data.entry.demo, props.data.api.tag);
-      return Object.fromEntries(controls.value.filter((a) => a.name in d).map((a) => [a.name, a.type === 'boolean' ? d[a.name] !== false : d[a.name]!])) as PropValues;
-    });
+    const start = computed(() => startProps(controls.value, demoAttrs(props.data.entry.demo, props.data.api.tag)));
     const values = state<PropValues>({});
     const slug = computed(() => props.data.api.tag.replace(/^pm-/, ''));
 
@@ -108,7 +105,7 @@ export default function PreviewPage(props: { data: PageData }) {
       if (parent !== window) sendReady();
       return () => { stopLayout?.(); removeEventListener('message', onMessage); };
     });
-    function setMode(m: 'light' | 'dark') { mode.value = m; options = { ...(options ?? {}), mode: m } as IncomingOptions; applyPreviewOptions(options); }
+    function setMode(m: 'light' | 'dark') { mode.value = m; options = { ...options, mode: m }; applyPreviewOptions(options); }
   const propsForm = () => (<><form class="fs-controls s-preview-page" onSubmit={(e) => e.preventDefault()}>{(controls.value.length) ? (<><PropControls controls={controls.value} entry={props.data.entry} values={bindTo(shown)} idPrefix="fs" /></>) : (<><p class="pm-text-sm pm-muted">This component has no props to try here.</p></>)}</form></>)
   const resetProps = () => (<><ResetProps changed={changed.value > 0} onReset={() => (shown.value = { ...start.value })} /></>)
   return (

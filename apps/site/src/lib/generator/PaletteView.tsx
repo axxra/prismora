@@ -1,14 +1,14 @@
 import './PaletteView.css'
 import { computed } from 'fyrqo'
 import { each } from '#lib/reactive.ts'
-import { toHex, ROLES, type Role } from '@prismora/elements/color'
+import { toHex, ROLES } from '@prismora/elements/color'
 import type { ResolvedTheme } from '@prismora/elements/theme'
 
 export function PaletteView(props: { palettes: readonly ResolvedTheme[]; mode: 'light' | 'dark'; theme?: string; onpin?: (key: string, hex: string) => void }) {
   'use island';
   const palette = computed(() => {
       const all = props.palettes;
-      return (all.find((t) => t.name === (props.theme ?? 'default')) ?? all[0]!)[props.mode];
+      return (all.find((t) => t.name === (props.theme ?? 'default')) ?? all[0])?.[props.mode];
     });
     /** Copies a step's hex and says so in Prismora's toast (a swatch has no room for a label of its own). */
     async function copy(hex: string, key: string) {
@@ -24,7 +24,7 @@ export function PaletteView(props: { palettes: readonly ResolvedTheme[]; mode: '
     <><div class="pal s-palette-view" data-mode={props.mode}><span></span>
 {each(Array.from({ length: 12 }, (_, i) => i + 1), (n) => (<><span class="num pm-text-xs pm-muted">{n}</span></>))}
 {each(ROLES, (role) => (<><span class="role pm-text-xs pm-muted">{role}</span>
-{each(palette.value.scales[role as Role], (c, i) => { const hex = toHex(c); const key = `${role}-${i + 1}`; return (<>{' '}
+{each(palette.value?.scales[role], (c, i) => { const hex = toHex(c); const key = `${role}-${i + 1}`; return (<>{' '}
 {' '}
 <button class="pm-color-swatch sw" type="button" title={`${key} · ${hex} — click to copy${props.onpin ? ', alt-click to pin' : ''}`} aria-label={`${key} ${hex}`} onClick={(e) => (e.altKey && props.onpin ? props.onpin(key, hex) : copy(hex, key))} style={`--_c: ${hex}`}></button></>) })}</>))}</div></>
   )

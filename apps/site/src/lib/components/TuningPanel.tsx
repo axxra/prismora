@@ -3,15 +3,11 @@ import { computed } from 'fyrqo'
 import { state } from '#lib/reactive.ts'
 import { icon } from '@prismora/icons'
 import { rotateCcw } from '#lib/site-icons.ts'
-import type { StyleControl, StyleGroup } from '@prismora/elements/theme'
+import type { StyleControl } from '@prismora/elements/theme'
 import { TRANSITIONS, type TransitionName } from '@prismora/elements/motion'
 import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
-import { colour, setColour } from '#lib/tuning.ts'
-
-/** The parameters of shape, space, type, icons and motion first; then light, borders and the surface's own. */
-const SYSTEM: StyleGroup[] = ['radius', 'space', 'typography', 'icon', 'motion']
-const SURFACE: StyleGroup[] = ['shadow', 'border', 'glass', 'gradient', 'neumorphic']
+import { SURFACE_GROUPS, SYSTEM_GROUPS, colour, setColour } from '#lib/tuning.ts'
 
 /** The user's text size: the steps of `data-text-size` (base.css), shown as the share of the root size they give. */
 export const TEXT_STEPS = [
@@ -48,7 +44,7 @@ export function TuningPanel(props: {
   const transition = state<TransitionName>('scale')
   const chroma = computed(() => colour.value.neutralChroma ?? 0.012)
   const step = computed(() => Math.max(0, TEXT_STEPS.findIndex((s) => s.value === (props.textSize ?? 'md'))))
-  const textShown = computed(() => `${+(TEXT_STEPS[step.value]!.scale * 100).toFixed(2)}%`)
+  const textShown = computed(() => `${+((TEXT_STEPS[step.value]?.scale ?? 1) * 100).toFixed(2)}%`)
   const follows = computed(() => props.motion !== 'full')
   const lead = {
     typography: () => (
@@ -80,13 +76,13 @@ export function TuningPanel(props: {
         <label class="tune-toggle"><input class="pm-switch" id="tune-contrast" type="checkbox" checked={colour.value.contrast === 'more'}
           onChange={(e) => setColour({ contrast: e.currentTarget.checked ? 'more' : undefined })} />{' '}<span>More contrast</span></label>
       </fieldset>
-      <StyleControls id="tune-system" surface={props.surface} groups={SYSTEM} get={props.get} set={props.set} lead={lead} />
-      <StyleControls id="tune" surface={props.surface} groups={SURFACE} get={props.get} set={props.set}
+      <StyleControls id="tune-system" surface={props.surface} groups={SYSTEM_GROUPS} get={props.get} set={props.set} lead={lead} />
+      <StyleControls id="tune" surface={props.surface} groups={SURFACE_GROUPS} get={props.get} set={props.set}
         getColor={(c) => colour.value.tokens?.[c.token]} setColor={(c, v) => setColour({ tokens: { ...colour.value.tokens, [c.token]: v ?? '' } })} />
       <fieldset class="tuning-motion"><legend>Motion, live</legend>
         <p class="pm-caption">Press, choose, open and close: each part moves by the motion parameters above (and not at all where motion is reduced).</p>
         <div class="pm-field"><label class="pm-label" for="tune-demo-transition">Transition of the popover and the region</label>
-          <select class="pm-select" id="tune-demo-transition" data-size="sm" onChange={(e: Event) => { const v = TRANSITIONS.find((t) => t === (e.target as HTMLSelectElement).value); if (v) transition.value = v }}>
+          <select class="pm-select" id="tune-demo-transition" data-size="sm" onChange={(e) => { const v = TRANSITIONS.find((t) => t === e.currentTarget.value); if (v) transition.value = v }}>
             {TRANSITIONS.map((t) => <option value={t} selected={t === transition.value}>{t}</option>)}
           </select></div>
         <div class="tuning-demo">

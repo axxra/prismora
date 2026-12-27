@@ -75,13 +75,13 @@ export function SideMenu(props: {
     const navEl = bindable(() => props.navEl);
 
     /** Opened: the current item (the deepest that is marked) in the middle of the list. */
-    const onOpen = (e: Event) => deepestRow(e.currentTarget as HTMLElement)?.scrollIntoView({ block: 'center' });
+    const onOpen = (e: Event) => { if (e.currentTarget instanceof HTMLElement) deepestRow(e.currentTarget)?.scrollIntoView({ block: 'center' }); };
     /**
      * A place on this page chosen in the open drawer (a release of the changelog, an area of one): the drawer closes
      * and then the page goes there. Left to the browser, the place opened behind the drawer, which stayed open (only
      * a link to another page closed it), on top of the drawer's own history entry.
      */
-    const choose = (drawer: HTMLElement) => on<MouseEvent>(drawer, 'click', (e) => {
+    const choose = (drawer: HTMLElement) => on(drawer, 'click', (e) => {
       const id = sheetOpen(drawer.id) ? placeChosen(e) : undefined;
       if (!id) return;
       e.preventDefault();

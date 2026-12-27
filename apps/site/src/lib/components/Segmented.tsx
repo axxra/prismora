@@ -12,8 +12,11 @@ export function Segmented<T extends string>(props: { value: T; options: readonly
      */
     
     const value = bindable(() => props.value);
-    const list = computed(() => props.options.map((o) => (typeof o === 'string' ? { value: o, label: o } as Option<T> : o)));
-    const pick = (e: CustomEvent<{ value: string }>) => { value.value = e.detail.value as T; props.onchange?.(value.value); };
+    const list = computed(() => props.options.map((o): Option<T> => (typeof o === 'string' ? { value: o, label: o } : o)));
+    const pick = (e: CustomEvent<{ value: string }>) => {
+      const chosen = list.value.find((o) => o.value === e.detail.value);
+      if (chosen) { value.value = chosen.value; props.onchange?.(chosen.value); }
+    };
   return (
     <><pm-segmented name={props.name} label={props.label} size={(props.size ?? 'sm')} value={value.value} full={(props.full ?? false) || undefined} onPm-change={pick}>{each(list.value, (o) => (<><pm-segment value={o.value} label={o.icon ? o.label : undefined} title={o.title ?? (o.icon ? o.label : undefined)}>{(o.icon) ? (<><Raw html={o.icon} /></>) : (<>{o.label}</>)}</pm-segment></>))}</pm-segmented></>
   )

@@ -3,6 +3,7 @@
  * them from SvelteKit before. In the browser the address follows client navigations; while the server renders, the
  * root layout puts the page's address in the render's scope (`setServerUrl`), so islands render for that page.
  */
+import { isRecord } from '@prismora/elements/utils/validate'
 import { currentScope, onMount, signal } from 'fyrqo'
 import { SITE_URL } from '@prismora/elements/version'
 import { afterNavigate as onAfter, beforeNavigate as onBefore, navigate, navigation } from 'fyrqo/navigation'
@@ -35,7 +36,10 @@ export const page = {
    * view transition). It must draw for the page it is on, or its first render is not the markup the server sent.
    */
   get url(): URL {
-    if (!browser) return (currentScope()?.data.get(URL_KEY) as URL | undefined) ?? current.peek()
+    if (!browser) {
+      const url = currentScope()?.data.get(URL_KEY)
+      return url instanceof URL ? url : current.peek()
+    }
     const url = current.value
     return url.href === location.href ? url : new URL(location.href)
   },
@@ -123,7 +127,7 @@ export function pushEntry(url: string): void {
 let started: { by: 'pop' | 'link'; place: number | undefined } | undefined
 if (browser) {
   document.addEventListener('fyrqo:navigate-start', (e) => {
-    const pop = e instanceof CustomEvent && (e.detail as { type?: string } | null)?.type === 'pop'
+    const pop = e instanceof CustomEvent && isRecord(e.detail) && e.detail.type === 'pop'
     started = pop ? { by: 'pop', place: savedPlace(history.state) } : { by: 'link', place: undefined }
   })
 }

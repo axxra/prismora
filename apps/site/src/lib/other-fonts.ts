@@ -45,7 +45,7 @@ export function watchPairingFonts(): Promise<unknown> {
     [...root.querySelectorAll<HTMLElement>('[data-font]')].map((el) => el.dataset.font ?? '');
   observer ??= new MutationObserver((records) => {
     for (const r of records) {
-      if (r.type === 'attributes') void loadPairingFonts((r.target as HTMLElement).dataset.font ?? '');
+      if (r.type === 'attributes') { if (r.target instanceof HTMLElement) void loadPairingFonts(r.target.dataset.font ?? ''); }
       else for (const node of r.addedNodes) if (node instanceof HTMLElement) for (const id of [node.dataset.font ?? '', ...used(node)]) void loadPairingFonts(id);
     }
   });

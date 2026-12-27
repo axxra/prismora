@@ -1,6 +1,6 @@
 import './PreviewToolbar.css'
 import { computed, untrack } from 'fyrqo'
-import { bindable, lens, watch, each, bindTo } from '#lib/reactive.ts'
+import { capitalized, bindable, lens, watch, each, bindTo } from '#lib/reactive.ts'
 import type { Snippet } from '#lib/snippet.ts'
 import { Segmented } from './Segmented.tsx'
 import { PanelSheet, openSheet } from './PanelSheet.tsx'
@@ -64,7 +64,7 @@ export function PreviewToolbar(props: {
     /** Corners and density are numbers (the theme's parameters): a slider each, '' until moved. */
     const TUNES = [{ key: 'radius', label: 'Corners' }, { key: 'density', label: 'Density' }] as const;
     /** No surface picked means the one the site is in (Display settings), so a preview matches the page around it. */
-    const optionLabel = (v: string, key?: string) => (v ? v[0]!.toUpperCase() + v.slice(1) : key === 'surface' ? 'Same as the site' : 'Theme default');
+    const optionLabel = (v: string, key?: string) => (v ? capitalized(v) : key === 'surface' ? 'Same as the site' : 'Theme default');
     const changed = computed(() => [...CONTROLS, ...TUNES].filter((c) => options.value[c.key] !== props.defaults[c.key]).length);
     function reset() { picked.value = false; options.value = { ...props.defaults, mode: site.current, mobile: options.value.mobile, state: options.value.state }; }
 
