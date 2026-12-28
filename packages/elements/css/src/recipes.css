@@ -902,12 +902,12 @@
   :where(
     .pm-announce, .pm-checkbox, .pm-kanban-card:not([data-static]), .pm-radio, .pm-rating-star, .pm-select,
     .pm-sortable-item:not(:has([data-handle])), .pm-switch
-  ):active:where(:not(:disabled, :is([aria-disabled="true"], [data-disabled], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [data-readonly]) *)) { background-color: var(--_active, var(--pm-sf-active)); }
+  ):active:where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)) { background-color: var(--_active, var(--pm-sf-active)); }
   /* On, and a press turns it off again. A radio that is chosen has nothing more to say. In forced colours the system's
      highlight is what says that it is on, and stays. */
   @media not (forced-colors: active) {
-    :where(.pm-check-label[data-card]):has([type="checkbox"]:checked:not(:disabled, [data-readonly])),
-    :where(.pm-checkbox, .pm-switch):is(:checked, :indeterminate:not([role="switch"])):where(:not(:disabled, :is([aria-disabled="true"], [data-disabled], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [data-readonly]) *)) {
+    :where(.pm-check-label[data-card]):has([type="checkbox"]:checked:not(:disabled, [aria-readonly="true"])),
+    :where(.pm-checkbox, .pm-switch):is(:checked, :indeterminate:not([role="switch"])):where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)) {
       @media (hover: hover) { &:hover { background-color: var(--_hover); } }
       &:active { background-color: var(--_active); }
     }
