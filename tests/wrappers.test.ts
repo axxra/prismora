@@ -525,7 +525,8 @@ for (const name of ['react', 'vue', 'svelte']) {
       await page.locator('#article [role=textbox]').evaluate((text) => {
         const data = new DataTransfer();
         data.items.add(new File(['a picture'], 'photo.gif', { type: 'image/gif' }));
-        text.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+        // Firefox leaves the files out of an event made with `new ClipboardEvent`.
+        text.dispatchEvent(Object.defineProperty(new Event('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: data }));
       });
       await eventually(async () => expect(await page.evaluate(() => Reflect.get(document.getElementById('article')!, 'value'))).toContain(`<img src="${STORED}"`));
     });
