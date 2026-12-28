@@ -104,7 +104,7 @@ describe('ranges in the docs', () => {
     // A property that is no parameter (`--pm-progress`, 0 to 1) has no table to be compared with.
     const said = DOCS.flatMap(({ file, text }) => [...text.matchAll(/(--pm-[\w-]+)(?:<\/code>|`)?,? \((-?[\d.]+)(?: to |–)(-?[\d.]+)/g)].map(([, token = '', min, max]) => ({ file, token, range: [Number(min), Number(max)] }))).filter(({ token }) => rangeOf(token));
     expect(said.length).toBeGreaterThan(1);
-    for (const { file, token, range } of said) expect(range, `Edit ${file}: the range of ${token} (packages/elements/src/theme/params.ts)`).toEqual(rangeOf(token));
+    for (const { file, token, range } of said) expect(rangeOf(token), `Edit ${file}: the range of ${token} (packages/elements/src/theme/params.ts)`).toEqual(range);
   });
 });
 
