@@ -222,12 +222,16 @@ if (BROWSER !== 'webkit') describe('forced colours (Windows high contrast)', () 
 
   test('the button over a clickable row of a simple table hides nothing', async () => {
     await open(forced);
-    const [plain, opens] = [[], []] as [Buffer[], Buffer[]];
-    for (const [attrs, shot] of [['', plain], ['row-clickable', opens]] as const) {
+    const shots: Buffer[] = [];
+    for (const attrs of ['', 'row-clickable']) {
       await mount(`<pm-table ${attrs} columns='[{"key":"name","label":"Name"},{"key":"city","label":"City"}]' rows='[{"name":"Ada","city":"London"}]'></pm-table>`, forced);
-      shot.push((await picture('pm-table tbody')).data);
+      shots.push((await picture('pm-table tbody')).data);
     }
-    expect(opens).toEqual(plain);
+    const [plain, opens] = shots;
+    expect(opens?.length).toBe(plain?.length ?? 0);
+    // Firefox draws the letters under the button on a layer of their own: their edges differ by one or two steps of 255.
+    const apart = plain?.reduce((most, value, i) => Math.max(most, Math.abs(value - (opens?.[i] ?? 0))), 0);
+    expect(apart).toBeLessThan(4);
   });
 
   test('a selected row has a line around it, across the frozen columns too', async () => {
