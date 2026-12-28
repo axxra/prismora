@@ -114,7 +114,7 @@ const others = (keep: (keyof typeof MARK)[]) => (Object.keys(MARK) as (keyof typ
 // The limits below are those of all these parts in one tree. (Each part was measured without the others.)
 const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[] = [
   // Unreleased: the parameters and the motion vocabulary are read from the document, never declared in an element's sheets; the search trigger left the button's sheet. Measured: 11.60 KB before, 11.13 after.
-  { entry: 'elements-button', keep: ['button'], maxGzipKB: 13.92 }, // +0.02: one that looks like a link answers the mouse and a press as a link does
+  { entry: 'elements-button', keep: ['button'], maxGzipKB: 13.97 }, // +0.08: one that is on answers the mouse and a press too, and one that looks like a link answers the mouse and a press as a link does
   // +0.1 (0.2.0): Enter in the field submits the form (enter-submit.ts).
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   // Unreleased: as elements-button. Measured: 14.20 KB before, 13.83 after.
@@ -124,7 +124,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // With live theme updates CI measured 12929 bytes gzip (12.63 KB rounded up).
   // +0.04 (Unreleased): 12905 to 12966 bytes. A button that is loading ends every press before it reaches the app.
   // +0.2 (Unreleased): after a form reset the wrapper shows what the app gives (form-reset.ts), and only a render that is on the screen counts. Measured: 12.60 KB before, 12.80 after.
-  { entry: 'react-button', keep: ['button'], maxGzipKB: 15.32 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
+  { entry: 'react-button', keep: ['button'], maxGzipKB: 15.37 }, // +0.07: as elements-button. +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
   // Unreleased: as elements-button. Measured: 14.76 KB before, 14.38 after.
   // +0.03 (Unreleased): after a form reset `:value` is shown again and `v-model` follows the field. Measured: 14.85 KB before, 15.08 after.
   { entry: 'vue-input', keep: ['input'], maxGzipKB: 19.9 }, // +0.01 (Unreleased): as elements-input. Measured: 19.68 KB before, 19.70 after. +0.1 for shared.ts, +0.1 for Enter submission (see elements-input), +0.1 for borders that read --pm-border-width +0.14 (Unreleased): labels (see elements-input).
@@ -132,7 +132,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.02 (Unreleased): a switch's size scales the app's --pm-switch-width and -height. Measured: 13.167 KB.
   // 0.11.1: the switch's knob corner is never under the chip corner. Measured: 13.175 KB.
   // +0.18 (Unreleased): a boolean that is `false` is off, also in server HTML, and a bound variable follows a form reset. Measured: 13.34 KB before, 13.73 after.
-  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 17.86 }, // +0.28: it answers the mouse and a press, off and on, and its line goes with its fill. +0.14 (Unreleased): labels (see elements-input).
+  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 17.87 }, // +0.28: it answers the mouse and a press, off and on, and its line goes with its fill. +0.14 (Unreleased): labels (see elements-input).
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
@@ -238,7 +238,7 @@ describe('tree-shaking (Vite production builds)', () => {
     // +0.05 (Unreleased): a long label breaks inside every button, also in a toast on a phone. Measured: 7.93 KB before, 7.98 after.
     // +0.02 (Unreleased): a message finds a dialog of the page itself that opened over the others. Measured: 8.20 KB.
     // +0.1 (Unreleased): the focus goes back to a list that takes it for the moment only (focusOn in src/focused.ts). Measured: 8.39 KB.
-    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(8.59); // -0.06: what is not switched off is written once. +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(8.66); // +0.01: its buttons, as elements-button. +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
   });
 
   test('importing one icon ships one icon', () => {

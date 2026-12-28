@@ -752,8 +752,9 @@
     --pm-tone-quiet-hover: color-mix(in oklab, var(--pm-sf-hover), var(--pm-color-fg) 4%); --pm-tone-quiet-active: color-mix(in oklab, var(--pm-sf-active), var(--pm-color-fg) 4%);
   }
   :where(.pm-checkbox, .pm-code-btn, .pm-dt-expand, .pm-kanban-add, .pm-list-more, .pm-radio) { --_hover: var(--pm-tone-quiet-hover); --_active: var(--pm-tone-quiet-active); }
-  /* What floats over other content stays opaque where the surface's fills are see-through. */
-  :where(.pm-carousel-nav, .pm-carousel-pause, .pm-marquee-toggle, .pm-typewriter-toggle, .pm-row-arrow, .pm-scroll-arrow) {
+  /* What floats over other content, or is raised out of its well as the chosen one, stays opaque where the surface's fills are see-through. */
+  :where(.pm-carousel-nav, .pm-carousel-pause, .pm-marquee-toggle, .pm-typewriter-toggle, .pm-row-arrow, .pm-scroll-arrow),
+  :where(.pm-segment):where([aria-checked="true"], [data-checked]), :where(.pm-code-switch > button, .pm-scheduler-views button):where([aria-pressed="true"]) {
     --_hover: color-mix(in oklab, var(--pm-sf-raise-bg), var(--pm-color-fg) 6%); --_active: color-mix(in oklab, var(--pm-sf-raise-bg), var(--pm-color-fg) 12%);
   }
   /* On a neutral ground a step towards the text, as a neutral tone has it: a row's fill can be weaker than the ground. */
@@ -775,12 +776,12 @@
   :where(.pm-alert[data-variant="solid"], .pm-banner[data-variant="solid"], .pm-message[data-from="me"]:not([data-variant="plain"]) .pm-message-bubble),
   :where(a.pm-badge, a.pm-tag, button.pm-tag):where([data-variant="solid"], [aria-pressed="true"]),
   :where(.pm-tag[data-variant="solid"] > .pm-tag-remove),
-  :where(.pm-checkbox, .pm-switch):where(:checked, :indeterminate:not([role="switch"])) {
+  :where(.pm-checkbox, .pm-radio, .pm-switch):where(:checked, :indeterminate:not([role="switch"], [type="radio"])) {
     --_hover: var(--pm-tone-solid-hover); --_active: color-mix(in oklab, var(--pm-tone-solid-hover), #000 8%); --_hover-fg: var(--pm-tone-on-solid);
   }
   /* The line round it goes the same step, away from the colour of the text (lighter where that is dark), or it would be a rim. */
-  :where(.pm-checkbox, .pm-switch):where(:checked, :indeterminate:not([role="switch"])) { --_rim: color-mix(in oklab, var(--pm-tone-mark, var(--pm-tone-solid)), oklch(from var(--pm-tone-on-solid) calc((0.6 - l) * 9) 0 0) 10%); }
-  :where(.pm-check-label[data-card]):where(:has([type="checkbox"]:checked)) { --_hover: var(--pm-tone-soft-hover); --_active: var(--pm-tone-soft-active); }
+  :where(.pm-checkbox, .pm-radio, .pm-switch):where(:checked, :indeterminate:not([role="switch"], [type="radio"])) { --_rim: color-mix(in oklab, var(--pm-tone-mark, var(--pm-tone-solid)), oklch(from var(--pm-tone-on-solid) calc((0.6 - l) * 9) 0 0) 10%); }
+  :where(.pm-check-label[data-card]):where(:has(:checked)) { --_hover: var(--pm-tone-soft-hover); --_active: var(--pm-tone-soft-active); }
 
   /* ---------- Drawn by its line: fields and boxes ----------
      And a card that is a link or holds one. Under the mouse all have one line, --_rim: the accent as it is for text, which
@@ -912,11 +913,13 @@
     .pm-announce, .pm-checkbox, .pm-kanban-card:not([data-static]), .pm-radio, .pm-rating-star, .pm-select,
     .pm-sortable-item:not(:has([data-handle])), .pm-switch
   ):active:--on { background-color: var(--_active, var(--pm-sf-active)); }
-  /* On, and a press turns it off again. A radio that is chosen has nothing more to say. In forced colours the system's
-     highlight is what says that it is on, and stays. */
+  /* Switched on, it still answers, whether a press turns it off again or not (a radio, a segment). In forced colours the
+     system's highlight is what says that it is on, and stays. */
   @media not (forced-colors: active) {
-    :where(.pm-check-label[data-card]):has([type="checkbox"]:checked:not(:disabled, [aria-readonly="true"])),
-    :where(.pm-checkbox, .pm-switch):is(:checked, :indeterminate:not([role="switch"])):--on {
+    :where(.pm-check-label[data-card]):has(:checked:not(:disabled, [aria-readonly="true"])),
+    :where(.pm-segment):is([aria-checked="true"], [data-checked]):--on,
+    :where(.pm-code-switch > button, .pm-scheduler-views button)[aria-pressed="true"]:--on,
+    :where(.pm-checkbox, .pm-radio, .pm-switch):is(:checked, :indeterminate:not([role="switch"], [type="radio"])):--on {
       @media (hover: hover) { &:hover { background-color: var(--_hover); &:where(input) { border-color: var(--_rim); } } }
       &:active { background-color: var(--_active); &:where(input) { border-color: color-mix(in oklab, var(--_rim), #000 8%); } }
     }
@@ -1008,7 +1011,7 @@
      else is pressed. A row gives less than a button; a track, a heading and a part of a field not at all. A small mark,
      which has no fill to change, grows under the mouse. */
   @media (hover: hover) {
-    :where(.pm-color-swatch, button.pm-rating-star):where(:not(:disabled, [aria-pressed="true"])):hover { scale: 1.1; }
+    :where(.pm-color-swatch, button.pm-rating-star):where(:not(:disabled)):hover { scale: 1.1; }
   }
   :where(.pm-color-alpha, .pm-color-hue, .pm-range-input, .pm-slider) {
     @media (hover: hover) { &:hover:where(:not(:disabled)) { --_grow: 1.1; } }

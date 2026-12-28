@@ -21,6 +21,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - A card that is a link or holds one answers in every look: its line takes the accent under the mouse, and it goes in on the same grey as every other part when it is pressed. On neumorphic it did neither.
 - The line of a field, a box to tick, a choice card, a sortable row and a card has one colour under the mouse, `--pm-color-accent-text`. It had less contrast than the line at rest on glass and neumorphic, and no more in dark mode.
 - The line round a box that is ticked and a switch that is on goes a step on with its fill. It stayed as it was, and looked like a rim.
+- What is on answers the mouse and a press as what is off does: a radio, a choice card with a radio, a segment, a `pm-button` with `aria-pressed`, the languages of `pm-code-block`, the views of `pm-scheduler` and a colour swatch. Only boxes to tick, switches, toggles and tags did.
 - An open `.pm-details` or `pm-accordion-item` lets out the shadow and the focus ring of what is in it. It cut them at the top.
 - A row of a list that is a `<button class="pm-list-item">` has none of the browser's own ground and line.
 - The swatch in the field of `pm-color-picker` follows the corners of the field. With very round controls its own stood out of the field under the mouse.

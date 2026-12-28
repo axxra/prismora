@@ -36,6 +36,10 @@ describe('every part in every state', () => {
     // A native country list in plain markup, and a button that is there only while it has the focus.
     expect(named.filter((c) => !seen.has(c)).sort()).toEqual(['pm-phone-select', 'pm-typewriter-toggle']);
   });
+  test('every control that can be switched on is measured while it is on', () => {
+    const on = new Set(swept.flatMap((s) => s.answers).map((a) => a.on));
+    expect(['pm-checkbox', 'pm-radio', 'pm-switch', 'pm-check-label with a checkbox', 'pm-check-label with a radio', 'pm-toggle', 'pm-button', 'pm-tag', 'pm-segment', 'menuitemcheckbox', 'menuitemradio'].filter((k) => !on.has(k))).toEqual([]);
+  });
   test('what is meant to be different still is', () => {
     const all = swept.flatMap((s) => [...s.faults, ...s.shared.map(({ part, kind }) => ({ part, check: kind.replace('solid ', '') }))]);
     expect(MEANT.filter((m) => !m.at && (m.engine ?? BROWSER) === BROWSER && !all.some((f) => f.check === m.check && m.part.test(f.part))).map((m) => m.why)).toEqual([]);

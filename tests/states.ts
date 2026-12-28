@@ -36,7 +36,7 @@ export interface StatesAsk {
 export interface Fault { check: Check; part: string; state: string; what: string }
 export type Check = 'corner' | 'square' | 'round' | 'middle' | 'answer' | 'off' | 'touch' | 'jump' | 'motion' | 'text' | 'ring' | 'cut' | 'line' | 'rim' | 'press';
 /** What a part does in one state: the kinds of thing that change. */
-export interface StateAnswer { part: string; chosen: boolean; role: string; /** Its variant, tone, size and the like. */ looks: string; state: string; does: string; step: number }
+export interface StateAnswer { part: string; chosen: boolean; /** The kind of control, where it is switched on. */ on: string; role: string; /** Its variant, tone, size and the like. */ looks: string; state: string; does: string; step: number }
 /** The line a box takes under the mouse, and the way its ground goes under a press: the same for all of one look. */
 export interface Shared { part: string; kind: 'line' | 'press' | 'solid press'; is: string; /** Light or dark, which a press on the page may change. */ look: string }
 export interface StatesFound { faults: Fault[]; answers: StateAnswer[]; shared: Shared[]; kinds: string[]; parts: number; states: number; classes: string[] }
@@ -289,10 +289,10 @@ function install(): void {
   const OFF = ':disabled, [aria-disabled="true"], [data-disabled]';
   const CHOSEN = '[aria-selected="true"], [aria-current]:not([aria-current="false"]), [aria-checked="true"], [aria-expanded="true"], [data-selected], :checked, :indeterminate:not([type="radio"], progress), [aria-pressed="true"], label:has(:checked, :indeterminate)';
   /**
-   * On, and a press turns it off again: so it answers as when it was off. One of several that is chosen has nothing more
-   * to say; the languages of a code block, the views of a scheduler and the colours to choose from say so with aria-pressed.
+   * A control that is switched on: it answers to the mouse and to a press as when it was off, whether a press turns it off
+   * again or not (a radio, a segment). A tab, a row and a link to this very page are chosen, not on: they have no more to say.
    */
-  const AGAIN = '[aria-pressed="true"]:not(.pm-code-switch > *, .pm-scheduler-views *, .pm-color-swatch), [type="checkbox"]:is(:checked, :indeterminate), :is([role="checkbox"], [role="switch"], [role="menuitemcheckbox"])[aria-checked="true"]';
+  const ON = '[aria-pressed="true"], :checked:not(option), :indeterminate:not([type="radio"], progress), :is([role="checkbox"], [role="switch"], [role="radio"], [role^="menuitem"])[aria-checked="true"], .pm-check-label[data-card]:has(:checked), label.pm-segment:has(:checked)';
   const measure = (ask: StatesAsk): StatesFound => {
     readSheets();
     settle();
@@ -655,10 +655,12 @@ function install(): void {
       const focusable = el.matches('a[href], button, summary, select, textarea, input, [tabindex], [contenteditable="true"]');
       if (focusable) { run('focus', ['focus']); run('focus and hover', ['focus', 'hover']); }
       const host = el.getRootNode();
+      const on = el.matches(ON) || (host instanceof ShadowRoot && host.host.matches(ON) && host.host.localName === [...el.classList][0]);
+      const kindOn = on ? [[...el.classList].find((c) => c.startsWith('pm-')) ?? el.getAttribute('role') ?? el.localName, el.matches('label') && el.querySelector('input')?.type].filter(Boolean).join(' with a ') : '';
       const chosen = el.matches(CHOSEN) || (host instanceof ShadowRoot && host.host.matches(CHOSEN) && host.host.localName === [...el.classList][0]);
       // What has nothing more to say: it is chosen, has the focus or an error already, or lets the mouse through. The row that
       // a list of choices marks is set by a script (`data-active`).
-      if (!ask.forced && (!chosen || el.matches(AGAIN)) && !through(el) && !el.matches('.pm-option, :focus, :user-invalid, [aria-invalid="true"], [readonly]') && !el.closest('[data-readonly], [aria-readonly="true"]') && !el.querySelector(':user-invalid')) {
+      if (!ask.forced && (!chosen || on) && !through(el) && !el.matches('.pm-option, :focus, :user-invalid, [aria-invalid="true"], [readonly]') && !el.closest('[data-readonly], [aria-readonly="true"]') && !el.querySelector(':user-invalid')) {
         if ((acts(el) || /^(?:field|combobox|range)$/.test(roleOf(el))) && !hover.seen) say('answer', label, is('hover'), hover.does === 'nothing' ? 'nothing changes under the mouse' : `under the mouse only its ${hover.does} changes, which is not seen`);
         if (hover.lost || pressed.lost) say('answer', label, is('hover'), 'its fill is the one around it');
         // A fill is a step on the ground the part has, not another colour in its place.
@@ -667,7 +669,7 @@ function install(): void {
       }
       // In forced colours a fill is what says that a part is on, so no state may take it away.
       if (ask.forced && el.matches(CHOSEN)) for (const [state, got] of [['hover', hover], ['pressed', pressed]] as const) if (got.all.some((c) => c.at.el === el && c.key === 'backgroundColor' && rgb(c.from)[3] && strongest([c]) >= 4)) say('answer', label, is(state), 'the fill that says it is on gives way');
-      answers.push({ part: label, chosen, role: roleOf(el), state: is('hover'), looks: ATTRIBUTES.filter((a) => a.startsWith('data-') && el.hasAttribute(a)).map((a) => `${a.slice(5)}=${el.getAttribute(a)}`).join(' '), does: hover.does, step: hover.step }, { part: label, chosen, role: roleOf(el), state: is('pressed'), looks: '', does: pressed.does, step: pressed.step });
+      answers.push({ part: label, chosen, on: kindOn, role: roleOf(el), state: is('hover'), looks: ATTRIBUTES.filter((a) => a.startsWith('data-') && el.hasAttribute(a)).map((a) => `${a.slice(5)}=${el.getAttribute(a)}`).join(' '), does: hover.does, step: hover.step }, { part: label, chosen, on: kindOn, role: roleOf(el), state: is('pressed'), looks: '', does: pressed.does, step: pressed.step });
     };
 
     /** The same part chosen or not, open or not: what the attribute it has can say. */
@@ -692,6 +694,19 @@ function install(): void {
         el.setAttribute(attribute, on);
         look(el, attribute === 'aria-expanded' ? 'open' : 'chosen');
         el.setAttribute(attribute, was);
+      }
+      // A box or a radio of the browser's, itself or in its label: ticked, and then again as they all were.
+      const box = el instanceof HTMLInputElement ? el : el.matches('label') ? el.querySelector('input') : null;
+      if (box && /^(?:checkbox|radio)$/.test(box.type) && !box.checked) {
+        const root = box.getRootNode();
+        const were = root instanceof Document || root instanceof ShadowRoot ? [...root.querySelectorAll<HTMLInputElement>('input:checked')] : [];
+        const half = box.indeterminate;
+        box.indeterminate = false;
+        box.checked = true;
+        look(el, 'chosen');
+        box.checked = false;
+        box.indeterminate = half;
+        for (const one of were) one.checked = true;
       }
       // Alone among its like: a row that was first or last is both now.
       const it = el.matches('summary') && el.parentElement ? el.parentElement : el;
@@ -730,7 +745,7 @@ export const PLAIN: Record<string, string> = {
   card: `<div class="pm-card"><h3 class="pm-card-title"><a class="pm-card-link" href="#a">All of it is a link</a></h3><p>Text with <a href="#b">a link</a>.</p><button class="pm-button">Save</button></div>
     <a class="pm-card" href="#c"><h3 class="pm-card-title">A card that is a link</h3></a><button class="pm-card" data-interactive>A card that is a button</button>`,
   chips: ['', 'data-variant="outline"', 'data-variant="solid"', 'data-tone="neutral"', 'data-tone="danger"'].map((look) => `<a class="pm-badge" href="#a" ${look}>New</a> <a class="pm-tag" href="#a" ${look}>Tag</a> <button class="pm-tag" aria-pressed="false" ${look}>Tag</button>`).join(' '),
-  buttons: ['solid', 'soft', 'outline', 'ghost', 'link'].flatMap((look) => ['accent', 'neutral', 'danger'].map((tone) => `<button class="pm-button" data-variant="${look}" data-tone="${tone}">Save</button><a class="pm-button" href="#a" data-variant="${look}" data-tone="${tone}">Open</a>`)).join(' '),
+  buttons: ['solid', 'soft', 'outline', 'ghost', 'link'].flatMap((look) => ['accent', 'neutral', 'danger'].map((tone) => `<button class="pm-button" data-variant="${look}" data-tone="${tone}">Save</button><a class="pm-button" href="#a" data-variant="${look}" data-tone="${tone}">Open</a>`)).join(' ') + ['solid', 'soft', 'outline', 'ghost'].map((look) => ` <button class="pm-button" aria-pressed="false" data-variant="${look}">Bold</button>`).join(''),
   group: `<div class="pm-button-group">${['One', 'Two', 'Three'].map((t) => `<button class="pm-button" data-variant="outline">${t}</button>`).join('')}</div>`,
   bars: `<div class="pm-toolbar" role="toolbar"><button class="pm-button" data-variant="ghost">Bold</button><button class="pm-toggle" aria-pressed="false">Wide</button></div><div class="pm-menubar" role="menubar"><button role="menuitem">File</button><button role="menuitem">Edit</button></div>
     <div class="pm-segmented" role="radiogroup"><button class="pm-segment" role="radio" aria-checked="true">Day</button><button class="pm-segment" role="radio" aria-checked="false">Week</button></div>`,
