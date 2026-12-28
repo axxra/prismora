@@ -34,6 +34,8 @@ export const THEME_ATTRS = {
 export type ThemeAttr = keyof typeof THEME_ATTRS;
 /** The choices `pm-theme-settings` shows as a list: all but the mode, and the font, which an app offers itself. */
 export const LISTED = ['theme', 'surface', 'radius', 'density', 'textSize', 'motion', 'transition'] as const satisfies ThemeAttr[];
+/** All of them. */
+export const CHOICES = ['mode', 'font', ...LISTED] as const satisfies ThemeAttr[];
 
 /** Where the choices are kept: the same entry the no-flash script and `ThemeController` read. */
 export const THEME_STORAGE_KEY = 'pm-theme';

@@ -1,4 +1,3 @@
-import { closestTarget } from '../event-target';
 import type { On } from '../listener';
 import { dayOf, localDate } from '../local-date';
 import { defaultMessage, msg as translate } from '../messages';
@@ -8,6 +7,7 @@ import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import schedulerCss from '../styles/scheduler';
 import { elementLocale } from '../locale';
+import { closestTarget } from '../id-ref';
 import { beforePaint } from '../look';
 import { lineIcon } from '../named-icon';
 import { AFTER, BEFORE, PLUS } from '../shapes';

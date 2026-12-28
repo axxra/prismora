@@ -1,7 +1,6 @@
-import { closestTarget } from '../event-target';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
-import { byId } from '../id-ref';
+import { byId, closestTarget } from '../id-ref';
 import { transitionSheet } from '../transition-sheet';
 import popoverCss from '../styles/popover';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';

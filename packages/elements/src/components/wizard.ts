@@ -1,5 +1,5 @@
 import type { PmSteps } from './steps';
-import { holds } from '../event-target';
+import { holds } from '../id-ref';
 import type { On } from '../listener';
 import { endless } from '../attribute-properties';
 import { composing } from '../composing';

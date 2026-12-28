@@ -1,4 +1,4 @@
-import { jsonList } from '../json-list';
+import { jsonList } from '../attribute-properties';
 import type { On } from '../listener';
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';

@@ -1,6 +1,6 @@
 import { lineIcon } from '../named-icon';
 import { holdsFocus } from '../focused';
-import { holds } from '../event-target';
+import { holds } from '../id-ref';
 import type { On } from '../listener';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';

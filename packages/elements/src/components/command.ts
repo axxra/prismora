@@ -1,4 +1,4 @@
-import { commandOf } from '../event-target';
+import { commandOf } from '../id-ref';
 import type { On } from '../listener';
 import { composing } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';

@@ -159,7 +159,7 @@ export function part(scope: ParentNode, selector: string): Element {
   if (!el) throw new Error(`Nothing matches ${selector} in this markup`);
   return el;
 }
-export { closestTarget } from '../event-target';
+export { closestTarget } from '../id-ref';
 /** `part` by `data-ref` (or another attribute): `const ref = refs(root)`, then `ref('total')` or `ref<PmInput>('email')`. */
 export const refs = (root: ParentNode, attribute = 'data-ref') =>
   <T extends Element = HTMLElement>(name: string): T => part<T>(root, `[${attribute}="${name}"]`);

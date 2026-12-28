@@ -1,4 +1,4 @@
-import { jsonList } from '../json-list';
+import { jsonList } from '../attribute-properties';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';

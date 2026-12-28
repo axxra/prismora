@@ -2696,7 +2696,7 @@
           "name": "form",
           "property": "form",
           "type": "string",
-          "description": "`id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog."
+          "description": "`id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog. An attribute alone: no property sets it."
         },
         {
           "name": "icon-start",

@@ -1,10 +1,10 @@
-import { holds } from '../event-target';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
 import toolbarCss from '../styles/toolbar';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { composing } from '../composing';
 import { builtIn, parentScope } from '../locale';
+import { holds } from '../id-ref';
 import { afterTask } from '../look';
 import { nameHost } from '../named-host';
 import { fromLayer } from '../top-layer';

@@ -1,4 +1,4 @@
-import { closestTarget } from '../event-target';
+import { closestTarget } from '../id-ref';
 import { type MessageKey, msg as translate } from '../messages';
 import { watchLanguage } from '../watch-ancestors';
 import { svg } from '../block-editor/icons';

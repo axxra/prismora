@@ -7,8 +7,7 @@ import { shared } from '../shared';
 import { reducedMotion } from '../reduced-motion';
 import { themeWarnings } from './validate';
 
-import { keysOf } from '../tables';
-import { AUTHORED, type Authored, MODES, type ModePreference, THEME_ATTRS, THEME_STORAGE_KEY, type ThemeAttr, attributeOf, authored, fixedMode, recolour, saveTheme, savedTheme, shownMode, writeAttribute, writeTune } from '../theme-options';
+import { AUTHORED, type Authored, CHOICES, MODES, type ModePreference, THEME_ATTRS, THEME_STORAGE_KEY, type ThemeAttr, attributeOf, authored, fixedMode, recolour, saveTheme, savedTheme, shownMode, writeAttribute, writeTune } from '../theme-options';
 
 export { MODES, type ModePreference };
 
@@ -382,7 +381,7 @@ export class ThemeController {
   }
 
   #apply() {
-    for (const key of keysOf(THEME_ATTRS)) writeAttribute(this.#root, THEME_ATTRS[key], attributeOf(this.#authored.prefs, key, this.#state[key]));
+    for (const key of CHOICES) writeAttribute(this.#root, THEME_ATTRS[key], attributeOf(this.#authored.prefs, key, this.#state[key]));
     // `mobile` is the visitor's when they chose; otherwise what the page was written with, or without.
     writeAttribute(this.#root, 'mobile', this.#state.mobile === 'native' ? '' : this.#state.mobile === 'web' ? 'false' : this.#authored.mobile ?? null);
     // The style controls that nobody tuned are never touched, so a page's own inline values stay.

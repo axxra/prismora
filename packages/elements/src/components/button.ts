@@ -19,7 +19,7 @@ import { byId } from '../id-ref';
  * pressed) and `aria-current` on it go to the button inside, which is what a screen reader reads. Whether the popover
  * it opens is open it says by itself.
  * @tag pm-button
- * @attr {string} form - `id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog.
+ * @attr {string} form - `id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog. An attribute alone: no property sets it.
  * @slot - Label.
  * @slot start - Leading icon.
  * @slot end - Trailing icon.

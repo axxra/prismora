@@ -1,4 +1,4 @@
-import { closestTarget } from '../event-target';
+import { closestTarget } from '../id-ref';
 import type { On } from '../listener';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';

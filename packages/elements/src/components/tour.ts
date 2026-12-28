@@ -1,4 +1,4 @@
-import { closestTarget, commandOf } from '../event-target';
+import { closestTarget, commandOf } from '../id-ref';
 import { composing, held } from '../composing';
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';

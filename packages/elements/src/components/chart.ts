@@ -1,4 +1,4 @@
-import { jsonList } from '../json-list';
+import { jsonList } from '../attribute-properties';
 import { chartColor, seriesDash } from '../chart/series-style';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';

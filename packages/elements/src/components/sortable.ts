@@ -1,4 +1,4 @@
-import { closestTarget, holds } from '../event-target';
+import { closestTarget, holds } from '../id-ref';
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement } from '../light-element';

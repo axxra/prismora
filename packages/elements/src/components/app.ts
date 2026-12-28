@@ -1,4 +1,4 @@
-import { holds } from '../event-target';
+import { holds } from '../id-ref';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
 import { type AppSize, appSize, onAppSize } from '../app/layout';

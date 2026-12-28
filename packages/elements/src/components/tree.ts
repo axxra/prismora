@@ -1,4 +1,4 @@
-import { closestTarget } from '../event-target';
+import { closestTarget } from '../id-ref';
 import { held } from '../composing';
 import { say } from '../announce';
 import { msg as translate } from '../messages';

@@ -1,4 +1,4 @@
-import { closestTarget } from '../event-target';
+import { closestTarget } from '../id-ref';
 import type { On } from '../listener';
 import { appUrl } from '../safe-url';
 import toneCss from '../styles/tone';

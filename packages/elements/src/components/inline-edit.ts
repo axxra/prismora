@@ -1,6 +1,6 @@
 import { lineIcon } from '../named-icon';
 import { CHECK, CLOSE } from '../shapes';
-import { holds } from '../event-target';
+import { holds } from '../id-ref';
 import type { On } from '../listener';
 import { composing } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';

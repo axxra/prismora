@@ -1,4 +1,4 @@
-import { commandOf } from '../event-target';
+import { commandOf } from '../id-ref';
 import toneCss from '../styles/tone';
 import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';

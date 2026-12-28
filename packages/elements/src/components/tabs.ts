@@ -1,4 +1,4 @@
-import { closestTarget } from '../event-target';
+import { closestTarget } from '../id-ref';
 import { adoptStyles, css, html, nothing, render, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { overflowRowCss, revealInRow } from '../overflow-row';
