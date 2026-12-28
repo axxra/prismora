@@ -50,10 +50,10 @@ export default defineConfig({
   // that has the element.
   // 0.19.0, 869 to 877 KB: room for shadows in what scrolls, long words that break in every element, and pasted text
   // that keeps its look in both editors.
-  // Unreleased, 880 to 881 KB: states that were missing (tests/states.test.ts).
+  // Unreleased, 880 to 882 KB: states that were missing, rings and presses among them (tests/states.test.ts).
   // CSS covers the largest shared + page pair. The linked library and theme stylesheets
   // count separately in browser transfer measurements.
-  budgets: { clientJs: 881, css: 11 },
+  budgets: { clientJs: 882, css: 11 },
   app: {
     lang: 'en',
     head: [
