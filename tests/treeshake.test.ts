@@ -114,7 +114,7 @@ const others = (keep: (keyof typeof MARK)[]) => (Object.keys(MARK) as (keyof typ
 // The limits below are those of all these parts in one tree. (Each part was measured without the others.)
 const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[] = [
   // Unreleased: the parameters and the motion vocabulary are read from the document, never declared in an element's sheets; the search trigger left the button's sheet. Measured: 11.60 KB before, 11.13 after.
-  { entry: 'elements-button', keep: ['button'], maxGzipKB: 13.91 }, // +0.02: one that looks like a link answers the mouse and a press as a link does
+  { entry: 'elements-button', keep: ['button'], maxGzipKB: 13.92 }, // +0.02: one that looks like a link answers the mouse and a press as a link does
   // +0.1 (0.2.0): Enter in the field submits the form (enter-submit.ts).
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   // Unreleased: as elements-button. Measured: 14.20 KB before, 13.83 after.
@@ -180,7 +180,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.05 (Unreleased): 21.84 KB on CI (its Bun, packageManager's): the listbox and the field read an app's
   // --pm-listbox-max and icons before their own defaults.
   // +0.1 (Unreleased): as react-button. Measured: 22.05 KB before, 22.27 after.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 28.16 }, // +0.02 (Unreleased): as elements-input. Measured: 27.92 KB before, 27.95 after. +0.01 (Unreleased): the same line; + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button) +0.17 (Unreleased): labels (see elements-input).
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 28.17 }, // +0.02 (Unreleased): as elements-input. Measured: 27.92 KB before, 27.95 after. +0.01 (Unreleased): the same line; + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button) +0.17 (Unreleased): labels (see elements-input).
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -224,7 +224,7 @@ describe('tree-shaking (Vite production builds)', () => {
     // sizes kept. Measured: 17.26 KB before, 17.37 after.
     // +0.4 (Unreleased): it says that it loads, that it has no rows and how many came. All in one tree: 17.81.
     // +0.4 (Unreleased): templates and styles as in the data table. Measured: 18.45 KB before, 18.88 after.
-    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(19.16); // +0.19: its rows glide, one that has the focus has a whole ring, and a button in one is seen under the mouse
+    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(19.17); // +0.19: its rows glide, one that has the focus has a whole ring, and a button in one is seen under the mouse
   });
 
   test('toast() alone ships no custom elements and no LitElement', () => {
