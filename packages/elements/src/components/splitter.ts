@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
@@ -56,10 +57,10 @@ export class PmSplitter extends PmElement<PmSplitterEvents> {
     this.emit('pm-resize', { position: v });
   }
 
-  #onPointer(e: PointerEvent) {
-    if (this.disabled || e.button !== 0) return;
-    const bar = e.currentTarget as HTMLElement;
-    const box = this.renderRoot.querySelector<HTMLElement>('.pm-splitter')!;
+  #onPointer(e: On<HTMLElement, PointerEvent>) {
+    const bar = e.currentTarget;
+    const box = this.renderRoot.querySelector<HTMLElement>('.pm-splitter');
+    if (!box || this.disabled || e.button !== 0) return;
     bar.setPointerCapture(e.pointerId);
     const vert = this.orientation === 'vertical';
     const rtl = getComputedStyle(this).direction === 'rtl';

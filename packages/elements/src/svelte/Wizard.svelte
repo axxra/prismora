@@ -28,9 +28,9 @@
   }
 
   let { ref = $bindable(), children, onPmChange, onPmInvalid, onPmFinish, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
-  const handlePmInvalid = (e: Event) => { if (!ownEvent(e)) return; onPmInvalid?.(e as CustomEvent); };
-  const handlePmFinish = (e: Event) => { if (!ownEvent(e)) return; onPmFinish?.(e as CustomEvent); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmWizard, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
+  const handlePmInvalid = (e: CustomEvent<EventDetail<PmWizard, 'pm-invalid'>>) => { if (!ownEvent(e)) return; onPmInvalid?.(e); };
+  const handlePmFinish = (e: CustomEvent<EventDetail<PmWizard, 'pm-finish'>>) => { if (!ownEvent(e)) return; onPmFinish?.(e); };
   let element: PmWizard | undefined = $state();
   $effect(() => { ref = element; return () => { ref = undefined; }; });
   let shown: Given = { props: {}, all: {} };

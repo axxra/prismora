@@ -36,8 +36,8 @@
   }
 
   let { ref = $bindable(), children, onPmCopy, onPmChange, actions, ...rest }: Props = $props();
-  const handlePmCopy = (e: Event) => { if (!ownEvent(e)) return; onPmCopy?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmCopy = (e: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => { if (!ownEvent(e)) return; onPmCopy?.(e); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { lineNumbers: 'line-numbers', wrap: 'wrap', maxLines: 'max-lines', hideCopy: 'hide-copy', hideWrap: 'hide-wrap', compact: 'compact' };
   const out = $derived(split(rest, ATTR));

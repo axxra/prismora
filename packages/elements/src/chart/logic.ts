@@ -134,7 +134,7 @@ export function arcPath(cx: number, cy: number, r: number, a0: number, a1: numbe
 /** The default top of a gauge: 100 when the value fits (a percentage), else a round number above it. */
 export function gaugeMax(v: number, lo: number): number {
   if (v <= 100 && lo < 100) return 100;
-  return niceTicks(lo, v).at(-1)!;
+  return Math.max(...niceTicks(lo, v));
 }
 
 /** The spoke nearest a pointer at (dx, dy) from a radar's centre; `dir` is -1 when spokes run anticlockwise. */
@@ -161,8 +161,8 @@ export function scatterPoints(data: readonly Series[], labelAt: (i: number) => s
 
 /** The order the keyboard reads scatter points in: left to right, then bottom to top. Pairs of [series, point]. */
 export function scatterOrder(points: readonly ChartPoint[][]): [number, number][] {
-  return points.flatMap((ps, si) => ps.map((_, pi) => [si, pi] as [number, number]))
-    .sort(([a, i], [b, j]) => points[a]![i]!.x - points[b]![j]!.x || points[a]![i]!.y - points[b]![j]!.y);
+  return points.flatMap((ps, si) => ps.map((p, pi) => ({ p, si, pi })))
+    .sort((a, b) => a.p.x - b.p.x || a.p.y - b.p.y).map(({ si, pi }) => [si, pi]);
 }
 
 /** How many items the arrow keys step through: categories, cells of a heat map, scatter points, a gauge's one value. */
@@ -197,9 +197,9 @@ export function placeLabels(texts: readonly string[], x: (i: number) => number, 
   const out: (Placed & { end: number })[] = [];
   texts.forEach((text, i) => {
     if (i % every && i !== active) return;
-    const half = wide[i]! / 2;
+    const half = (wide[i] ?? 0) / 2;
     const at = clamp(x(i), half, W - half);
-    const touches = () => out.length > 0 && at - half < out.at(-1)!.end + gap / 2;
+    const touches = () => { const last = out.at(-1); return !!last && at - half < last.end + gap / 2; };
     if (i === active) while (touches()) out.pop();
     else if (touches()) return;
     out.push({ i, at, text, end: at + half });

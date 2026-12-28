@@ -24,9 +24,10 @@ export const steps = [
   { label: 'Delivered', description: 'Expected Thu 10 Dec' },
 ];
 
+const last: ScanEvent = { heading: 'Arrived at the local depot', place: 'Leeds depot', time: 'Wed 9 Dec, 21:40', datetime: '2026-12-09T21:40', icon: 'warehouse', step: 2, map: 'Map: the parcel is at the Leeds depot, 6 km from your address.' };
 /** Scans so far, newest first. */
 export const events: ScanEvent[] = [
-  { heading: 'Arrived at the local depot', place: 'Leeds depot', time: 'Wed 9 Dec, 21:40', datetime: '2026-12-09T21:40', icon: 'warehouse', step: 2, map: 'Map: the parcel is at the Leeds depot, 6 km from your address.' },
+  last,
   { heading: 'In transit', place: 'Birmingham hub', time: 'Wed 9 Dec, 06:15', datetime: '2026-12-09T06:15', icon: 'truck', step: 2, map: 'Map: the parcel is at the Birmingham hub, 190 km from your address.' },
   { heading: 'Handed to the carrier', place: 'Fieldnote warehouse, Bristol', time: 'Tue 8 Dec, 16:02', datetime: '2026-12-08T16:02', icon: 'package-check', step: 2, map: 'Map: the parcel is in Bristol.' },
   { heading: 'Packed and labelled', place: 'Fieldnote warehouse, Bristol', time: 'Mon 7 Dec, 15:30', datetime: '2026-12-07T15:30', icon: 'package', step: 1, map: 'Map: the parcel is in Bristol.' },
@@ -56,8 +57,6 @@ export const items = [
   { name: 'Travel pouch set', variant: 'Sand · 2 sets', price: '$78.00', icon: 'package', tone: 'warning' },
   { name: 'Leather luggage tag', variant: 'Teal', price: '$14.00', icon: 'tag', tone: 'info' },
 ];
-
-const last = events[0]!;
 
 export const data = {
   order: 'FN-4821',

@@ -1,3 +1,4 @@
+import { jsonList } from '../attribute-properties';
 import { chartColor, seriesDash } from '../chart/series-style';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
@@ -24,10 +25,8 @@ export { niceTicks } from '../chart/logic';
 export type { ChartPoint, ChartSeries, ChartType } from '../chart/types';
 
 const TONES: Tone[] = ['accent', 'secondary', 'info', 'success', 'warning', 'danger', 'neutral'];
-const json = <T>(fallback: T) => ({
-  fromAttribute: (v: string | null): T => { try { return v ? JSON.parse(v) as T : fallback; } catch { return fallback; } },
-});
-const labelList = { fromAttribute: (v: string | null): string[] => { const t = (v ?? '').trim(); if (t.startsWith('[')) { try { return JSON.parse(t) as string[]; } catch { return []; } } return t ? t.split(',').map((s) => s.trim()) : []; } };
+const seriesList = { fromAttribute: (v: string | null): ChartSeries[] => jsonList(v, []) };
+const labelList = { fromAttribute: (v: string | null): string[] => { const t = (v ?? '').trim(); return t.startsWith('[') ? jsonList(t, []) : t ? t.split(',').map((s) => s.trim()) : []; } };
 const optionalNumber = { fromAttribute: (v: string | null) => (v === null || v.trim() === '' || !Number.isFinite(Number(v)) ? undefined : Number(v)) };
 
 const DRAW: Record<ChartType, (c: ChartContext) => Drawn> = {
@@ -87,7 +86,7 @@ export class PmChart extends PmElement<PmChartEvents> {
   static override componentName = 'chart';
   static override styles = [...PmElement.styles, chartCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
-    type: { reflect: true }, label: {}, labels: { type: Array, converter: labelList }, series: { type: Array, converter: json<ChartSeries[]>([]) }, values: { type: Array, converter: numberList },
+    type: { reflect: true }, label: {}, labels: { type: Array, converter: labelList }, series: { type: Array, converter: seriesList }, values: { type: Array, converter: numberList },
     height: { type: Number }, stacked: { type: Boolean }, hideLegend: { type: Boolean, attribute: 'hide-legend' }, valuePrefix: { attribute: 'value-prefix' }, valueSuffix: { attribute: 'value-suffix' },
     min: { type: Number, converter: optionalNumber }, max: { type: Number, converter: optionalNumber },
     loading: { type: Boolean }, emptyText: { attribute: 'empty-text' }, _w: { state: true }, _active: { state: true },
@@ -161,7 +160,8 @@ export class PmChart extends PmElement<PmChartEvents> {
   override connectedCallback() {
     super.connectedCallback();
     this.#ro = new ResizeObserver(([e]) => {
-      const w = Math.round(e!.contentRect.width);
+      if (!e) return;
+      const w = Math.round(e.contentRect.width);
       // A width that went and came back within a frame: the one in between is not to be drawn.
       cancelAnimationFrame(this.#frame);
       if (!this.#readLook() && w === this._w) return;
@@ -272,15 +272,14 @@ export class PmChart extends PmElement<PmChartEvents> {
   /** The title and rows of item `i`: its tooltip and what is read aloud. */
   #reading(i: number): { title: string; rows: Reading[] } {
     const type = this.#type; const data = this.#data;
+    const [si, k] = this.#locate(i); const s = data[si], one = data[0];
     const value = (s: Series, v: number | undefined) => this.#fmt(v, false, s);
-    if (type === 'heatmap') {
-      const [si, k] = this.#locate(i); const s = data[si]!;
+    if (type === 'heatmap' && s) {
       return { title: `${s.name}, ${this.#labelAt(k)}`, rows: [{ name: '', value: value(s, s.values[k]) }] };
     }
-    if (type === 'scatter') {
-      const [si, k] = this.#locate(i); const s = data[si]!;
-      const { points, categorical } = scatterPoints(data, (j) => this.#labelAt(j));
-      const p = points[si]![k]!;
+    const { points, categorical } = scatterPoints(type === 'scatter' ? data : [], (j) => this.#labelAt(j));
+    const p = points[si]?.[k];
+    if (s && p) {
       const [xn, yn, zn] = categorical ? [] : this.#labels;
       const title = categorical ? `${this.#labelAt(p.x)}${data.length > 1 ? `, ${s.name}` : ''}` : p.label ? `${p.label}${data.length > 1 ? `, ${s.name}` : ''}` : s.name;
       const rows: Reading[] = categorical ? [{ name: '', value: value(s, p.y) }]
@@ -288,15 +287,15 @@ export class PmChart extends PmElement<PmChartEvents> {
       if (p.size !== undefined) rows.push({ name: zn ?? translate(this, 'size'), value: this.#num(p.size) });
       return { title, rows };
     }
-    if (type === 'gauge') {
-      const s = data[0]!; const [lo, hi] = gaugeRange(this.#context());
-      return { title: this.#labels.length ? this.#labelAt(0) : this.label ?? translate(this, 'Value'), rows: [{ name: '', value: `${value(s, s.values[0])} (${translate(this, '{from} to {to}', { from: this.#fmt(lo, false, s), to: this.#fmt(hi, false, s) })})` }] };
+    if (type === 'gauge' && one) {
+      const [lo, hi] = gaugeRange(this.#context());
+      return { title: this.#labels.length ? this.#labelAt(0) : this.label ?? translate(this, 'Value'), rows: [{ name: '', value: `${value(one, one.values[0])} (${translate(this, '{from} to {to}', { from: this.#fmt(lo, false, one), to: this.#fmt(hi, false, one) })})` }] };
     }
-    if (type === 'funnel') {
-      const s = data[0]!; const row = funnelRows(Array.from({ length: this.#count }, (_, k) => s.values[k]))[i]!;
-      const rows: Reading[] = [{ name: '', value: value(s, s.values[i]) }];
-      if (row.ofFirst !== undefined) rows.push({ name: translate(this, 'Of first'), value: share(row.ofFirst) });
-      if (i > 0 && row.ofPrevious !== undefined) rows.push({ name: translate(this, 'Of previous'), value: share(row.ofPrevious) });
+    if (type === 'funnel' && one) {
+      const row = funnelRows(Array.from({ length: this.#count }, (_, j) => one.values[j]))[i];
+      const rows: Reading[] = [{ name: '', value: value(one, one.values[i]) }];
+      if (row?.ofFirst !== undefined) rows.push({ name: translate(this, 'Of first'), value: share(row.ofFirst) });
+      if (i > 0 && row?.ofPrevious !== undefined) rows.push({ name: translate(this, 'Of previous'), value: share(row.ofPrevious) });
       return { title: this.#labelAt(i), rows };
     }
     const shown = type === 'donut' ? data.slice(0, 1) : data;
@@ -325,7 +324,7 @@ export class PmChart extends PmElement<PmChartEvents> {
       return html`<div class="pm-chart-legend pm-chart-scale" part="legend" aria-hidden="true"><span>${lo}</span>${Array.from({ length: HEAT_STEPS }, (_, k) => html`<span class="pm-chart-swatch" style="--_c:${heatFill(k + 1)}"></span>`)}<span>${hi}</span></div>`;
     }
     let items: { name: string; color: string; value?: string | undefined; line?: boolean }[] = [];
-    if (type === 'donut') items = Array.from({ length: this.#count }, (_, i) => ({ name: this.#labelAt(i), color: this.#slice(i), value: this.#fmt(data[0]!.values[i], false, data[0]) }));
+    if (type === 'donut') items = Array.from({ length: this.#count }, (_, i) => ({ name: this.#labelAt(i), color: this.#slice(i), value: this.#fmt(data[0]?.values[i], false, data[0]) }));
     else if (type !== 'funnel' && type !== 'gauge' && data.length > 1) {
       const kinds = kindsOf({ type, data }); const axes = axesOf({ type, data }, kinds); const two = axes.includes('secondary');
       items = data.map((s, i) => ({ name: two && axes[i] === 'secondary' ? translate(this, '{name} (right axis)', { name: s.name }) : s.name, color: this.#color(i, s), line: (type === 'combo' || type === 'line' || type === 'area') && kinds[i] !== 'bar' }));
@@ -348,19 +347,20 @@ export class PmChart extends PmElement<PmChartEvents> {
       const sized = points.some((ps) => ps.some((p) => p.size !== undefined));
       const [xn, yn, zn] = categorical ? [translate(this, 'Category'), translate(this, 'Value')] : this.#labels;
       return html`<table>${caption}<thead><tr><th scope="col">${translate(this, 'Series')}</th><th scope="col">${translate(this, 'Point')}</th><th scope="col">${xn ?? 'x'}</th><th scope="col">${yn ?? 'y'}</th>${sized ? html`<th scope="col">${zn ?? translate(this, 'size')}</th>` : nothing}</tr></thead>
-        <tbody>${points.flatMap((ps, si) => ps.map((p, k) => html`<tr><td>${data[si]!.name}</td><th scope="row">${categorical ? this.#labelAt(p.x) : p.label ?? String(k + 1)}</th><td>${categorical ? this.#labelAt(p.x) : this.#num(p.x)}</td><td>${cell(data[si]!, p.y)}</td>${sized ? html`<td>${p.size === undefined ? '' : this.#num(p.size)}</td>` : nothing}</tr>`))}</tbody></table>`;
+        <tbody>${data.flatMap((s, si) => (points[si] ?? []).map((p, k) => html`<tr><td>${s.name}</td><th scope="row">${categorical ? this.#labelAt(p.x) : p.label ?? String(k + 1)}</th><td>${categorical ? this.#labelAt(p.x) : this.#num(p.x)}</td><td>${cell(s, p.y)}</td>${sized ? html`<td>${p.size === undefined ? '' : this.#num(p.size)}</td>` : nothing}</tr>`))}</tbody></table>`;
     }
-    if (type === 'gauge') {
-      const s = data[0]!; const [lo, hi] = gaugeRange(this.#context());
+    const s = data[0];
+    if (type === 'gauge' && s) {
+      const [lo, hi] = gaugeRange(this.#context());
       return html`<table>${caption}<thead><tr><td></td><th scope="col">${translate(this, 'Value')}</th><th scope="col">${translate(this, 'Minimum')}</th><th scope="col">${translate(this, 'Maximum')}</th></tr></thead>
         <tbody><tr><th scope="row">${this.#labels.length ? this.#labelAt(0) : s.name}</th><td>${cell(s, s.values[0])}</td><td>${this.#fmt(lo, false, s)}</td><td>${this.#fmt(hi, false, s)}</td></tr></tbody></table>`;
     }
     const one = type === 'donut' || type === 'funnel';
     const shown = one ? data.slice(0, 1) : data;
-    const rows = type === 'funnel' ? funnelRows(Array.from({ length: n }, (_, i) => data[0]!.values[i])) : [];
+    const rows = type === 'funnel' ? funnelRows(Array.from({ length: n }, (_, i) => s?.values[i])) : [];
     return html`<table>${caption}
       <thead><tr><th scope="col">${type === 'donut' ? translate(this, 'Segment') : type === 'funnel' ? translate(this, 'Stage') : translate(this, 'Category')}</th>${shown.map((s) => html`<th scope="col">${s.name}</th>`)}${type === 'funnel' ? html`<th scope="col">${translate(this, 'Of first')}</th>` : nothing}</tr></thead>
-      <tbody>${Array.from({ length: n }, (_, i) => html`<tr><th scope="row">${this.#labelAt(i)}</th>${shown.map((s) => html`<td>${cell(s, s.values[i])}</td>`)}${type === 'funnel' ? html`<td>${share(rows[i]!.ofFirst)}</td>` : nothing}</tr>`)}</tbody>
+      <tbody>${Array.from({ length: n }, (_, i) => html`<tr><th scope="row">${this.#labelAt(i)}</th>${shown.map((s) => html`<td>${cell(s, s.values[i])}</td>`)}${type === 'funnel' ? html`<td>${share(rows[i]?.ofFirst)}</td>` : nothing}</tr>`)}</tbody>
     </table>`;
   }
 

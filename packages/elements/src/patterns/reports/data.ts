@@ -77,12 +77,15 @@ export const comboSeries = (p: Period): ChartSeries[] => [
   { name: 'Gross margin', values: p.margin, kind: 'line', axis: 'secondary', suffix: '%', tone: 'warning' },
 ];
 /** The heat map's rows. */
-export const heatSeries = (p: Period): ChartSeries[] => DAYS.map((name, i) => ({ name, values: p.heat[i]! }));
+export const heatSeries = (p: Period): ChartSeries[] => DAYS.map((name, i) => ({ name, values: p.heat[i] ?? [] }));
 
 const start = periods['30d'];
 
+/** The choice the page opens with. */
+const opening: { period: PeriodId } = { period: '30d' };
+
 export const data = {
-  period: '30d' as PeriodId,
+  ...opening,
   start,
   periodOptions: [{ value: '30d', label: '30 days' }, { value: '90d', label: '90 days' }, { value: '12m', label: '12 months' }],
   summary: start.summary,

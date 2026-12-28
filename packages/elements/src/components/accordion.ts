@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { Presence, regionTime, type TransitionEvents, type TransitionName } from '../transition';
 import { PmElement, defineElement } from '../base';
@@ -93,8 +94,8 @@ export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
   override render() {
     return html`<details class="pm-accordion-item" part="base" ?open=${this.open}
       data-transition=${this.#chosen ?? 'expand'}
-      @toggle=${(e: Event) => {
-        const open = (e.target as HTMLDetailsElement).open;
+      @toggle=${(e: On<HTMLDetailsElement>) => {
+        const { open } = e.currentTarget;
         // A details open from the start says so once as it is drawn: that is not an opening.
         if (this.#drawnOpen) this.#drawnOpen = false; else void (open ? this.#presence.opened() : this.#presence.hidden());
         // The browser has opened it, for a text that it found in there.

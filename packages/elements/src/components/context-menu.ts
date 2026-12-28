@@ -45,7 +45,8 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
   /** The `pm-menu` the `menu` attribute names, when it is on the page. */
   get menuElement(): PmMenu | null {
     const id = this.getAttribute('menu');
-    return (id ? this.getRootNode() as Document | ShadowRoot : null)?.querySelector?.(`#${CSS.escape(id!)}`) as PmMenu | null ?? null;
+    const root: Node & Partial<ParentNode> = this.getRootNode();
+    return id ? root.querySelector?.<PmMenu>(`#${CSS.escape(id)}`) ?? null : null;
   }
   /** The menu's `mobile` was written by this element, not by the page. */
   #carried = false;
@@ -81,8 +82,8 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
   #opened(m: PmMenu, detail: PmContextMenuEvents['pm-open']) {
     this.#unwatch?.();
     this.#shown = m;
-    const closed = (e: Event) => {
-      if ((e as ToggleEvent).newState !== 'closed') return;
+    const closed = (e: ToggleEvent) => {
+      if (e.newState !== 'closed') return;
       this.#unwatch?.();
       this.#shown = undefined;
       this.dispatchEvent(new CustomEvent<PmContextMenuEvents['pm-close']>('pm-close', { bubbles: true, composed: true }));
@@ -97,7 +98,7 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
     // The button is still down (Linux, macOS), or the finger (Android has a long press of its own).
     const down = e.buttons || this.#held;
     this.#held?.();
-    if (e.button === -1 || (e.clientX === 0 && e.clientY === 0)) { const r = (e.target as HTMLElement).getBoundingClientRect(); this.openAt(r.left + 8, r.bottom, e.target); }
+    if (e.button === -1 || (e.clientX === 0 && e.clientY === 0)) { const r = (e.target instanceof Element ? e.target : this).getBoundingClientRect(); this.openAt(r.left + 8, r.bottom, e.target); }
     else if (down) this.#press(e.clientX, e.clientY, e.target);
     else this.openAt(e.clientX, e.clientY, e.target);
   };
@@ -105,7 +106,7 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
     if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
       if (!this.menuElement || this.hasAttribute('disabled')) return;
       e.preventDefault();
-      const r = (e.target as HTMLElement).getBoundingClientRect();
+      const r = (e.target instanceof Element ? e.target : this).getBoundingClientRect();
       this.openAt(r.left + 8, r.top + Math.min(r.height, 32), e.target);
     }
   };

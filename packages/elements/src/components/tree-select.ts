@@ -1,21 +1,14 @@
+import type { On } from '../listener';
+import { msg as translate } from '../messages';
 import { composing, held } from '../composing';
-import { defaultMessage, msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { type Size, defineElement } from '../base';
 import { normalizeOptions, shownOptions } from '../choices';
-import { FieldValidity } from '../field-validity';
-import { PmFieldElement, toList } from './field-element';
+import { toList } from './field-element';
+import { PmNestedPicker } from '../nested-picker';
 import { ValueList } from '../value-list';
 import { lineIcon } from '../named-icon';
 import { CHECK } from '../shapes';
-import { enableSheetDrag } from '../sheet';
-import { attachBelow, hidePopup, showPopup } from '../floating';
-import { transitionSheet } from '../transition-sheet';
-import fieldCss from '../styles/field';
-import inputCss from '../styles/input';
-import listboxCss from '../styles/listbox';
-import pickersCss from '../styles/pickers';
-import sheetCss from '../styles/sheet';
 import type { TransitionName } from '../transition';
 
 export interface TreeOption { value: string; label: string; disabled?: boolean | undefined; children?: TreeOption[] }
@@ -44,15 +37,13 @@ export interface PmTreeSelectEvents { 'pm-change': { value: string; values: stri
  * @example <pm-tree-select label="Folder" name="folder" options='[{"value":"docs","label":"Documents","children":[{"value":"inv","label":"Invoices"}]}]'></pm-tree-select>
  * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its tree opens and closes (default scale, from the field; a phone sheet slides up).
  */
-export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
+export class PmTreeSelect extends PmNestedPicker<PmTreeSelectEvents> {
   static override componentName = 'tree-select';
-  static override shadowRootOptions = { ...PmFieldElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     options: { type: Array }, value: {}, values: { attribute: false, noAccessor: true, state: true }, multiple: { type: Boolean, reflect: true }, name: { reflect: true }, label: {}, placeholder: {},
     hint: {}, error: {}, size: { reflect: true }, required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     searchable: { type: Boolean }, expandAll: { type: Boolean, attribute: 'expand-all' }, hideLabel: { type: Boolean, attribute: 'hide-label' },
-    _open: { state: true }, _expanded: { state: true }, _active: { state: true }, _query: { state: true },
+    _expanded: { state: true }, _active: { state: true }, _query: { state: true },
   };
   /** How its popup opens and closes: the `transition` attribute. */
   declare transition?: TransitionName | undefined;
@@ -84,30 +75,15 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   declare searchable: boolean;
   /** Start with every branch open. */
   declare expandAll: boolean;
-  declare _open: boolean;
   declare _expanded: string[];
   declare _active: string;
   declare _query: string;
-  protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.#shown().length,
-    missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
-  });
-  /** The value when first connected (a move in the page is not a new default). */
-  #default?: string | undefined;
-  #detach?: (() => void) | undefined;
-
   constructor() {
     super();
     this.options = []; this.value = ''; this.multiple = false; this.label = 'Choose'; this.placeholder = 'Select…';
     this.required = false; this.disabled = false; this.searchable = false; this.expandAll = false; this.hideLabel = false;
-    this._open = false; this._expanded = []; this._active = ''; this._query = '';
+    this._expanded = []; this._active = ''; this._query = '';
   }
-  override connectedCallback() {
-    super.connectedCallback();
-    this.#default ??= this.value;
-    this.addEventListener('focusout', this.#onFocusOut);
-  }
-  override disconnectedCallback() { super.disconnectedCallback(); this.removeEventListener('focusout', this.#onFocusOut); this.#detach?.(); this.#detach = undefined; }
   /**
    * The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it
    * sets `value` (joined with commas); read `values` when an option's value can hold a comma. The list also holds a
@@ -125,10 +101,8 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     super.attributeChangedCallback(name, old, value);
   }
 
-  formResetCallback() { this.value = this.#default ?? ''; this.resetDone(); }
   protected override restore(text: string) { this.value = this.multiple ? this.#chosen.write(text) : text; }
 
-  #onFocusOut = () => { queueMicrotask(() => { if (!this.matches(':focus-within')) this.#close(); }); };
   get #options(): TreeOption[] { return normalizeOptions(this.options); }
   #all(list = this.#options, depth = 0, parent?: TreeOption): Row[] {
     return list.flatMap((option) => [{ option, depth, parent }, ...this.#all(option.children ?? [], depth + 1, option)]);
@@ -159,23 +133,18 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     const leaf = this.multiple ? undefined : hits.find((o) => !o.children?.length);
     return (leaf ?? hits[0] ?? rows[0])?.value ?? '';
   }
-  #open() {
-    if (this._open || this.off || this.readonly) return;
+  protected override answered() { return this.#shown().length > 0; }
+  protected override begin() {
     if (this.expandAll && !this._expanded.length) this._expanded = this.#all().filter((r) => r.option.children?.length).map((r) => r.option.value);
     // Open the branches that lead to the current choice, so it is visible.
     const chosen = this.values;
     const parents = this.#all().filter((r) => r.option.children?.length && leaves(r.option).some((v) => chosen.includes(v)) || (!this.multiple && this.#contains(r.option, chosen[0]))).map((r) => r.option.value);
     this._expanded = [...new Set([...this._expanded, ...parents])];
-    this._open = true;
     this._active = this.#first();
     if (this.searchable) this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('.pm-tree-search input')?.focus());
   }
   #contains(o: TreeOption, value: string | undefined): boolean { return !!value && (o.children ?? []).some((c) => c.value === value || this.#contains(c, value)); }
-  #close(focus = false) {
-    if (!this._open) return;
-    this._open = false; this._query = '';
-    if (focus) this.renderRoot.querySelector<HTMLElement>('button')?.focus();
-  }
+  protected override closeList(focus = false) { this._query = ''; super.closeList(focus); }
   #toggleBranch(v: string, open?: boolean) {
     const has = this._expanded.includes(v);
     if ((open ?? !has) === has) return;
@@ -204,12 +173,12 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     this.value = o.value;
     this.field.touch();
     this.emit('pm-change', { value: o.value, values: [o.value] });
-    this.#close(true);
+    this.closeList(true);
   }
-  #onKey = (e: KeyboardEvent) => {
+  protected override onKey = (e: KeyboardEvent) => {
     if (composing(e) || held(e)) return;
     if (!this._open) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); this.#open(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); this.openList(); }
       return;
     }
     const rows = this.#rows();
@@ -218,10 +187,10 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     const rtl = getComputedStyle(this).direction === 'rtl';
     const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
     const back = rtl ? 'ArrowRight' : 'ArrowLeft';
-    const inSearch = (e.target as HTMLElement).localName === 'input';
+    const inSearch = e.target instanceof HTMLInputElement;
     // These keys move in a search text; without one there is nothing to move in, and they are the tree's.
     const typed = inSearch && !!this._query;
-    const step = (dir: 1 | -1) => { for (let k = i + dir; k >= 0 && k < rows.length; k += dir) if (!rows[k]!.option.disabled) { this._active = rows[k]!.option.value; return; } };
+    const step = (dir: 1 | -1) => { for (let k = i + dir; k >= 0 && k < rows.length; k += dir) { const o = rows[k]?.option; if (o && !o.disabled) { this._active = o.value; return; } } };
     if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
     else if (e.key === 'Home' && !typed) { e.preventDefault(); this._active = rows.find((r) => !r.option.disabled)?.option.value ?? ''; }
@@ -229,8 +198,8 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     else if (e.key === forward && !typed) { e.preventDefault(); if (cur?.option.children?.length) { if (this._expanded.includes(cur.option.value)) step(1); else this.#toggleBranch(cur.option.value, true); } }
     else if (e.key === back && !typed) { e.preventDefault(); if (cur?.option.children?.length && this._expanded.includes(cur.option.value)) this.#toggleBranch(cur.option.value, false); else if (cur?.parent) this._active = cur.parent.value; }
     else if (e.key === 'Enter' || (e.key === ' ' && !inSearch)) { e.preventDefault(); if (cur) this.#choose(cur.option); }
-    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.#close(true); }
-    else if (e.key === 'Tab') this.#close();
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.closeList(true); }
+    else if (e.key === 'Tab') this.closeList();
   };
 
   protected override syncFormValue() {
@@ -243,37 +212,22 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   }
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
-    const popup = this.renderRoot.querySelector<HTMLElement>('.pm-listbox-popup');
-    const trigger = this.renderRoot.querySelector<HTMLElement>('button');
-    if (!popup || !trigger) return;
-    if (this._open) {
-      showPopup(popup);
-      this.#detach ??= attachBelow(popup, trigger, { sheet: true, drag: (el) => enableSheetDrag(el, () => this.#close(true)) });
-      this.renderRoot.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
-    } else { this.#detach?.(); this.#detach = undefined; hidePopup(popup); }
+    if (this.placeList()) this.renderRoot.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
   }
 
   override render() {
-    const [label, own] = this.named(this.label, 'Choose');
+    const name = this.named(this.label, 'Choose');
     const shown = this.#shown();
     const [first, ...more] = shown;
     const text = first && more.length ? translate(this, '{label} and {n} more', { label: first.label, n: more.length }) : first?.label;
     const rows = this._open ? this.#rows() : [];
     const searching = !!this.#search;
-    const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
-      <span class=${this.hideLabel || !own ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
-      <button type="button" class="pm-input pm-picker-trigger" part="base" data-size=${this.size ?? nothing} role="combobox" aria-haspopup="tree" aria-expanded=${String(this._open)} aria-controls="tree"
-        aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.off}
-        aria-activedescendant=${this._open && this._active && !this.searchable ? `t-${this._active}` : nothing}
-        @click=${() => (this._open ? this.#close() : this.#open())} @keydown=${this.#onKey}>
-        <span class="pm-picker-value" id="v" ?data-placeholder=${!text}>${text || defaultMessage(this, 'placeholder', this.placeholder, 'Select…')}</span>
-        ${shown.length > 1 ? html`<span class="pm-picker-count" aria-hidden="true">${shown.length}</span>` : nothing}
-      </button>
-      <div class="pm-listbox-popup pm-tree-panel" popover="manual" part="popup" @pointerdown=${(e: Event) => { if ((e.target as HTMLElement).localName !== 'input') e.preventDefault(); }}>
-        ${this.searchable ? html`<div class="pm-tree-search"><input class="pm-input" data-size="sm" type="search" placeholder=${translate(this, 'Search…')} aria-label=${translate(this, 'Search {label}', { label })} role="combobox" aria-expanded="true" aria-controls="tree"
+      ${this.trigger(name, 'tree', this._active && !this.searchable ? `t-${this._active}` : undefined, text, shown.length > 1 ? html`<span class="pm-picker-count" aria-hidden="true">${shown.length}</span>` : nothing)}
+      <div class="pm-listbox-popup pm-tree-panel" popover="manual" part="popup" @pointerdown=${(e: Event) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }}>
+        ${this.searchable ? html`<div class="pm-tree-search"><input class="pm-input" data-size="sm" type="search" placeholder=${translate(this, 'Search…')} aria-label=${translate(this, 'Search {label}', { label: name[0] })} role="combobox" aria-expanded="true" aria-controls="tree"
           aria-activedescendant=${this._active ? `t-${this._active}` : nothing} .value=${this._query}
-          @input=${(e: Event) => { this._query = (e.target as HTMLInputElement).value; this._active = this.#first(); }} @keydown=${this.#onKey} /></div>` : nothing}
+          @input=${(e: On<HTMLInputElement>) => { this._query = e.currentTarget.value; this._active = this.#first(); }} @keydown=${this.onKey} /></div>` : nothing}
         <ul class="pm-listbox" id="tree" role=${rows.length ? 'tree' : 'group'} aria-labelledby="l" aria-multiselectable=${this.multiple && rows.length ? 'true' : nothing}>
           ${rows.map(({ option: o, depth }) => {
             const branch = !!o.children?.length;

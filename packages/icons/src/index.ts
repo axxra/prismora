@@ -28,7 +28,8 @@ export interface IconOptions {
   strokeWidth?: number;
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ENTITIES[c] ?? c);
 
 /** SVG markup for an icon (safe for innerHTML / SSR). */
 export function icon(data: IconData, opts: IconOptions = {}): string {
@@ -52,7 +53,8 @@ export function iconElement(data: IconData, opts: IconOptions = {}): SVGSVGEleme
   if (!/^(<\w+( [\w-]+="[^"<>&]*")*\s*\/>)*$/.test(data.body)) {
     const t = document.createElement('template');
     t.innerHTML = markup;
-    return t.content.firstElementChild as SVGSVGElement;
+    const drawn = t.content.querySelector('svg');
+    if (drawn) return drawn;
   }
   const svg = document.createElementNS(SVG, 'svg');
   for (const [, tag = '', attributes = ''] of markup.matchAll(/<(\w+)\b([^<>]*)>/g)) {

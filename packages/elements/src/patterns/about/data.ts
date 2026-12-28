@@ -30,6 +30,21 @@ export const team: Member[] = [
   { name: 'Joan Clarke', role: 'Customer Success Lead', department: 'Customers', place: 'London' },
 ];
 
+const history: Milestone[] = [
+  { year: '2019', title: 'A spreadsheet too many', text: 'Emmy and Frances start Lumen after a planning meeting that needed four tools and two hours.', icon: 'sparkles', tone: 'accent' },
+  { year: '2020', title: 'The first hundred teams', text: 'Roadmaps and boards in one place, and a waiting list longer than the team could answer.', icon: 'users', tone: 'info' },
+  { year: '2022', title: 'Metrics beside the plan', text: 'Goals get the number they should move, and launches get a before and after.', icon: 'bar-chart', tone: 'success' },
+  { year: '2024', title: 'On every phone', text: 'The phone app ships with offline drafts, and half of all updates now come from it.', icon: 'smartphone', tone: 'secondary' },
+  { year: '2026', title: 'Twelve thousand teams', text: 'From two-person studios to public companies, in 90 countries.', icon: 'globe', tone: 'warning' },
+];
+
+const values: Value[] = [
+  { icon: 'eye', tone: 'accent', title: 'Show the work', text: 'Plans, numbers and mistakes are open inside the company by default.' },
+  { icon: 'timer', tone: 'secondary', title: 'Small and often', text: 'We ship every week, so no change is big enough to be scary.' },
+  { icon: 'heart', tone: 'success', title: 'Care for the reader', text: 'Every screen and every sentence is written for the person who has to use it.' },
+  { icon: 'leaf', tone: 'info', title: 'Here for the long run', text: 'Profitable since 2023, so we answer to customers, not to the next round.' },
+];
+
 export const data = {
   figures: [
     { value: 7, suffix: '', label: 'years of shipping every week' },
@@ -37,19 +52,8 @@ export const data = {
     { value: 14, suffix: '', label: 'countries we work from' },
     { value: 12000, suffix: '+', label: 'teams plan with Lumen' },
   ],
-  history: [
-    { year: '2019', title: 'A spreadsheet too many', text: 'Emmy and Frances start Lumen after a planning meeting that needed four tools and two hours.', icon: 'sparkles', tone: 'accent' },
-    { year: '2020', title: 'The first hundred teams', text: 'Roadmaps and boards in one place, and a waiting list longer than the team could answer.', icon: 'users', tone: 'info' },
-    { year: '2022', title: 'Metrics beside the plan', text: 'Goals get the number they should move, and launches get a before and after.', icon: 'bar-chart', tone: 'success' },
-    { year: '2024', title: 'On every phone', text: 'The phone app ships with offline drafts, and half of all updates now come from it.', icon: 'smartphone', tone: 'secondary' },
-    { year: '2026', title: 'Twelve thousand teams', text: 'From two-person studios to public companies, in 90 countries.', icon: 'globe', tone: 'warning' },
-  ] as Milestone[],
-  values: [
-    { icon: 'eye', tone: 'accent', title: 'Show the work', text: 'Plans, numbers and mistakes are open inside the company by default.' },
-    { icon: 'timer', tone: 'secondary', title: 'Small and often', text: 'We ship every week, so no change is big enough to be scary.' },
-    { icon: 'heart', tone: 'success', title: 'Care for the reader', text: 'Every screen and every sentence is written for the person who has to use it.' },
-    { icon: 'leaf', tone: 'info', title: 'Here for the long run', text: 'Profitable since 2023, so we answer to customers, not to the next round.' },
-  ] as Value[],
+  history,
+  values,
   departments,
   team,
   teamCount: `${team.length} people`,

@@ -50,10 +50,10 @@ export class PmAvatarGroup extends PmElement {
   #sized = new WeakSet<Element>();
 
   #layout() {
-    const items = [...this.children] as HTMLElement[];
+    const items = [...this.children];
     const max = this.max && this.max > 0 ? this.max : items.length;
     items.forEach((el, i) => {
-      el.hidden = i >= max;
+      el.toggleAttribute('hidden', i >= max);
       // The group's size goes to the avatars that have none of their own, and leaves with it.
       if (!this.#sized.has(el) && el.hasAttribute('size')) return;
       if (this.size) { el.setAttribute('size', this.size); this.#sized.add(el); }

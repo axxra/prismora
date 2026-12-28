@@ -35,7 +35,7 @@
   }
 
   let { ref = $bindable(), children, onPmChange, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmSignature, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', lineWidth: 'line-width', clearLabel: 'clear-label', hideLabel: 'hide-label', readonly: 'readonly' };
   const out = $derived(split(rest, ATTR));

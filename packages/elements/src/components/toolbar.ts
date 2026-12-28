@@ -4,6 +4,7 @@ import toolbarCss from '../styles/toolbar';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { composing } from '../composing';
 import { builtIn, parentScope } from '../locale';
+import { holds } from '../id-ref';
 import { afterTask } from '../look';
 import { nameHost } from '../named-host';
 import { fromLayer } from '../top-layer';
@@ -108,7 +109,7 @@ export class PmToolbar extends SafeHTMLElement {
   };
   #reset = () => this.#look()();
   #onFocus = (e: FocusEvent) => {
-    const item = this.items.find((i) => i.contains(e.target as Node));
+    const item = this.items.find((i) => holds(i, e.target));
     if (item) { this.#last = item; this.#reset(); }
   };
   /**
@@ -116,7 +117,7 @@ export class PmToolbar extends SafeHTMLElement {
    * with them. In a toolbar they go past every choice without choosing (as ARIA's radio group in a toolbar).
    */
   #onGroupKey = (e: KeyboardEvent) => {
-    if ((e.target as Element).matches('pm-toggle, pm-segment') && this.#onKey(e)) e.stopPropagation();
+    if (e.target instanceof Element && e.target.matches('pm-toggle, pm-segment') && this.#onKey(e)) e.stopPropagation();
   };
   /** Moves the focus for a key of the bar; whether it did. */
   #onKey = (e: KeyboardEvent): boolean => {
@@ -127,8 +128,8 @@ export class PmToolbar extends SafeHTMLElement {
     const step = e.key === next ? 1 : e.key === back ? -1 : 0;
     if (!step && e.key !== 'Home' && e.key !== 'End') return false;
     // One that was disabled under the focus is still where the keys start from.
-    const items = this.#controls.filter((c) => usable(c) || c.contains(e.target as Node));
-    const at = items.findIndex((i) => i.contains(e.target as Node));
+    const items = this.#controls.filter((c) => usable(c) || holds(c, e.target));
+    const at = items.findIndex((i) => holds(i, e.target));
     if (at < 0) return false;
     const to = items[step ? (at + step + items.length) % items.length : e.key === 'Home' ? 0 : items.length - 1];
     const field = e.composedPath()[0];

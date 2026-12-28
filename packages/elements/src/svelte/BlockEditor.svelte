@@ -4,6 +4,7 @@
   import type { ClassValue } from 'svelte/elements';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmBlockEditor } from '@prismora/elements/block-editor';
+  import type { EventOn } from '../own';
   import '#element/block-editor';
   import { followReset, give, ownEvent, split, start, type Given } from './props';
 
@@ -43,10 +44,9 @@ a demo and small pictures; give your own to store pictures on your server. */
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmUploadError, onPmInput, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmUploadError = (e: Event) => { if (!ownEvent(e)) return; onPmUploadError?.(e as CustomEvent); };
-  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmInput?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmUploadError = (e: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => { if (!ownEvent(e)) return; onPmUploadError?.(e); };
+  const handlePmInput = (e: EventOn<PmBlockEditor, 'pm-input'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmInput?.(e); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmBlockEditor, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', readonly: 'readonly', stats: 'stats' };
   let element: PmBlockEditor | undefined = $state();

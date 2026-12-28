@@ -63,6 +63,6 @@ export function subscribe(_email: string): Promise<void> {
 
 export const data = {
   releases,
-  latest: releases[0]!.version,
+  latest: releases[0]?.version ?? '',
 };
 export type ChangelogData = typeof data;

@@ -69,9 +69,9 @@ function restack(region: HTMLElement) {
   // Batch layout reads before offset writes so stacking does not reflow once per notification.
   const heights = toasts.map(({ el }) => el.offsetHeight);
   let offset = 0;
-  toasts.forEach(({ el }, i) => {
-    el.style.setProperty('--pm-toast-offset', `${offset}px`);
-    offset += heights[i]! + 8;
+  heights.forEach((height, i) => {
+    toasts[i]?.el.style.setProperty('--pm-toast-offset', `${offset}px`);
+    offset += height + 8;
   });
 }
 
@@ -97,7 +97,7 @@ function parts() {
   icon.ariaHidden = 'true';
   close.type = 'button';
   Object.assign(close.dataset, { variant: 'ghost', tone: 'neutral', size: 'xs', icon: '' });
-  close.append(drawIcon(`<path d="${CLOSE}"/>`));
+  close.append(drawIcon(CLOSE));
   return [icon, part('div', 'pm-toast-title'), part('div', 'pm-toast-body'), close] as const;
 }
 
@@ -130,7 +130,7 @@ export function toast(opts: ToastOptions | string): () => void {
     if (n.tone || n.title) current.loading = n.loading;
     const tone = current.tone ?? 'neutral';
     el.dataset['tone'] = tone;
-    icon.replaceChildren(current.loading ? part('span', 'pm-toast-spinner') : drawIcon(`<path d="${toneShape(tone)}"/>`));
+    icon.replaceChildren(current.loading ? part('span', 'pm-toast-spinner') : drawIcon(toneShape(tone)));
     title.textContent = current.title ?? '';
     body.textContent = current.description ?? '';
     body.hidden = !current.description;
@@ -236,7 +236,7 @@ export function toast(opts: ToastOptions | string): () => void {
 
   // Swipe sideways (touch or mouse drag) to dismiss.
   let sx = 0; let dragging = false; let pid = -1;
-  el.onpointerdown = (e) => { if ((e.target as Element).closest('button')) return; sx = e.clientX; pid = e.pointerId; dragging = false; };
+  el.onpointerdown = (e) => { if (e.target instanceof Element && e.target.closest('button')) return; sx = e.clientX; pid = e.pointerId; dragging = false; };
   el.onpointermove = (e) => {
     if (e.pointerId !== pid) return;
     const dx = e.clientX - sx;

@@ -1,3 +1,6 @@
+import type { PmSteps } from './steps';
+import { holds } from '../id-ref';
+import type { On } from '../listener';
 import { endless } from '../attribute-properties';
 import { composing } from '../composing';
 import toneCss from '../styles/tone';
@@ -28,13 +31,14 @@ export interface PmWizardEvents {
 }
 
 /** A field a step checks: a native control that takes part in validation, or a form-associated element. */
-type Field = Element & { willValidate?: boolean | undefined; checkValidity(): boolean; reportValidity(): boolean; validate?(): boolean };
+interface Checked { willValidate?: boolean | undefined; checkValidity(): boolean; reportValidity(): boolean; validate?(): boolean }
+type Field = Element & Checked;
 const isField = (el: Element): el is Field => {
-  const f = el as Partial<Field>;
+  const f: Element & Partial<Checked> = el;
   if (typeof f.checkValidity !== 'function' || typeof f.reportValidity !== 'function') return false;
   if (typeof f.willValidate === 'boolean') return f.willValidate;
   // An element that is form-associated but does not say whether it validates: it does unless it is disabled.
-  return (el.constructor as { formAssociated?: boolean | undefined }).formAssociated === true && !el.matches(':disabled');
+  return 'formAssociated' in el.constructor && el.constructor.formAssociated === true && !el.matches(':disabled');
 };
 
 /**
@@ -113,16 +117,15 @@ export class PmWizard extends PmElement<PmWizardEvents> {
 
   /** Check the fields of step `index` (default: the current one); `report` shows the messages, focuses the first invalid field and fires `pm-invalid`. */
   validate(index = this.#index, report = true): boolean {
-    const invalid = this.#fields(index).filter((f) => !f.checkValidity());
-    this.#mark(index, invalid.length > 0);
-    if (!invalid.length) return true;
+    const [first, ...others] = this.#fields(index).filter((f) => !f.checkValidity());
+    this.#mark(index, !!first);
+    if (!first) return true;
     if (report) {
       // Every invalid field shows its message; the first one is also focused and announced.
-      for (const f of invalid.slice(1)) f.validate?.();
+      for (const f of others) f.validate?.();
       // A Prismora field shows its own message and is described by it: focus it, without the browser's popup on top.
       // A native control has only the popup.
-      const first = invalid[0]!;
-      if (first.validate) { first.validate(); (first as Element as HTMLElement).focus(); } else first.reportValidity();
+      if (first.validate) { first.validate(); if (first instanceof HTMLElement) first.focus(); } else first.reportValidity();
       this.emit('pm-invalid', { index });
     }
     return false;
@@ -175,7 +178,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
     if (e.key !== 'Enter' || e.defaultPrevented || composing(e) || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return false;
     const target = e.composedPath()[0];
     if (!(target instanceof HTMLInputElement) || ['button', 'submit', 'reset', 'checkbox', 'radio', 'file', 'color', 'range'].includes(target.type)) return false;
-    return this._steps.some((s) => s.contains(e.target as Node));
+    return this._steps.some((s) => holds(s, e.target));
   }
   #claim = (e: KeyboardEvent) => { if (this.#mine(e)) claimEnter(e); };
   #onKey = (e: KeyboardEvent) => {
@@ -229,11 +232,11 @@ export class PmWizard extends PmElement<PmWizardEvents> {
     const step = steps[at];
     const last = at >= steps.length - 1;
     return html`<div class="pm-wizard" part="base" role="group" aria-label=${this.label ?? nothing}>
-      <pm-steps part="steps" .current=${at} clickable label=${this.#t('steps')} @pm-change=${(e: CustomEvent<{ index: number }>) => {
+      <pm-steps part="steps" .current=${at} clickable label=${this.#t('steps')} @pm-change=${(e: On<PmSteps, CustomEvent<{ index: number }>>) => {
         // The indicator's own event stays inside: the wizard fires its own.
         e.stopPropagation();
         const want = e.detail.index;
-        (e.target as HTMLElement & { current: number }).current = at;
+        e.currentTarget.current = at;
         if (!this.goTo(want)) this.requestUpdate();
       }}>
         ${steps.map((s) => html`<pm-step label=${s.label ?? ''} description=${s.description ?? nothing} status=${this._invalid.has(s) ? 'error' : nothing}></pm-step>`)}

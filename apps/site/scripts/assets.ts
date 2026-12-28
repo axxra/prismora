@@ -11,17 +11,19 @@
  *
  *   bun scripts/assets.ts         (run by `bun run dev` and `bun run build`)
  */
+import { isKey } from '@prismora/elements/utils/validate';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { generatedFiles } from './generated-files.ts';
 import { PATTERNS } from '@prismora/elements/patterns';
-import { FONT_PAIRINGS, type FontPairingId, pairingFonts } from '@prismora/fonts';
+import { scriptJson } from '@prismora/elements/theme';
+import { FONT_PAIRINGS, pairingFonts } from '@prismora/fonts';
 import type { IconData } from '@prismora/icons';
 import * as BRANDS from '@prismora/icons/brands';
 import { BRAND_ICONS, ICON_WORDS } from '@prismora/icons/meta';
-import { CATEGORIES, TOP_LEVEL } from '../src/lib/api.ts';
+import { CATEGORIES, COMPONENTS, TOP_LEVEL } from '../src/lib/api.ts';
 import { indexablePages, ogSlug } from '../src/lib/seo.ts';
 import { renderIcon, renderOg } from '../src/lib/server/og.ts';
 import { SITE_THEMES_CSS, SITE_THEMES_FILE, SITE_THEMES_PATH } from '../src/lib/server/site-themes.ts';
@@ -100,9 +102,10 @@ function linkedCss(file: string): string {
 const pairingFontsHref: Record<string, string> = {};
 // The pairing the layout imports is in every page's stylesheet: a second copy of its rules would fetch its fonts twice.
 const layout = readFileSync(join(SITE, 'src/routes/+layout.tsx'), 'utf8');
-const inPage = [...layout.matchAll(/import '@prismora\/fonts\/pairing-([a-z0-9-]+)\.css'/g)].flatMap((m) => pairingFonts(m[1] as FontPairingId));
+const inPage = [...layout.matchAll(/import '@prismora\/fonts\/pairing-([a-z0-9-]+)\.css'/g)].flatMap(([, id = '']) => (isKey(FONT_PAIRINGS, id) ? pairingFonts(id) : []));
 if (!inPage.length) throw new Error('src/routes/+layout.tsx imports no @prismora/fonts pairing: say which fonts every page has');
-for (const id of Object.keys(FONT_PAIRINGS) as FontPairingId[]) {
+for (const id of Object.keys(FONT_PAIRINGS)) {
+  if (!isKey(FONT_PAIRINGS, id)) continue;
   if (pairingFonts(id).every((font) => inPage.includes(font))) continue;
   const text = withoutComments(linkedCss(require.resolve(`@prismora/fonts/pairing-${id}.css`)))
     .replace(/\n\s*\n/g, '\n')
@@ -144,7 +147,7 @@ if (!modulesOnly) {
 
   // Brand marks: the index the icons page fetches, and each mark as its own file (drawn as a CSS mask).
   const brandDir = join(STATIC, 'docs/icons/brand');
-  const byName = new Map(Object.values(BRANDS as unknown as Record<string, IconData>).map((d) => [d.name, d]));
+  const byName = new Map(Object.values<IconData>(BRANDS).map((d) => [d.name, d]));
   for (const b of BRAND_ICONS) {
     const d = byName.get(b.name);
     if (d) write(join(brandDir, `${b.name}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${d.body}</svg>`);
@@ -181,17 +184,16 @@ const categories = CATEGORIES.map((category) => ({
 }));
 write(
   join(GENERATED, 'component-groups.ts'),
-  `// Written by scripts/assets.ts. Do not edit.\nexport const COMPONENT_GROUPS = ${JSON.stringify(categories)};\n`,
+  `// Written by scripts/assets.ts. Do not edit.\nexport const COMPONENT_GROUPS = ${scriptJson(categories)};\n`,
 );
 
 // Generated modules.
-const manifest = JSON.parse(readFileSync(require.resolve('@prismora/elements/components.json'), 'utf8')) as { components: { tag: string; module: string }[] };
 write(
   join(GENERATED, 'element-loaders.ts'),
-  `// Written by scripts/assets.ts from @prismora/elements/components.json. Do not edit.\nconst LOADERS: Record<string, () => Promise<unknown>> = {\n${manifest.components.map((c) => `  ${JSON.stringify(c.tag)}: () => import(${JSON.stringify(c.module)}),`).join('\n')}\n};\nexport default LOADERS;\n`,
+  `// Written by scripts/assets.ts from @prismora/elements/components.json. Do not edit.\nconst LOADERS: Record<string, () => Promise<unknown>> = {\n${COMPONENTS.map((c) => `  ${scriptJson(c.tag)}: () => import(${scriptJson(c.module)}),`).join('\n')}\n};\nexport default LOADERS;\n`,
 );
 write(
   join(GENERATED, 'assets.ts'),
-  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${JSON.stringify(cssHref)};\nexport const PREVIEW_CSS_HREF = ${JSON.stringify(previewHref)};\nexport const FRONT_CSS_HREFS: Readonly<Record<string, readonly string[]>> = ${JSON.stringify(frontHrefs)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${JSON.stringify(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${JSON.stringify(SITE_THEMES_PATH)};\n`,
+  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${scriptJson(cssHref)};\nexport const PREVIEW_CSS_HREF = ${scriptJson(previewHref)};\nexport const FRONT_CSS_HREFS: Readonly<Record<string, readonly string[]>> = ${scriptJson(frontHrefs)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${scriptJson(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${scriptJson(SITE_THEMES_PATH)};\n`,
 );
 console.log(modulesOnly ? `assets: modules, in ${Math.round(performance.now() - started)} ms` : `assets: ${BRAND_ICONS.length} brand marks, ${indexablePages().length} preview images, in ${Math.round(performance.now() - started)} ms`);

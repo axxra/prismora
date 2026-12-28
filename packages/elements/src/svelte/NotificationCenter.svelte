@@ -35,14 +35,14 @@
   }
 
   let { ref = $bindable(), children, onPmSelect, onPmRead, onPmOpen, onPmClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, footer, ...rest }: Props = $props();
-  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
-  const handlePmRead = (e: Event) => { if (!ownEvent(e)) return; onPmRead?.(e as CustomEvent); };
-  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
+  const handlePmSelect = (e: CustomEvent<EventDetail<PmNotificationCenter, 'pm-select'>>) => { if (!ownEvent(e)) return; onPmSelect?.(e); };
+  const handlePmRead = (e: CustomEvent<EventDetail<PmNotificationCenter, 'pm-read'>>) => { if (!ownEvent(e)) return; onPmRead?.(e); };
+  const handlePmOpen = (e: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open'>>) => { if (!ownEvent(e)) return; onPmOpen?.(e); };
+  const handlePmClose = (e: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => { if (!ownEvent(e)) return; onPmClose?.(e); };
+  const handlePmOpenStart = (e: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-start'>>) => { if (!ownEvent(e)) return; onPmOpenStart?.(e); };
+  const handlePmOpenEnd = (e: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-end'>>) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e); };
+  const handlePmCloseStart = (e: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-start'>>) => { if (!ownEvent(e)) return; onPmCloseStart?.(e); };
+  const handlePmCloseEnd = (e: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-end'>>) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { open: 'open' };
   let element: PmNotificationCenter | undefined = $state();

@@ -32,8 +32,8 @@
   }
 
   let { ref = $bindable(), children, onPmRemove, onPmChange, start, ...rest }: Props = $props();
-  const handlePmRemove = (e: Event) => { if (!ownEvent(e)) return; if (onPmRemove) e.preventDefault(); onPmRemove?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmRemove = (e: CustomEvent<EventDetail<PmTag, 'pm-remove'>>) => { if (!ownEvent(e)) return; if (onPmRemove) e.preventDefault(); onPmRemove?.(e); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmTag, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { iconStart: 'icon-start', removable: 'removable', selectable: 'selectable', selected: 'selected', disabled: 'disabled' };
   const out = $derived(split(rest, ATTR));

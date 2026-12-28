@@ -32,7 +32,7 @@
   }
 
   let { ref = $bindable(), children, onPmZoomChange, ...rest }: Props = $props();
-  const handlePmZoomChange = (e: Event) => { if (!ownEvent(e)) return; onPmZoomChange?.(e as CustomEvent); };
+  const handlePmZoomChange = (e: CustomEvent<EventDetail<PmZoom, 'pm-zoom-change'>>) => { if (!ownEvent(e)) return; onPmZoomChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { hideControls: 'hide-controls', zoomInLabel: 'zoom-in-label', zoomOutLabel: 'zoom-out-label', resetLabel: 'reset-label' };
   const out = $derived(split(rest, ATTR));

@@ -231,6 +231,12 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   (`tests/treeshake.test.ts`, `tests/budget.test.ts`) are recorded: a higher number fails, a lower one must be
   written down. Never raise one to make a change pass; make the change smaller. Checks: the same tests, in
   `bun run test` and so in the preflight.
+- **Nothing is told to the type checker.** `any`, casts, `!`, suppressed errors, guards that check nothing and `JSON.parse`
+  taken as a type are counted per area from the syntax tree, generated files too (`tools/types.test.ts`), and so are
+  files over 800 lines, functions over 120 and repeated blocks (`tools/maintainability.test.ts`). These counts only
+  fall as well. Write a guard, `instanceof`, a typed query, `satisfies` or a `Map` instead. `bun tools/type-escapes.ts
+  <area>` and `bun tools/maintainability.ts` list each place. An area without `any` and `!` is held there by Biome
+  too (`noExplicitAny`, `noNonNullAssertion` in `biome.json`): add an area to that list when its count is 0.
 - **Strict types for apps.** The package ships its TypeScript, so an app checks it with the app's settings:
   `tests/consumer` type-checks every entry with the strictest ones (`exactOptionalPropertyTypes`,
   `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, …) in `bun run typecheck`; `tools/consumer-types.test.ts`
@@ -342,7 +348,8 @@ holds, or validity; tried again opened, emptied, filled, on a phone and in nativ
 A list or a number that two files must agree on is derived, not retyped: the type comes from the list
 (`export const SURFACES = [...] as const; type Surface = (typeof SURFACES)[number]`), and sites, the CLI and the MCP
 server import the list. Where deriving is not possible (prose in READMEs, CI matrices, hand-written registries),
-`packages/mcp/test/drift.test.ts` compares the copies and names the file to edit.
+`packages/mcp/test/drift.test.ts` compares the copies and names the file to edit. `packages/mcp/test/prose.test.ts`
+reads the sentences: names, attributes, defaults, ranges and versions that the docs and the comments state.
 
 Server data (`remote.ts`): elements that list or search data take `src` (URL template, `{query}` / `{value}`
 placeholders, JSON response) **or** a `loader` property (`async (query, { signal }) => data`), a `*-path` attribute
@@ -381,7 +388,8 @@ Rules that tests enforce:
   `exports` path of a published package is named in a README or on the site (or in `NOT_FOR_APPS` there, with who
   imports it), every command and option of `prismora --help` is in `/docs/cli` and no other, the
   helpers list of `/components/utilities` matches `packages/elements/src/utils`, and every release with a Migration
-  note has its section in the upgrade guide. A sample works as printed (`apps/site/test/docs-samples.test.ts`): the
+  note has its section in the upgrade guide. A sample works as printed: `tools/check-samples.ts` (in `bun run typecheck`) compiles its
+  scripts and validates its markup, `tests/basics.test.ts` draws it, and in `apps/site/test/docs-samples.test.ts` the
   sheet of each class it shows is named on the page, and its icons are registered there.
 - Every site page, desktop and phone (`tests/site-crawl.test.ts`): no script errors, no broken links or anchors,
   no leaked `undefined`/`[object Object]`/raw Markdown, one h1, unique ids, no sideways scrolling on phones.

@@ -121,7 +121,8 @@ ${palette}${opts.after ? `\n${opts.after}` : ''}`;
  * in the bar's start an avatar that shows only beside a phone's tab bar, where the sidebar is not drawn.
  */
 function workspaceButton(slot: '' | 'start'): string {
-  const ws = shellData.workspaces.find((w) => w.id === shellData.current)!;
+  const ws = shellData.workspaces.find((w) => w.id === shellData.current);
+  if (!ws) throw new Error(`No workspace ${shellData.current}`);
   // The workspace's name, drawn or only read out, names the button: the avatar beside it would say it twice.
   const avatar = `<pm-avatar slot="start" aria-hidden="true" name="${ws.name}" size="sm" shape="square"></pm-avatar>`;
   // The menu sits in the bar, which every presentation draws (a tab bar hides the rest of the sidebar).

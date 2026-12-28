@@ -1,3 +1,4 @@
+import { isRecord } from '@prismora/elements/utils/validate';
 import { computed, currentScope, type ReadonlySignal, signal } from 'fyrqo';
 import { hashId, page, pathOf } from '#lib/app-state.ts';
 import { deep } from '#lib/reactive.ts';
@@ -9,6 +10,8 @@ export interface Release { id: string; version: string; date: string | undefined
 const browser = typeof document !== 'undefined';
 const LIST_KEY = Symbol.for('prismora.site.releases');
 const NONE: Release[] = [];
+const isRelease = (v: unknown): v is Release => isRecord(v) && typeof v.id === 'string' && typeof v.version === 'string' && Array.isArray(v.sections);
+const listOfReleases = (v: unknown): Release[] => (Array.isArray(v) ? v.filter(isRelease) : NONE);
 /** Counts client navigations: the page that came in may be the changelog, with its list. */
 const read = signal(0);
 let parsed: { raw: string; list: Release[] } = { raw: '', list: NONE };
@@ -26,12 +29,12 @@ export function setServerReleases(list: Release[]): void {
  * scroll position and the focus, where a list in its props had it replaced on the way in and out of the changelog.
  */
 export function releases(): Release[] {
-  if (!browser) return (currentScope()?.data.get(LIST_KEY) as Release[] | undefined) ?? NONE;
+  if (!browser) return listOfReleases(currentScope()?.data.get(LIST_KEY));
   void read.value;
   const raw = document.querySelector('[data-releases]')?.getAttribute('data-releases') ?? '';
   if (!raw) return NONE;
   // The same list for the same text: its rows in the menu are kept by identity.
-  if (raw !== parsed.raw) parsed = { raw, list: JSON.parse(raw) as Release[] };
+  if (raw !== parsed.raw) parsed = { raw, list: listOfReleases(JSON.parse(raw)) };
   return parsed.list;
 }
 

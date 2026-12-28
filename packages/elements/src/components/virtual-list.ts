@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { endless } from '../attribute-properties';
 import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
@@ -73,8 +74,8 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
   }
 
   override firstUpdated() {
-    const box = this.renderRoot.querySelector<HTMLElement>('.pm-vlist')!;
-    if (typeof ResizeObserver === 'undefined') return;
+    const box = this.renderRoot.querySelector<HTMLElement>('.pm-vlist');
+    if (!box || typeof ResizeObserver === 'undefined') return;
     this.#resize = new ResizeObserver(() => { this._view = Math.max(VIEW, box.clientHeight); });
     this.#resize.observe(box);
   }
@@ -85,8 +86,8 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
     this.renderRoot.querySelector('.pm-vlist')?.scrollTo({ top: Math.max(0, Math.min(index, this.items.length - 1)) * this.itemHeight, behavior });
   }
 
-  #onScroll = (e: Event) => {
-    const box = e.currentTarget as HTMLElement;
+  #onScroll = (e: On<HTMLElement>) => {
+    const box = e.currentTarget;
     this._top = box.scrollTop;
     this.#tell(this.#atEnd(box));
   };
@@ -109,8 +110,8 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
     const count = box ? this.#atEnd(box) : 0;
     return () => this.#tell(count);
   };
-  #onKey = (e: KeyboardEvent) => {
-    const box = e.currentTarget as HTMLElement;
+  #onKey = (e: On<HTMLElement, KeyboardEvent>) => {
+    const box = e.currentTarget;
     if (e.defaultPrevented || e.isComposing || !(e.target instanceof HTMLElement)) return;
     const row = e.target.dataset['index'];
     const last = this.items.length - 1;
@@ -132,7 +133,7 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
     void this.updateComplete.then(() => box.querySelector<HTMLElement>(`[data-index="${next}"]`)?.focus({ preventScroll: true }));
   };
   #text(item: unknown): string {
-    return item !== null && typeof item === 'object' ? String((item as { label?: unknown }).label ?? '') : String(item ?? '');
+    return String((item !== null && typeof item === 'object' ? 'label' in item && item.label : item) ?? '');
   }
 
   override render() {

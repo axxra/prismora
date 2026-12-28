@@ -1,13 +1,14 @@
+import type { On } from '../listener';
 import { appUrl } from '../safe-url';
 import toneCss from '../styles/tone';
 import { msg as translate } from '../messages';
-import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { say } from '../announce';
 import { PmElement, defineElement } from '../base';
 import { countLabel, formatCount } from '../count';
 import { elementLocale } from '../locale';
-import { namedIcon } from '../named-icon';
+import { lineIcon, namedIcon } from '../named-icon';
 import { fallbackPosition } from '../position';
 import { enableSheetDrag, isCompact } from '../sheet';
 import { showFilled, slotHidden } from '../slot';
@@ -35,10 +36,8 @@ export interface PmNotificationCenterEvents extends TransitionEvents {
   'pm-close': void;
 }
 
-// The paths are `svg` templates: in an `html` one they would be HTML elements, which draw nothing.
-const icon = (body: SVGTemplateResult) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-const BELL = icon(svg`<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>`);
-const CHECKS = icon(svg`<path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path>`);
+const BELL = lineIcon('M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0');
+const CHECKS = lineIcon('M18 6L7 17l-5-5M22 10l-7.5 7.5L13 16');
 
 /**
  * Notification center: a bell with the unread count that opens a panel of notifications grouped by day.
@@ -140,7 +139,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     if (!panel) return;
     const shown = panel.matches(':popover-open');
     if (this.open && !shown) {
-      try { (panel.showPopover as (o?: { source?: HTMLElement | undefined }) => void)({ source: this.#trigger ?? undefined }); } catch { try { panel.showPopover(); } catch { /* no popover support */ } }
+      try { panel.showPopover(this.#trigger ? { source: this.#trigger } : undefined); } catch { try { panel.showPopover(); } catch { /* no popover support */ } }
     } else if (!this.open && shown && changed.get('open')) {
       // One that starts closed closes nothing: the bell opens its panel without a script too.
       try { panel.hidePopover(); } catch { /* already closed */ }
@@ -148,8 +147,8 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
   }
 
   /** Sheet or panel, decided before the first frame so it never jumps. */
-  #onBefore = (e: ToggleEvent) => {
-    const panel = e.currentTarget as HTMLElement;
+  #onBefore = (e: On<HTMLElement, ToggleEvent>) => {
+    const panel = e.currentTarget;
     if (e.newState !== 'open') return;
     if (isCompact(this)) {
       panel.setAttribute('data-sheet', '');
@@ -157,16 +156,16 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     } else panel.removeAttribute('data-sheet');
   };
 
-  #onToggle = (e: ToggleEvent) => {
+  #onToggle = (e: On<HTMLElement, ToggleEvent>) => {
     const open = e.newState === 'open';
-    const panel = e.currentTarget as HTMLElement;
+    const panel = e.currentTarget;
     if (open && !panel.hasAttribute('data-sheet') && this.#trigger) fallbackPosition(panel, this.#trigger, 'bottom');
     if (open !== this.open) this.open = open;
     // Closed with focus inside (Escape, a choice): it goes back to the bell, not to the page.
-    if (!open && panel.contains((this.renderRoot as ShadowRoot).activeElement)) this.#trigger?.focus();
+    if (!open && holdsFocus(panel)) this.#trigger?.focus();
     // Opened before the script came, on a page from a server (`visitor.ts` tells of it): they may be in a field by now.
     const elsewhere = !e.isTrusted && document.activeElement !== document.body && !holdsFocus(this);
-    if (open && !elsewhere && !panel.contains((this.renderRoot as ShadowRoot).activeElement)) {
+    if (open && !elsewhere && !holdsFocus(panel)) {
       // Focus goes to the first notification (or the panel's first button), as it does into a menu.
       const first = panel.querySelector<HTMLElement>('.pm-notify-hit') ?? panel.querySelector<HTMLElement>('button:not([disabled])');
       first?.focus();
@@ -183,7 +182,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
     const hits = [...(this.#panel?.querySelectorAll<HTMLElement>('.pm-notify-hit') ?? [])];
     if (!hits.length) return;
-    const at = hits.indexOf((this.renderRoot as ShadowRoot).activeElement as HTMLElement);
+    const at = hits.findIndex(holdsFocus);
     const to = e.key === 'Home' ? 0 : e.key === 'End' ? hits.length - 1 : e.key === 'ArrowDown' ? Math.min(hits.length - 1, at + 1) : Math.max(0, at < 0 ? 0 : at - 1);
     e.preventDefault();
     hits[to]?.focus();

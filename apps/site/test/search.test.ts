@@ -3,6 +3,7 @@ import { commandScore } from '@prismora/elements/command';
 import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { isSearchItem } from '../src/lib/names';
 import { searchIndex } from '../src/lib/server/search-index';
 
 const ROUTES = join(import.meta.dir, '../src/routes');
@@ -27,6 +28,11 @@ const ANSWERS: Record<string, string> = {
 };
 
 describe('site search', () => {
+  test('the palette takes every entry of the index', () => {
+    const items: unknown = JSON.parse(JSON.stringify(INDEX));
+    expect(Array.isArray(items) && items.filter((item) => !isSearchItem(item))).toEqual([]);
+  });
+
   test.each(Object.entries(ANSWERS))('"%s" finds %s among the first three', (query, page) => {
     const [first, second, third] = results(query);
     expect([first, second, third].map((href) => href?.split('#')[0])).toContain(page);

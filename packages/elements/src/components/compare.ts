@@ -1,3 +1,5 @@
+import { arrowIcon } from '../named-icon';
+import type { On } from '../listener';
 import { endless } from '../attribute-properties';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
@@ -48,8 +50,8 @@ export class PmCompare extends PmElement<PmCompareEvents> {
     this.value = 50; this.step = 5;
   }
 
-  #set(e: Event, done: boolean) {
-    this.value = Number((e.target as HTMLInputElement).value);
+  #set(e: On<HTMLInputElement>, done: boolean) {
+    this.value = Number(e.currentTarget.value);
     this.emit(done ? 'pm-change' : 'pm-input', { value: this.value });
   }
 
@@ -61,11 +63,11 @@ export class PmCompare extends PmElement<PmCompareEvents> {
       ${this.beforeLabel ? html`<span class="pm-compare-tag" data-side="before" aria-hidden="true">${this.beforeLabel}</span>` : nothing}
       ${this.afterLabel ? html`<span class="pm-compare-tag" data-side="after" aria-hidden="true">${this.afterLabel}</span>` : nothing}
       <div class="pm-compare-line"><span class="pm-compare-handle" part="handle">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" /></svg>
+        ${arrowIcon('M9 7l-5 5 5 5M15 7l5 5-5 5')}
       </span></div>
       <input class="pm-compare-range" type="range" min="0" max="100" step=${this.step} .value=${live(String(value))}
         aria-label=${this.label ?? translate(this, 'Compare')} aria-valuetext=${translate(this, '{value}% {label}', { value: Math.round(value), label: this.beforeLabel ?? translate(this, 'before') })}
-        @input=${(e: Event) => this.#set(e, false)} @change=${(e: Event) => this.#set(e, true)} />
+        @input=${(e: On<HTMLInputElement>) => this.#set(e, false)} @change=${(e: On<HTMLInputElement>) => this.#set(e, true)} />
     </div>`;
   }
 }

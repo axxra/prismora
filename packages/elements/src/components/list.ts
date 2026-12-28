@@ -1,3 +1,5 @@
+import { closestTarget } from '../id-ref';
+import type { On } from '../listener';
 import { appUrl } from '../safe-url';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -143,7 +145,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
     return this.renderRoot.querySelector<HTMLElement>(`.pm-list-actions[data-side="${side}"]`)?.offsetWidth ?? 0;
   }
   #onFocus = (e: FocusEvent) => {
-    const slot = (e.target as Element).closest?.('[slot^="swipe-"]')?.getAttribute('slot');
+    const slot = closestTarget(e, '[slot^="swipe-"]')?.getAttribute('slot');
     if (slot === 'swipe-start' || slot === 'swipe-end') this.open = slot === 'swipe-start' ? 'start' : 'end';
   };
   #outside = (e: Event) => { if (!e.composedPath().includes(this)) this.close(); };
@@ -155,7 +157,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
     const base = this.open === 'start' ? max : this.open === 'end' ? min : 0;
     this.#start = { x: e.clientX, y: e.clientY, base, id: e.pointerId, dir: this.#dir, max, min, swiping: false };
   };
-  #onMove = (e: PointerEvent) => {
+  #onMove = (e: On<HTMLElement, PointerEvent>) => {
     const s = this.#start;
     if (!s || e.pointerId !== s.id) return;
     const dx = (e.clientX - s.x) * s.dir, dy = e.clientY - s.y;
@@ -163,7 +165,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { this.#start = undefined; return; } // scrolling the page
       if (Math.abs(dx) < 8) return;
       s.swiping = true;
-      try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* pointer already released */ }
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already released */ }
     }
     const { max, min } = s;
     let x = s.base + dx;
@@ -187,12 +189,12 @@ export class PmListItem extends PmElement<PmListItemEvents> {
   #onClick = {
     handleEvent: (e: Event) => {
       if (this.#swiped) { this.#swiped = false; e.preventDefault(); e.stopPropagation(); return; }
-      if ((e.target as Element).closest?.('.pm-list-more')) {
+      if (closestTarget(e, '.pm-list-more')) {
         e.stopPropagation(); // The row under it does nothing with this click.
         const sides = (['end', 'start'] as const).filter((side) => this.#width(side));
         this.open = sides[this.open ? sides.indexOf(this.open) + 1 : 0] ?? null;
       }
-      else if ((e.target as Element).closest?.('[slot^="swipe-"]')) queueMicrotask(() => this.close());
+      else if (closestTarget(e, '[slot^="swipe-"]')) queueMicrotask(() => this.close());
       // A tap on an open row closes it instead of activating it.
       else if (this.open) { e.preventDefault(); e.stopPropagation(); this.close(); }
     },

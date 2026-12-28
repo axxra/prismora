@@ -139,19 +139,22 @@ function run(code: string, rules: Rule[]): string {
 function tag(text: string): string {
   const m = /^(<\/?)([^\s/>]+)([\s\S]*?)(\/?>)$/.exec(text);
   if (!m) return esc(text);
-  const attrs = run(m[3]!, [
+  const [, open = '', name = '', inner = '', close = ''] = m;
+  const attrs = run(inner, [
     ['s', token(/"[^"]*"|'[^']*'/y)],
     ['e', token(/\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}/y), (t) => `<span class="t-e">${run(t, js)}</span>`],
     ['a', token(/[^\s=>/"'{}]+/y)],
   ]);
-  return `${span('p', m[1]!)}${span('x', m[2]!)}${attrs}${span('p', m[4]!)}`;
+  return `${span('p', open)}${span('x', name)}${attrs}${span('p', close)}`;
 }
 const TAG = /<\/?[A-Za-z][\w:.-]*(?:\s+(?:[^\s<=>/"'{}]+(?:=(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^\s"'=<>`{][^\s"'=<>`]*))?|\{[^{}]*\}))*\s*\/?>/y;
+/** A block with a language of its own, in its tags. */
+const block = (parts: RegExp, rules: Rule[]) => (text: string) => { const [, open = '', inner = '', close = ''] = parts.exec(text) ?? []; return tag(open) + run(inner, rules) + tag(close); };
 const markup: Rule[] = [
   ['c', until(/<!--/y, /--!?>/g)],
   // <script> and <style> blocks use their own language
-  ['', until(/<script\b[^<>]*>/iy, /<\/script\b[^<>]*>/gi), (t) => { const m = /^(<script\b[^<>]*>)([\s\S]*)(<\/script\b[^<>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, js) + tag(m[3]!); }],
-  ['', until(/<style\b[^<>]*>/iy, /<\/style\b[^<>]*>/gi), (t) => { const m = /^(<style\b[^<>]*>)([\s\S]*)(<\/style\b[^<>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, css) + tag(m[3]!); }],
+  ['', until(/<script\b[^<>]*>/iy, /<\/script\b[^<>]*>/gi), block(/^(<script\b[^<>]*>)([\s\S]*)(<\/script\b[^<>]*>)$/i, js)],
+  ['', until(/<style\b[^<>]*>/iy, /<\/style\b[^<>]*>/gi), block(/^(<style\b[^<>]*>)([\s\S]*)(<\/style\b[^<>]*>)$/i, css)],
   ['', token(TAG), tag],
   ['k', token(/\{[#:/@][a-z]+|\{\/[a-z]+\}/y)],
 ];

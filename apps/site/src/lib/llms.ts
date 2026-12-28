@@ -12,8 +12,13 @@ import { REPO_URL } from '@prismora/elements/version'
 const SITE = SITE_INFO.url;
 
 // The lists below are read from where they are defined, so the rules cannot name a value that does not exist (or miss one).
-const SURFACE_NAMES = MANIFEST.contextAttributes.surface!;
-const context = (name: string) => `${name} (${MANIFEST.contextAttributes[name]!.join('|')})`;
+const valuesOf = (name: string): readonly string[] => {
+  const values = MANIFEST.contextAttributes[name];
+  if (!values) throw new Error(`No context attribute is called ${name}`);
+  return values;
+};
+const SURFACE_NAMES = valuesOf('surface');
+const context = (name: string) => `${name} (${valuesOf(name).join('|')})`;
 const STYLE = [...STYLE_CONTROLS, ...STYLE_COLORS];
 const styleKeys = STYLE_GROUPS.map((g) => `${g}: { ${STYLE.filter((c) => c.group === g).map((c) => c.key).join(', ')} }`).join(', ');
 const styleTokens = STYLE_GROUPS.map((g) => STYLE.filter((c) => c.group === g).map((c) => c.token).join(', ')).join('; ');
@@ -64,7 +69,8 @@ export const RULES = `## Rules for agents
 export function llmsIndex(): string {
   const docs = DOC_NAV.flatMap((g) => g.items.map((i) => `- [${i.label}](${SITE}${i.href})`)).join('\n');
   const comps = TOP_LEVEL.map((e) => {
-    const c = COMPONENTS.find((x) => x.tag === e.tag)!;
+    const c = COMPONENTS.find((x) => x.tag === e.tag);
+    if (!c) throw new Error(`The catalog has ${e.tag}, the manifest does not`);
     return `- [${pascalName(e.tag)} <${e.tag}>](${SITE}/components/${e.tag.slice(3)}): ${c.description.split('\n')[0]}${e.aka ? ` Also called: ${e.aka.join(', ')}.` : ''}`;
   }).join('\n');
   return `# Prismora
@@ -98,7 +104,7 @@ function componentBlock(c: ApiComponent): string {
   const entry = CATALOG.find((e) => e.tag === c.tag);
   const own = c.attributes.filter((a) => !a.context);
   const attrs = own.map((a) => {
-    const t = a.type === 'enum' ? a.values!.join(' | ') : a.type === 'json' ? `${a.tsType ?? 'object'} (property or JSON)` : a.type;
+    const t = a.type === 'enum' ? (a.values ?? []).join(' | ') : a.type === 'json' ? `${a.tsType ?? 'object'} (property or JSON)` : a.type;
     return `  - ${a.name}${a.property !== a.name ? ` (prop ${a.property})` : ''}: ${t}${a.translatable ? ' (translatable)' : ''}${a.default ? ` = ${a.default}` : ''}${a.description ? ` — ${a.description}` : ''}`;
   });
   const lines = [`### <${c.tag}> (${pascalName(c.tag)})${entry?.childOf ? ` — child of <${entry.childOf}>` : ''}`, c.description];

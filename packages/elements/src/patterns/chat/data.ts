@@ -17,11 +17,11 @@ type Row = [0 | 1, string, string, string];
 const thread = (rows: Row[]): Message[] => rows.map(([me, name, time, text]) => ({ from: me ? 'me' : 'them', name, time, text, status: me ? 'Read' : '' }));
 const make = (id: string, name: string, about: string, status: Presence, unread: number, time: string, rows: Row[], replies: string[]): Conversation => {
   const messages = thread(rows);
-  const last = messages[messages.length - 1]!;
-  return { id, name, about, status, unread, time, last: last.from === 'me' ? `You: ${last.text}` : last.text, messages, replies };
+  const last = messages.at(-1);
+  return { id, name, about, status, unread, time, last: last?.from === 'me' ? `You: ${last.text}` : last?.text ?? '', messages, replies };
 };
 
-export const conversations: Conversation[] = [
+export const conversations: [Conversation, ...Conversation[]] = [
   make('grace', 'Grace Hopper', 'Design lead · online', 'online', 0, '09:44', [
     [0, 'Grace Hopper', '09:41', 'Morning! Is the November invoice ready to send?'],
     [1, 'You', '09:42', 'Almost. I am adding the last two line items now.'],
@@ -52,7 +52,7 @@ export const conversations: Conversation[] = [
   ], []),
 ];
 
-const first = conversations[0]!;
+const [first] = conversations;
 
 export const data = {
   conversations,

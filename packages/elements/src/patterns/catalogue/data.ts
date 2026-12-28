@@ -48,7 +48,7 @@ export const PRICE: [number, number] = [0, 300];
 export const PAGE_SIZE = 12;
 
 const p = (id: string, name: string, type: string, colour: string, price: number, rating: number, stock: number, rank: number, added: string): Product =>
-  ({ id, name, type, colour, price, rating, stock, rank, added, icon: types.find((t) => t.value === type)!.icon });
+  ({ id, name, type, colour, price, rating, stock, rank, added, icon: types.find((t) => t.value === type)?.icon ?? 'package' });
 
 export const products: Product[] = [
   p('field-backpack-violet', 'Field backpack', 'backpack', 'violet', 129, 4, 25, 1, '2026-09-02'),
@@ -82,16 +82,18 @@ export const START: Query = { search: '', types: [], colours: [], price: [...PRI
 
 const money = (n: number) => formatCurrency(n, 'USD', 'en-US', { maximumFractionDigits: 0 });
 
+const toneOf = (stock: number): 'danger' | 'warning' | 'success' => (stock === 0 ? 'danger' : stock <= 5 ? 'warning' : 'success');
+
 /** A product as a card shows it. */
 export function card(item: Product) {
-  const colour = colours.find((c) => c.value === item.colour) ?? colours[0]!;
-  const type = types.find((t) => t.value === item.type) ?? types[0]!;
+  const colour = colours.find((c) => c.value === item.colour);
+  const type = types.find((t) => t.value === item.type);
   return {
-    id: item.id, name: item.name, icon: item.icon, tone: colour.tone, rating: item.rating,
-    variant: `${type.label.replace(/s$/, '')} · ${colour.label}`,
+    id: item.id, name: item.name, icon: item.icon, tone: colour?.tone ?? 'neutral', rating: item.rating,
+    variant: [type?.label.replace(/s$/, ''), colour?.label].filter(Boolean).join(' · '),
     price: money(item.price),
     stock: item.stock === 0 ? 'Sold out' : item.stock <= 5 ? `Only ${item.stock} left` : 'In stock',
-    stockTone: (item.stock === 0 ? 'danger' : item.stock <= 5 ? 'warning' : 'success') as 'danger' | 'warning' | 'success',
+    stockTone: toneOf(item.stock),
   };
 }
 

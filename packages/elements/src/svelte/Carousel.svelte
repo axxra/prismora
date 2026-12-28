@@ -35,8 +35,8 @@
   }
 
   let { ref = $bindable(), children, onPmChange, onPmToggle, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
-  const handlePmToggle = (e: Event) => { if (!ownEvent(e)) return; onPmToggle?.(e as CustomEvent); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmCarousel, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
+  const handlePmToggle = (e: CustomEvent<EventDetail<PmCarousel, 'pm-toggle'>>) => { if (!ownEvent(e)) return; onPmToggle?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { prevLabel: 'prev-label', nextLabel: 'next-label', perView: 'per-view', loop: 'loop', hideControls: 'hide-controls', hideDots: 'hide-dots', paused: 'paused', pauseLabel: 'pause-label', playLabel: 'play-label' };
   const out = $derived(split(rest, ATTR));

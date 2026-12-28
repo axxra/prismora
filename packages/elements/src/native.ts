@@ -13,9 +13,10 @@ const STANDALONE = '(display-mode: standalone), (display-mode: fullscreen), (dis
 /** The page runs as an installed app (home screen, Trusted Web Activity) or inside a native shell such as Capacitor. */
 export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;
-  const w = window as unknown as { Capacitor?: { isNativePlatform?: (() => boolean) | undefined }; cordova?: unknown };
+  const w: Window & { Capacitor?: { isNativePlatform?: (() => boolean) | undefined }; cordova?: unknown } = window;
   if (w.Capacitor?.isNativePlatform?.() || w.cordova) return true;
-  if ((navigator as unknown as { standalone?: boolean | undefined }).standalone) return true; // iOS home screen
+  const nav: Navigator & { standalone?: boolean | undefined } = navigator;
+  if (nav.standalone) return true; // iOS home screen
   return typeof matchMedia === 'function' && matchMedia(STANDALONE).matches;
 }
 
@@ -56,9 +57,9 @@ export function haptic(kind: Haptic = 'light'): boolean {
 export function syncThemeColor(token = '--pm-color-bg-canvas'): Off {
   if (typeof document === 'undefined') return noop;
   const root = document.documentElement;
-  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])');
-  const made = !meta;
-  if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
+  const there = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])');
+  const meta = there ?? document.createElement('meta');
+  if (!there) { meta.name = 'theme-color'; document.head.append(meta); }
   // A probe resolves the token to a colour the browser can use (tokens may be oklch(), light-dark() or color-mix()).
   const probe = document.createElement('span');
   probe.style.cssText = `position:absolute;inline-size:0;block-size:0;visibility:hidden;background-color:var(${token})`;
@@ -66,14 +67,14 @@ export function syncThemeColor(token = '--pm-color-bg-canvas'): Off {
     root.append(probe);
     const color = getComputedStyle(probe).backgroundColor;
     probe.remove();
-    if (color && meta!.content !== color) meta!.content = color;
+    if (color && meta.content !== color) meta.content = color;
   };
   run();
   const seen = new MutationObserver(run);
   seen.observe(root, { attributes: true, attributeFilter: ['data-mode', 'data-theme', 'class', 'style'] });
   const dark = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : undefined;
   dark?.addEventListener('change', run);
-  return () => { seen.disconnect(); dark?.removeEventListener('change', run); if (made) meta!.remove(); };
+  return () => { seen.disconnect(); dark?.removeEventListener('change', run); if (!there) meta.remove(); };
 }
 
 /**
@@ -103,7 +104,8 @@ export function trackKeyboard(): Off {
  */
 export function onBack(handler: () => void): Off {
   if (typeof window === 'undefined') return noop;
-  const Watcher = (window as unknown as { CloseWatcher?: new () => { onclose: (() => void) | null; destroy(): void } }).CloseWatcher;
+  const page: Window & { CloseWatcher?: new () => { onclose: (() => void) | null; destroy(): void } } = window;
+  const Watcher = page.CloseWatcher;
   if (Watcher) {
     let active = true;
     let watcher: InstanceType<typeof Watcher> | undefined;

@@ -5,8 +5,9 @@
  */
 import { sleep } from '../../utils/timing';
 
+const summarise = { icon: 'bar-chart', label: 'Summarise the month', prompt: 'Summarise this month’s sales and tell me what changed.' };
 export const suggestions = [
-  { icon: 'bar-chart', label: 'Summarise the month', prompt: 'Summarise this month’s sales and tell me what changed.' },
+  summarise,
   { icon: 'globe', label: 'Growth by country', prompt: 'Which countries drove the growth?' },
   { icon: 'package', label: 'Top products', prompt: 'Show the top products this month.' },
   { icon: 'mail', label: 'Draft an email', prompt: 'Draft a summary email for the team.' },
@@ -76,7 +77,7 @@ export async function ask(prompt: string, onWord: (text: string) => void, signal
   }
 }
 
-const first = suggestions[0]!.prompt;
+const first = summarise.prompt;
 
 export const data = {
   suggestions,

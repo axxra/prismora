@@ -1,6 +1,7 @@
+import { closestTarget } from '../id-ref';
 import { endless } from '../attribute-properties';
 import { msg as translate } from '../messages';
-import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { reducedMotion } from '../reduced-motion';
 import { beforePaint } from '../look';
@@ -12,9 +13,7 @@ export interface PmZoomEvents {
   'pm-zoom-change': { scale: number };
 }
 
-// The paths are `svg` templates: an `html` one would make them HTML elements, which draw nothing inside an <svg>.
-const icon = (body: SVGTemplateResult) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-const RESET = icon(svg`<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>`);
+const RESET = lineIcon('M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5');
 
 /** How far a drag goes before it pans: less is a click on what is inside. */
 const DRAG_SLOP = 4;
@@ -187,8 +186,8 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   }
 
   #point(e: { clientX: number; clientY: number }) {
-    const r = this.#view!.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    const { left = 0, top = 0 } = this.#view?.getBoundingClientRect() ?? {};
+    return { x: e.clientX - left, y: e.clientY - top };
   }
 
   #onWheel = (e: WheelEvent) => {
@@ -218,13 +217,13 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   }
 
   /** A press on the buttons is theirs, not a pan or a double click on the view. */
-  #onBar = (e: Event) => !!(e.target as Element | null)?.closest?.('.pm-zoom-bar');
+  #onBar = (e: Event) => !!closestTarget(e, '.pm-zoom-bar');
 
   #onPointerDown = (e: PointerEvent) => {
     if ((e.pointerType === 'mouse' && e.button !== 0) || this.#onBar(e)) return;
     this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this.#pointers.size === 2) {
-      const [a, b] = [...this.#pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+    const [a, b, third] = this.#pointers.values();
+    if (a && b && !third) {
       this.#pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), mid: this.#point({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }) };
       this.#press = undefined;
       this._gesture = true;
@@ -240,11 +239,11 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   }
 
   #onPointerMove = (e: PointerEvent) => {
-    if (!this.#pointers.has(e.pointerId)) return;
-    const prev = this.#pointers.get(e.pointerId)!;
+    const prev = this.#pointers.get(e.pointerId);
+    if (!prev) return;
     this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this.#pinch && this.#pointers.size >= 2) {
-      const [a, b] = [...this.#pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+    const [a, b] = this.#pointers.values();
+    if (this.#pinch && a && b) {
       const distance = Math.hypot(a.x - b.x, a.y - b.y);
       const mid = this.#point({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
       if (this.#pinch.distance > 0) {

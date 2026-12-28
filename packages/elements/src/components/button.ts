@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { appUrl } from '../safe-url';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, type Size, type Variant } from '../base';
@@ -18,7 +19,7 @@ import { byId } from '../id-ref';
  * pressed) and `aria-current` on it go to the button inside, which is what a screen reader reads. Whether the popover
  * it opens is open it says by itself.
  * @tag pm-button
- * @attr {string} form - `id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog.
+ * @attr {string} form - `id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog. An attribute alone: no property sets it.
  * @slot - Label.
  * @slot start - Leading icon.
  * @slot end - Trailing icon.
@@ -188,7 +189,7 @@ export class PmButton extends PmElement {
     </button></span>`;
   }
 
-  #onClick(e: MouseEvent) {
+  #onClick(e: On<HTMLElement, MouseEvent>) {
     if (this.off) return;
     if (this.commandfor || this.popovertarget) return this.#invoke(e.currentTarget);
     const form = this.#internals.form;
@@ -218,7 +219,7 @@ export class PmButton extends PmElement {
   #onDown() { this.#wasOpen = this.#shown; }
 
   /** Mirrors native invoker semantics for the element referenced by commandfor / popovertarget. */
-  #invoke(source: EventTarget | null) {
+  #invoke(source: HTMLElement) {
     const target = this.#target;
     if (!target) return;
     // It may have come into the page after the button.
@@ -228,17 +229,17 @@ export class PmButton extends PmElement {
     if (target instanceof HTMLDialogElement) {
       if (command === 'show-modal' && !target.open) target.showModal();
       else if (command === 'close') target.close();
-      else if (command === 'request-close') (target as HTMLDialogElement & { requestClose?: (() => void) | undefined }).requestClose?.();
+      else if (command === 'request-close') target.requestClose?.();
     } else if (target.hasAttribute('popover')) {
-      const p = target as HTMLElement & { togglePopover(o?: unknown): boolean; showPopover(o?: unknown): void };
-      const closedByPress = command === 'toggle-popover' && this.#wasOpen && !p.matches(':popover-open');
+      const closedByPress = command === 'toggle-popover' && this.#wasOpen && !target.matches(':popover-open');
       this.#wasOpen = false;
       if (closedByPress) return;
-      const show = command === 'toggle-popover' ? p.togglePopover : command === 'show-popover' ? p.showPopover : undefined;
-      try {
-        if (command === 'hide-popover') p.hidePopover();
-        else show?.call(p, { source });
-      } catch { show?.call(p); }
+      const act = (from?: { source: HTMLElement }) => {
+        if (command === 'toggle-popover') target.togglePopover(from);
+        else if (command === 'show-popover') target.showPopover(from);
+      };
+      // A browser that does not know `source` may refuse it.
+      try { if (command === 'hide-popover') target.hidePopover(); else act({ source }); } catch { act(); }
     }
   }
 }

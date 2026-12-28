@@ -10,6 +10,7 @@
  * updating `lucide-static` / `simple-icons`: `bun run icons`. `packages/icons/test/icons.test.ts` fails when the
  * committed files and the lists disagree.
  */
+import { jsonOf, objectsOf, readJson, textOf, textsOf } from './json';
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BRANDS, ICON_GROUPS } from '../packages/icons/icons.list';
@@ -30,12 +31,11 @@ function strokeBody(file: string, svg: string): { body: string; canonical: strin
   if (!canonical) throw new Error(`${file}: not a Lucide icon`);
   const inner = svg.slice(svg.indexOf('>', svg.indexOf('<svg')) + 1, svg.lastIndexOf('</svg>'));
   const parts: string[] = [];
-  for (const m of inner.matchAll(/<(\w+)\s+([^>]*?)\s*\/>/g)) {
-    const tag = m[1]!;
-    const attrs = Object.fromEntries([...m[2]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((a) => [a[1]!, a[2]!]));
+  for (const [, tag = '', written = ''] of inner.matchAll(/<(\w+)\s+([^>]*?)\s*\/>/g)) {
+    const attrs = Object.fromEntries([...written.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name = '', value = '']) => [name, value]));
     if (tag === 'line') { parts.push(`<path d="M${attrs.x1} ${attrs.y1}L${attrs.x2} ${attrs.y2}"/>`); continue; }
     if (tag === 'polyline') {
-      const n = attrs.points!.trim().split(/[\s,]+/);
+      const n = (attrs.points ?? '').trim().split(/[\s,]+/);
       parts.push(`<path d="${n.map((v, i) => (i % 2 ? ` ${v}` : `${i ? 'L' : 'M'}${v}`)).join('')}"/>`);
       continue;
     }
@@ -58,14 +58,14 @@ export interface Generated {
 
 export function generate(): Generated {
   if (!existsSync(LUCIDE) || !existsSync(SIMPLE)) throw new Error('lucide-static and simple-icons are missing: run `bun install`');
-  const tags = JSON.parse(readFileSync(join(LUCIDE, 'tags.json'), 'utf8')) as Record<string, string[]>;
+  const tags = readJson(join(LUCIDE, 'tags.json'));
 
   // Stroke icons: the first mention of a name decides its place in the file; later groups may list it again.
   const seen = new Map<string, { source: string; body: string; words: string[] }>();
   const usedExports = new Map<string, string>();
   for (const group of ICON_GROUPS) {
     for (const entry of group.icons) {
-      const [name, source = name] = entry.split('=') as [string, string?];
+      const [name = '', source = name] = entry.split('=');
       if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) throw new Error(`"${name}" is not a kebab-case name`);
       const known = seen.get(name);
       if (known) { if (known.source !== source) throw new Error(`"${name}" is listed with two sources: ${known.source} and ${source}`); continue; }
@@ -76,7 +76,7 @@ export function generate(): Generated {
       if (usedExports.has(id)) throw new Error(`"${name}" and "${usedExports.get(id)}" would both be exported as ${id}`);
       usedExports.set(id, name);
       // Search words: Lucide's tags plus the words of every name the icon goes by.
-      const words = [...new Set([...name.split('-'), ...canonical.split('-'), ...(tags[canonical] ?? tags[source] ?? [])].map((w) => w.toLowerCase()))].filter((w) => w.length > 1 && !name.split('-').includes(w));
+      const words = [...new Set([...name.split('-'), ...canonical.split('-'), ...textsOf(tags[canonical] ?? tags[source])].map((w) => w.toLowerCase()))].filter((w) => w.length > 1 && !name.split('-').includes(w));
       seen.set(name, { source, body, words: words.slice(0, 12) });
     }
   }
@@ -105,17 +105,18 @@ ${paths.map((path) => `export * from '${path}';`).join('\n')}
 `;
 
   // Brand marks: filled shapes, so each path sets its own fill and removes the stroke the <svg> applies.
-  const simple = JSON.parse(readFileSync(join(SIMPLE, 'data/simple-icons.json'), 'utf8')) as { title: string; slug: string; source: string; license?: { type: string; url?: string | undefined } }[];
+  const listed: unknown = JSON.parse(readFileSync(join(SIMPLE, 'data/simple-icons.json'), 'utf8'));
+  const simple = objectsOf(listed).map((b) => ({ title: textOf(b, 'title'), slug: textOf(b, 'slug'), license: jsonOf(b.license).type }));
   const titles = new Map(simple.map((b) => [b.slug, b.title]));
   const info = new Map(simple.map((b) => [b.slug, b]));
   /** CC0 marks only, for everything past the curated list: other licences need terms an MIT package cannot pass on. */
-  const isCc0 = (slug: string) => (info.get(slug)?.license?.type ?? 'CC0-1.0') === 'CC0-1.0';
+  const isCc0 = (slug: string) => (info.get(slug)?.license ?? 'CC0-1.0') === 'CC0-1.0';
   const brandRows: { name: string; title: string; body: string }[] = [];
   const used = new Set<string>(); // Simple Icons slugs already drawn
   const add = (name: string, slug: string) => {
     if (seen.has(name)) throw new Error(`Brand "${name}" has the same name as a stroke icon`);
     // Only CC0 marks: anything else (GPL, CC-BY-SA, non-commercial, custom terms) would bind every app that ships it.
-    if (!isCc0(slug)) throw new Error(`"${name}" (Simple Icons "${slug}") is ${info.get(slug)?.license?.type}, not CC0: remove it from BRANDS in packages/icons/icons.list.ts`);
+    if (!isCc0(slug)) throw new Error(`"${name}" (Simple Icons "${slug}") is ${info.get(slug)?.license}, not CC0: remove it from BRANDS in packages/icons/icons.list.ts`);
     const file = join(SIMPLE, 'icons', `${slug}.svg`);
     if (!existsSync(file)) throw new Error(`Simple Icons has no "${slug}" (for "${name}")`);
     const d = /<path d="([^"]+)"\/>/.exec(readFileSync(file, 'utf8'))?.[1];
@@ -125,7 +126,7 @@ ${paths.map((path) => `export * from '${path}';`).join('\n')}
   };
   // The curated list first: its names (`apple-logo`, `nodejs`) are kept as they are.
   for (const entry of BRANDS) {
-    const [name, slug = name] = entry.split('=') as [string, string?];
+    const [name = '', slug = name] = entry.split('=');
     add(name, slug);
   }
   // Then every other CC0 mark Simple Icons has, named by its slug. A slug that is already a stroke icon's or a curated
@@ -158,7 +159,7 @@ export { iconExportName } from './names';
 export interface IconGroup { readonly id: string; readonly label: string; readonly icons: readonly string[] }
 
 /** Every icon by use. An icon can be in more than one group. */
-export const ICON_GROUPS: readonly IconGroup[] = ${JSON.stringify(ICON_GROUPS.map((g) => ({ id: g.id, label: g.label, icons: [...new Set(g.icons.map((e) => e.split('=')[0]!))] })))};
+export const ICON_GROUPS: readonly IconGroup[] = ${JSON.stringify(ICON_GROUPS.map((g) => ({ id: g.id, label: g.label, icons: [...new Set(g.icons.map((e) => e.split('=')[0]))] })))};
 
 /** Extra words an icon is found by, e.g. \`trash\` → delete, remove, bin. */
 export const ICON_WORDS: Readonly<Record<string, string>> = ${JSON.stringify(Object.fromEntries([...seen].map(([name, { words }]) => [name, words.join(' ')])))};

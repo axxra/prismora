@@ -13,10 +13,11 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, wait = 2
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: A | undefined;
   const run = () => { const args = pending; timer = undefined; pending = undefined; if (args) fn(...args); };
-  const out = ((...args: A) => { pending = args; clearTimeout(timer); timer = setTimeout(run, wait); }) as Limited<A>;
-  out.cancel = () => { clearTimeout(timer); timer = undefined; pending = undefined; };
-  out.flush = () => { if (timer !== undefined) { clearTimeout(timer); run(); } };
-  return out;
+  const call = (...args: A) => { pending = args; clearTimeout(timer); timer = setTimeout(run, wait); };
+  return Object.assign(call, {
+    cancel: () => { clearTimeout(timer); timer = undefined; pending = undefined; },
+    flush: () => { if (timer !== undefined) { clearTimeout(timer); run(); } },
+  });
 }
 
 /** Run `fn` at most once every `wait` ms: at once on the first call, and once more at the end with the last arguments. */
@@ -25,15 +26,16 @@ export function throttle<A extends unknown[]>(fn: (...args: A) => void, wait = 1
   let pending: A | undefined;
   let last = -Infinity;
   const run = () => { timer = undefined; if (pending) { const args = pending; pending = undefined; last = Date.now(); fn(...args); } };
-  const out = ((...args: A) => {
+  const call = (...args: A) => {
     const left = wait - (Date.now() - last);
     if (left <= 0 && timer === undefined) { last = Date.now(); fn(...args); return; }
     pending = args;
     timer ??= setTimeout(run, Math.max(0, left));
-  }) as Limited<A>;
-  out.cancel = () => { clearTimeout(timer); timer = undefined; pending = undefined; };
-  out.flush = () => { if (timer !== undefined) { clearTimeout(timer); run(); } };
-  return out;
+  };
+  return Object.assign(call, {
+    cancel: () => { clearTimeout(timer); timer = undefined; pending = undefined; },
+    flush: () => { if (timer !== undefined) { clearTimeout(timer); run(); } },
+  });
 }
 
 /** A promise that resolves after `ms` (rejects with the signal's reason when aborted). */

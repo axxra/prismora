@@ -12,8 +12,8 @@ import { CODE_VARIANTS_KEY, readCodeVariant, saveCodeVariant } from '../utils/co
 /** Remove the indentation the markup around a snippet added, and blank lines at both ends. */
 export function dedent(text: string): string {
   const lines = text.split('\n');
-  while (lines.length && !lines[0]!.trim()) lines.shift();
-  while (lines.length && !lines[lines.length - 1]!.trim()) lines.pop();
+  while (lines.length && !lines[0]?.trim()) lines.shift();
+  while (lines.length && !lines.at(-1)?.trim()) lines.pop();
   let prefix = lines[0]?.match(/^[ \t]*/)?.[0] ?? '';
   for (const line of lines) if (line.trim()) while (prefix && !line.startsWith(prefix)) prefix = prefix.slice(0, -1);
   return lines.map(line => line.startsWith(prefix) ? line.slice(prefix.length) : line).join('\n');
@@ -172,7 +172,10 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   }
   #read() {
     const pres = [...this.querySelectorAll<HTMLElement>(':scope > pre')];
-    const variants = pres.filter((p) => p.dataset['variant']).map((pre): Variant => ({ name: pre.dataset['variant']!, text: pre.dataset['variantLabel'] || pre.dataset['variant']!, label: pre.dataset['label'] || undefined, pre }));
+    const variants = pres.flatMap((pre): Variant[] => {
+      const { variant: name, variantLabel, label } = pre.dataset;
+      return name ? [{ name, text: variantLabel || name, label: label || undefined, pre }] : [];
+    });
     this._variants = variants.length > 1 ? variants : [];
     const pre = this._variants.length ? this.#shown()?.pre : pres[0];
     this._pre = !!pre;
@@ -200,8 +203,9 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   }
   /** Another block of the same key, or the app (`saveCodeVariant`), chose a variant. */
   #onVariant = (e: Event) => {
-    const { sync, variant } = (e as CustomEvent<{ sync: string; variant: string }>).detail;
-    if (sync === this.sync && this._variants.some((v) => v.name === variant)) this.variant = variant;
+    if (!(e instanceof CustomEvent) || e.detail.sync !== this.sync) return;
+    const chosen = this._variants.find((v) => v.name === e.detail.variant);
+    if (chosen) this.variant = chosen.name;
   };
   /** Another tab chose one. */
   #onStorage = (e: StorageEvent) => {
@@ -262,7 +266,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
     const title = shown?.label ?? this.label ?? LANG_LABEL[lang] ?? '';
     const copy = this.hideCopy ? nothing : html`<button type="button" class="pm-code-btn" part="copy" @click=${() => this.copy()}>${this._copied ? translate(this, 'Copied') : translate(this, 'Copy')}<span class="pm-visually-hidden"> ${translate(this, this.prompt ? 'command' : 'code')}</span></button>`;
     return html`<div class="pm-code" part="base" ?data-wrap=${this.wrap} ?data-lines=${this.lineNumbers} ?data-collapsed=${collapsed} ?data-compact=${this.compact}
-      style=${long ? `--_max: ${this.maxLines! * 1.6 + 2}em` : nothing}>
+      style=${long ? `--_max: ${(this.maxLines ?? 0) * 1.6 + 2}em` : nothing}>
       ${this.compact ? nothing : html`<div class="pm-code-bar" part="bar" ?data-more=${this.#extras.length > 0}>
         <span class="pm-code-label" dir="auto" title=${title}>${title}</span>
         ${this._variants.length ? html`<span class="pm-code-switch" part="switch" role="group" aria-label=${translate(this, 'Show as')}>${this._variants.map((v) => html`<button type="button" aria-pressed=${String(v === shown)} @click=${() => this.choose(v.name)}>${v.text}</button>`)}</span>` : nothing}

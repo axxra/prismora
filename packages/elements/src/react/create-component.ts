@@ -13,6 +13,8 @@ if (typeof document !== 'undefined' && document.querySelector(':not(:defined)'))
 const useLayout = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
 /** Props React handles itself on any element. */
 const OWN = /^(style|className|dangerouslySetInnerHTML|key|ref|on[A-Z].*)$/;
+/** An element of the package, with whatever properties its props name. */
+type Host = HTMLElement & Record<string, unknown>;
 
 /**
  * Wrap a custom element as a React component: forwards refs and maps camelCase `onPmX` props to DOM event listeners.
@@ -59,28 +61,28 @@ export function createComponent<E extends HTMLElement, P extends object>(
   const saysOff = off ? off.split(' ') : [];
   const names: Record<string, string> = Object.fromEntries(attrs.split(' ').map((a) => a.split(':')));
   const Component = React.forwardRef<E, P & { children?: React.ReactNode }>(function PrismoraComponent(props, forwarded) {
-    const local = React.useRef<E | null>(null);
+    const local = React.useRef<(E & Host) | null>(null);
     const [held, hold] = React.useReducer((n: number) => n + 1, 0);
     // Of the first render only: what a person enters is not written over later.
     const [start] = React.useState(() => field?.start(props));
-    const handlers: Record<string, ((e: Event) => void) | undefined> = {};
+    const handlers: Record<string, unknown> = {};
     // One that has started all the same (in a chunk that ran first) has attributes that are not in the props.
     const rest: Record<string, unknown> = { suppressHydrationWarning: !!globalThis.customElements?.get(tag), ...start };
     const late: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(props)) {
-      if (k in events) handlers[events[k] as string] = v as unknown as (e: Event) => void;
+    for (const [k, v] of Object.entries<unknown>(props)) {
+      if (k in events) handlers[events[k] ?? k] = v;
       else if (/^(children|default(Value|Checked))$/.test(k)) continue;
       else if (OWN.test(k)) rest[k === 'className' ? 'class' : k] = v;
       // "true" and "false" are words in ARIA. React writes them on its own elements, but "" and nothing on a custom one.
       else if (typeof v === 'boolean' && /^(aria|data)-/.test(k)) rest[k] = String(v);
-      else if (v === false || (v != null && (typeof v === 'object' || typeof v === 'function' || propertyOnly.includes(k)))) {
+      else if (v === false || v === Object(v) || (v != null && propertyOnly.includes(k))) {
         late[k] = v;
         if (v === false && saysOff.includes(k)) rest[names[k] ?? k] = 'false';
       } else rest[names[k] ?? k] = v;
     }
-    if (own) rest['class'] = rest['class'] ? `${own} ${rest['class'] as string}` : own;
+    if (own) rest['class'] = rest['class'] ? `${own} ${rest['class']}` : own;
     if (waits) rest['defer-hydration'] = '';
-    const shown = React.useRef<Shown>({ handlers, late, props: props as Record<string, unknown>, set: {}, written: {}, held, el: null });
+    const shown = React.useRef<Shown>({ handlers, late, props: {}, set: {}, written: {}, held, el: null });
     // What counts is the render on the screen: while a transition waits, React also renders what nobody sees yet, and may
     // drop it. An insertion effect and not a layout effect, because React resets a form after its action between the two.
     React.useInsertionEffect(() => { Object.assign(shown.current, { handlers, late, props }); });
@@ -88,7 +90,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
       startElements();
       const s = shown.current;
       const apply = () => {
-        const el = local.current as unknown as (HTMLElement & Record<string, unknown>) | null;
+        const el: Host | null = local.current;
         if (!el) return;
         // A property that was set and is gone from the props goes back to the element's own default (not when it is
         // now an attribute), and so does a form reset later: the attribute of the first render goes too. That is all for
@@ -123,7 +125,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
       for (const name of Object.values(events)) local.current?.addEventListener(name, (e) => {
         const s = shown.current;
         const handle = s.handlers[name];
-        if (!handle || !ownEvent(e)) return;
+        if (typeof handle !== 'function' || !ownEvent(e)) return;
         // If the application handles a removal, its renderer owns the DOM change.
         if (/^pm-(tag pm-remove|tabs pm-close)$/.test(`${tag} ${name}`)) e.preventDefault();
         handle(e);
@@ -133,7 +135,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
       return () => gone.abort();
     }, []);
     const cleanup = React.useRef<(() => void) | undefined>(undefined);
-    const setRef = React.useCallback((el: E | null) => {
+    const setRef = React.useCallback((el: (E & Host) | null) => {
       local.current = el;
       if (typeof forwarded === 'function') {
         const release = cleanup.current;
@@ -143,7 +145,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
           const result: unknown = forwarded(el);
           if (el && typeof result === 'function') cleanup.current = () => { result(); };
         }
-      } else if (forwarded) (forwarded as React.MutableRefObject<E | null>).current = el;
+      } else if (forwarded) forwarded.current = el;
     }, [forwarded]);
     return React.createElement(tag, { ...rest, ref: setRef }, props.children);
   });

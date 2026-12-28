@@ -11,6 +11,7 @@
  * - Only a pass is ever reused. A failure, a step that could not run, a suite that skipped a test or a test file with
  *   `.only` is run again next time.
  */
+import { objectsOf, readJson, textEntries } from './json';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHROME_PATH } from './browser';
@@ -128,7 +129,7 @@ export function environment(blobs: Map<string, string>, options: { engines: stri
   env.os = `${process.platform} ${run(['uname', '-srm']).out} ${release}`.trim();
   env.scripts = SCRIPTS.map((s) => `${s} ${blobs.get(s) ?? 'none'}`).join(', ');
   const playwright = join(ROOT, 'node_modules/playwright-core/browsers.json');
-  const pinned = existsSync(playwright) ? (JSON.parse(readFileSync(playwright, 'utf8')) as { browsers: { name: string; revision: string; browserVersion?: string | undefined }[] }).browsers : [];
+  const pinned = existsSync(playwright) ? objectsOf(readJson(playwright).browsers) : [];
   for (const engine of options.engines) {
     if (engine === 'chromium') {
       const chrome = CHROME_PATH;
@@ -207,7 +208,7 @@ export function saveStore(store: Store, blobs: Map<string, string>, tree: string
 function snapshotOf(tree: string, root = ROOT): Map<string, string> | undefined {
   const file = join(root, TREES, `${tree}.json`);
   if (!existsSync(file)) return undefined;
-  return new Map(Object.entries(JSON.parse(readFileSync(file, 'utf8')) as { [path: string]: string }));
+  return new Map(Object.entries(textEntries(readJson(file))));
 }
 
 

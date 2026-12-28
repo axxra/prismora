@@ -36,7 +36,7 @@
   }
 
   let { ref = $bindable(), children, onPmSelect, ...rest }: Props = $props();
-  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
+  const handlePmSelect = (e: CustomEvent<EventDetail<PmChart, 'pm-select'>>) => { if (!ownEvent(e)) return; onPmSelect?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { stacked: 'stacked', hideLegend: 'hide-legend', valuePrefix: 'value-prefix', valueSuffix: 'value-suffix', loading: 'loading', emptyText: 'empty-text' };
   const out = $derived(split(rest, ATTR));

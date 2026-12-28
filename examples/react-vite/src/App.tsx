@@ -23,8 +23,8 @@ export function App() {
         <h1 className="pm-text-2xl">Profile</h1>
         <Card heading="Your details" description="Typed wrappers, camelCase events (onPmInput, onPmChange).">
           <div className="pm-stack">
-            <Input label="Name" value={name} onPmInput={(e) => setName((e.target as HTMLInputElement).value)} />
-            <Switch checked={on} onPmChange={(e) => setOn((e.detail as { checked: boolean }).checked)}>Email notifications</Switch>
+            <Input label="Name" value={name} onPmInput={(e) => setName(e.detail.value)} />
+            <Switch checked={on} onPmChange={(e) => setOn(e.detail.checked)}>Email notifications</Switch>
             <p id="state" className="pm-muted">Hello {name} · notifications {on ? 'on' : 'off'} · clicks {clicks}</p>
           </div>
           <div slot="footer" className="pm-cluster">

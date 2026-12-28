@@ -3,8 +3,8 @@
  * colours, saved here), applied to the page, and written out as CSS and as a theme config to take into an app.
  */
 import { signal } from 'fyrqo'
-import { STYLE_COLORS, STYLE_CONTROLS, controlValue, type ThemeState } from '@prismora/elements/theme'
-import { isKey } from '@prismora/elements/utils/validate'
+import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, controlValue, type StyleGroup, type ThemeState } from '@prismora/elements/theme'
+import { isKey, isRecord } from '@prismora/elements/utils/validate'
 import { SITE_CORNERS, SITE_SURFACE, SITE_THEME } from '#lib/themes.ts'
 
 /** The colours of the page, from any seed: a number each, left out where the theme's own applies. */
@@ -17,6 +17,10 @@ export interface Colour {
   tokens?: Record<string, string> | undefined
 }
 
+/** The groups of parameters that draw a surface, and those of the whole system: together every group there is. */
+export const SURFACE_GROUPS: StyleGroup[] = ['shadow', 'border', 'glass', 'gradient', 'neumorphic']
+export const SYSTEM_GROUPS: StyleGroup[] = STYLE_GROUPS.filter((g) => !SURFACE_GROUPS.includes(g))
+
 /** The colours from any seed: one value for the whole site (the panel's sliders, the drawer's Reset and Export). */
 export const colour = signal<Colour>({})
 
@@ -25,7 +29,8 @@ export function setColour(patch: Colour): void {
   const next: Colour = { ...colour.value, ...patch }
   if (next.tokens) next.tokens = Object.fromEntries(Object.entries(next.tokens).filter(([, v]) => v))
   if (next.tokens && !Object.keys(next.tokens).length) delete next.tokens
-  for (const k of Object.keys(next) as (keyof Colour)[]) if (next[k] === undefined || next[k] === '') delete next[k]
+  let k: keyof Colour
+  for (k in next) if (next[k] === undefined || next[k] === '') delete next[k]
   colour.value = next
   saveColour(next)
 }
@@ -39,8 +44,9 @@ const KEY = 'pm-site-colour'
 /** The colours saved in this browser (nothing when none, or when what is saved is not a colour choice). */
 export function loadColour(): Colour {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     const out: Colour = {}
+    if (!isRecord(raw)) return out
     if (typeof raw.seed === 'string' && raw.seed.length < 64) out.seed = raw.seed
     if (typeof raw.neutralChroma === 'number' && raw.neutralChroma >= 0 && raw.neutralChroma <= 0.05) out.neutralChroma = raw.neutralChroma
     if (raw.contrast === 'more' || raw.contrast === 'normal') out.contrast = raw.contrast

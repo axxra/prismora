@@ -1,5 +1,5 @@
 import './TypographyPage.css'
-import { each, state, bindTo } from '#lib/reactive.ts'
+import { capitalized, each, state, bindTo } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { ComponentNav } from '#lib/components/ComponentNav.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
@@ -83,7 +83,7 @@ export default function TypographyPage(props: { url: URL }) {
 <p class="pm-muted">Nine steps,{' '}<code>pm-text-xs</code>{' '}to{' '}<code>pm-text-5xl</code>. Larger steps are fluid: they shrink a little on small screens. The whole scale follows the user's Text size setting.</p>
 <div class="pm-card rows">{each([...SIZES].reverse(), (s) => (<><div class="row scale"><code>pm-text-{s}</code><span class={`pm-text-${s} pm-truncate`}>Design with one seed</span></div></>))}</div>
 <h2 id="weights">Weights, leading and tracking</h2>
-<div class="site-demo-box weights">{each(WEIGHTS, (w) => (<><p class={`pm-text-xl pm-weight-${w}`}>{w[0]!.toUpperCase() + w.slice(1)}{' '}<span class="pm-text-xs pm-muted"><code>pm-weight-{w}</code></span></p></>))}
+<div class="site-demo-box weights">{each(WEIGHTS, (w) => (<><p class={`pm-text-xl pm-weight-${w}`}>{capitalized(w)}{' '}<span class="pm-text-xs pm-muted"><code>pm-weight-{w}</code></span></p></>))}
 <p class="pm-leading-tight">Tight leading for headings that wrap onto more than one line in a narrow column.{' '}<span class="pm-text-xs pm-muted"><code>pm-leading-tight</code></span></p>
 <p class="pm-leading-relaxed">Relaxed leading for long paragraphs that need more room between lines to read well.{' '}<span class="pm-text-xs pm-muted"><code>pm-leading-relaxed</code></span></p>
 <p class="pm-uppercase pm-text-sm">Uppercase with wider tracking{' '}<span class="pm-text-xs pm-muted"><code>pm-uppercase</code></span></p></div>

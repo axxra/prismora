@@ -22,6 +22,7 @@ const SAMPLE = `<pm-card heading="Invite a teammate">
   </pm-select>
   <pm-button slot="footer" icon-start="mail">Send invite</pm-button>
 </pm-card>`;
+const written = (fw: Exclude<Framework, 'html'>) => snippet(SAMPLE, fw, 'Invite');
 const FEATURED = ['dashboard', 'orders', 'analytics', 'inbox', 'board', 'chat', 'checkout', 'landing'];
 const SHOWCASE_ICONS = ['home', 'search', 'bell', 'user', 'settings', 'calendar', 'mail', 'message-circle', 'heart', 'star', 'bookmark', 'share',
   'upload', 'download', 'file-text', 'folder', 'image', 'camera', 'credit-card', 'shopping-cart', 'bar-chart', 'trending-up', 'zap', 'code',
@@ -32,11 +33,11 @@ const top = CATALOG.filter((e) => !e.childOf);
 export const loader = () => ({
   frameworks: [...FRAMEWORKS],
   /** The example as each framework writes it (`html`: as it is, which is also what the page shows live). */
-  code: Object.fromEntries(FRAMEWORKS.map((fw) => [fw, fw === 'html' ? SAMPLE : snippet(SAMPLE, fw, 'Invite')])) as Record<Framework, string>,
+  code: { html: SAMPLE, react: written('react'), vue: written('vue'), svelte: written('svelte'), solid: written('solid'), angular: written('angular') },
   templates: PATTERNS.length,
   featured: FEATURED.map((id) => PATTERNS.find((p) => p.id === id)).filter((p) => !!p).map((p) => ({ id: p.id, title: p.title })),
   components: top.length,
-  byCategory: CATEGORIES.map((c) => ({ c: c as string, items: top.filter((e) => e.category === c).map((e) => e.tag) })),
+  byCategory: CATEGORIES.map((c) => ({ c, items: top.filter((e) => e.category === c).map((e) => e.tag) })),
   icons: ICON_NAMES.length,
   showcase: SHOWCASE_ICONS.map((name) => ({ name, svg: icon(iconByName(name), { label: name }) })),
 });

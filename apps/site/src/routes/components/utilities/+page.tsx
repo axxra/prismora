@@ -147,7 +147,7 @@ export default function UtilitiesPage(props: { url: URL }) {
 <p class="pm-lead">Small CSS classes for the layout work every screen needs: stacks, rows, responsive grids, sidebars, fixed ratios, scroll areas and a few page helpers. They respond to the space they are given, so most screens need no media queries.</p>
 <p>All of them are in <code>@prismora/elements/css</code>. If your app loads the foundation alone, as <code>prismora init</code> sets it up, also import the sheet that is named above a sample.</p>
 <nav class="pm-cluster jump" aria-label="Utilities">{each(SECTIONS, (s) => (<><a class="pm-badge" data-variant="outline" data-size="md" href={`#${s.id}`}>{s.title}</a></>))}</nav>
-{each(SECTIONS, (s, i) => (<>{(i === 0 || SECTIONS[i - 1]!.group !== s.group) ? (<><p class="pm-eyebrow group">{s.group}</p></>) : null}
+{each(SECTIONS, (s, i) => (<>{(SECTIONS[i - 1]?.group !== s.group) ? (<><p class="pm-eyebrow group">{s.group}</p></>) : null}
 <h2 id={s.id}>{s.title}</h2>
 <p class="pm-muted" innerHTML={md(s.note)} />
 {(snippetSheets(s.code).length) ? (<p class="pm-text-sm pm-muted">Styles:{' '}{each(snippetSheets(s.code), (sheet, n) => (<>{n ? ', ' : ''}<code>{sheet}</code></>))}</p>) : null}

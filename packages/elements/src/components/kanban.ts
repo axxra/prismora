@@ -1,3 +1,6 @@
+import { jsonList } from '../attribute-properties';
+import { closestTarget } from '../id-ref';
+import type { On } from '../listener';
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -44,7 +47,7 @@ export interface KanbanMove {
   items: KanbanItem[];
 }
 
-const list = <T>(fallback: T[]) => ({ fromAttribute: (v: string | null): T[] => { try { return v ? JSON.parse(v) as T[] : fallback; } catch { return fallback; } } });
+const list = <T>(fallback: T[]) => ({ fromAttribute: (v: string | null): T[] => jsonList(v, fallback) });
 
 export interface PmKanbanEvents {
   'pm-move': KanbanMove;
@@ -154,9 +157,9 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   move(id: string, column: string, index = Number.MAX_SAFE_INTEGER): boolean { return this.#commit(id, column, index); }
 
   // ---- Pointer ----
-  #down = (e: PointerEvent, item: KanbanItem) => {
+  #down = (e: On<HTMLElement, PointerEvent>, item: KanbanItem) => {
     if (this.disabled || this._held) return;
-    const el = e.currentTarget as HTMLElement;
+    const el = e.currentTarget;
     const r = el.getBoundingClientRect();
     this.#press = { id: item.id, dx: e.clientX - r.left, dy: e.clientY - r.top, el };
     this.#drag.down(e);
@@ -210,7 +213,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     const cards = [...best.querySelectorAll<HTMLElement>('.pm-kanban-card:not([data-source])')];
     let index = 0;
     for (const c of cards) { const r = c.getBoundingClientRect(); if (y > r.top + r.height / 2) index++; }
-    const column = best.dataset['column']!;
+    const column = best.dataset['column'] ?? '';
     if (column !== this._drop.column || index !== this._drop.index) this._drop = { ...this._drop, column, index };
     // Near a side edge the board scrolls.
     const board = this.renderRoot.querySelector<HTMLElement>('.pm-kanban');
@@ -259,16 +262,16 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     this._say = translate(this, '{label} put back.', { label });
   }
   /** The button of a card. The card takes the focus, so its keys work from here too. */
-  #pick(e: Event, item: KanbanItem) {
+  #pick(e: On<Element>, item: KanbanItem) {
     // Another card is held with the keyboard: it stays where it was moved to, as when the focus leaves it.
     if (this._held?.tap === false && this._held.id !== item.id) this.#dropHeld();
-    (e.currentTarget as Element).closest<HTMLElement>('.pm-kanban-card')?.focus();
+    e.currentTarget.closest<HTMLElement>('.pm-kanban-card')?.focus();
     if (this._held?.id === item.id) this.#putBack(item.title); else this.#hold(item, true);
   }
   /** A press in a column while a card is held by its button: it takes the place of the card that was pressed, or the last one. */
   #place(e: Event, column: string) {
     const held = this._held;
-    const over = (e.target as Element).closest<HTMLElement>('.pm-kanban-card')?.dataset['id'];
+    const over = closestTarget(e, '.pm-kanban-card')?.dataset['id'];
     if (!held?.tap || over === held.id || controlOf(e, e.currentTarget)) return;
     const index = this.#of(column, this.#drawn).findIndex((i) => i.id === over);
     this._held = { ...held, column, index: index < 0 ? this.#others(held.id, column).length : index };
@@ -320,15 +323,15 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   #click = (e: Event, item: KanbanItem) => { if (!this._held && !controlOf(e, e.currentTarget)) this.emit('pm-select', { id: item.id, item }); };
 
   #card(item: KanbanItem) {
-    const tags = (item.tags ?? []).map((t) => (typeof t === 'string' ? { label: t, tone: 'neutral' as Tone } : t));
+    const tags = (item.tags ?? []).map((t): { label: string; tone?: Tone | undefined } => (typeof t === 'string' ? { label: t, tone: 'neutral' } : t));
     const held = this._held?.id === item.id;
     return html`<li class="pm-kanban-card" part="card" data-id=${item.id} data-tone=${item.tone ?? nothing} tabindex="0"
       aria-roledescription=${this.disabled ? nothing : translate(this, 'movable card')} aria-describedby=${this.disabled ? nothing : 'help'}
       ?data-static=${this.disabled} ?data-grabbed=${held} ?data-source=${this._drop?.id === item.id}
-      @pointerdown=${(e: PointerEvent) => this.#down(e, item)} @keydown=${(e: KeyboardEvent) => this.#key(e, item)} @click=${(e: Event) => this.#click(e, item)}>
+      @pointerdown=${(e: On<HTMLElement, PointerEvent>) => this.#down(e, item)} @keydown=${(e: KeyboardEvent) => this.#key(e, item)} @click=${(e: Event) => this.#click(e, item)}>
       <span class="pm-kanban-title">${item.title}</span>
       ${this.disabled ? nothing : html`<button type="button" class="pm-kanban-add pm-kanban-move" tabindex="-1" aria-pressed=${held}
-        aria-label=${translate(this, 'Move {label}', { label: item.title })} @click=${(e: Event) => this.#pick(e, item)}>${lineIcon(GRIP)}</button>`}
+        aria-label=${translate(this, 'Move {label}', { label: item.title })} @click=${(e: On<Element>) => this.#pick(e, item)}>${lineIcon(GRIP)}</button>`}
       ${item.text ? html`<p class="pm-kanban-text">${item.text}</p>` : nothing}
       ${tags.length ? html`<span class="pm-kanban-tags">${tags.map((t) => html`<span class="pm-badge" data-tone=${t.tone ?? 'neutral'}>${t.label}</span>`)}</span>` : nothing}
       ${item.meta || item.assignee ? html`<div class="pm-kanban-foot">
@@ -361,7 +364,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
           </header>
           <ul class="pm-kanban-list" role="list">
             ${repeat(rows, (r) => (r === 'drop' ? '\u0000drop' : r.id), (r) => (r === 'drop'
-              ? html`<li class="pm-kanban-drop" aria-hidden="true" style=${`block-size:${drop!.size}px`}></li>`
+              ? html`<li class="pm-kanban-drop" aria-hidden="true" style=${`block-size:${drop?.size}px`}></li>`
               : this.#card(r)))}
             ${rows.length === 0 ? html`<li class="pm-kanban-empty">${this.emptyText ?? translate(this, 'Nothing here')}</li>` : nothing}
           </ul>

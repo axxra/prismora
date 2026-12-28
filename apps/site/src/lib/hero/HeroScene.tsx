@@ -17,12 +17,13 @@ export function HeroScene() {
     
 
     /** The site's own themes the scene cycles through, with their seeds (lib/themes.ts). */
+    const FIRST = { theme: 'default', seed: String(SITE_THEME.seed) };
     const CYCLE = [
-      { theme: 'default', seed: String(SITE_THEME.seed) },
+      FIRST,
       ...(['ocean', 'sunset', 'forest', 'rose'] as const).map((theme) => ({ theme, seed: String(SITE_THEME.themes?.[theme]?.seed ?? SITE_THEME.seed) })),
     ];
     const i = state(0);
-    const cur = computed(() => CYCLE[i.value]!);
+    const cur = computed(() => CYCLE[i.value] ?? FIRST);
 
     // Follow the glow itself. Pausing the scene also stops its theme changes.
     const nextTheme = () => { i.value = (i.value + 1) % CYCLE.length; };

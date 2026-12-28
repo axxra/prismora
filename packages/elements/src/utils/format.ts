@@ -85,7 +85,7 @@ export function formatList(items: string[], type: 'conjunction' | 'disjunction' 
 }
 /** "Ada Lovelace" → "AL". */
 export function initials(name: string, max = 2): string {
-  return name.trim().split(/\s+/).filter(Boolean).slice(0, max).map((w) => Array.from(w)[0]!.toUpperCase()).join('');
+  return name.trim().split(/\s+/).filter(Boolean).slice(0, max).map(([first = '']) => first.toUpperCase()).join('');
 }
 /** `1, 'item'` → "1 item"; `3, 'item'` → "3 items"; give `plural` for irregular words. */
 export function pluralize(count: number, one: string, plural = `${one}s`, locale?: string): string {

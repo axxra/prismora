@@ -82,7 +82,7 @@ export type SurfaceToken = keyof typeof SURFACE_TOKENS;
 type Lifts = Record<`sf-lift-${1 | 2 | 3 | 4 | 5}`, string>;
 /** What `elevation="1"` to `"5"` draw on a surface. */
 const lifts = (shadow: (level: 1 | 2 | 3 | 4 | 5) => string): Lifts =>
-  Object.fromEntries(([1, 2, 3, 4, 5] as const).map((n) => [`sf-lift-${n}`, shadow(n)])) as Lifts;
+  ({ 'sf-lift-1': shadow(1), 'sf-lift-2': shadow(2), 'sf-lift-3': shadow(3), 'sf-lift-4': shadow(4), 'sf-lift-5': shadow(5) });
 const elevations = lifts((n) => `var(--pm-elevation-${n})`);
 /** The page colour moved towards the light: a fill that stays readable under muted text on any base colour. */
 const lit = (light: number, dark: number) =>
@@ -144,7 +144,7 @@ const NEU_PAGE = 'var(--pm-neu-base, light-dark(color-mix(in oklab, var(--pm-col
 const EDGE = '--pm-glass-edge';
 const neu = { vector: 'neu' } as const;
 const value = (declaration: string) => declaration.slice(declaration.indexOf(': ') + 2, -1);
-const [neuX, neuY] = shadowVector('neu', '315deg') as [string, string];
+const [neuX, neuY] = shadowVector('neu', '315deg');
 const NEU_VECTOR = { x: value(neuX), y: value(neuY) };
 const LIT = 'var(--pm-neu-lit)';
 const SHADE = 'var(--pm-neu-shade)';
@@ -212,6 +212,22 @@ const levelEdges = {
   'sf-hover-shadow': 'none',
 };
 
+/** What flat and gradient share: they lie on the page without a reach, and their wells, tints and hover are plain colours. */
+const ground = {
+  'sf-reach': '0px',
+  'sf-room': 'var(--pm-sf-raise-reach)',
+  'sf-room-fade': 'none',
+  'sf-backdrop': 'none',
+  'sf-opaque': 'var(--pm-color-bg-surface)',
+  'sf-subtle': 'var(--pm-color-bg-subtle)',
+  'sf-well': 'var(--pm-color-bg-muted)',
+  'sf-well-shadow': 'none',
+  'sf-neutral': 'var(--pm-color-neutral-soft)',
+  ...elevations,
+  'sf-hover': 'var(--pm-color-bg-hover)',
+  'sf-active': 'var(--pm-color-bg-active)',
+} satisfies Partial<Record<SurfaceToken, string>>;
+
 export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
   flat: {
     'sf-page': 'var(--pm-color-bg-canvas)',
@@ -220,18 +236,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-image': 'none',
     'sf-border': 'var(--pm-color-border)',
     'sf-shadow': 'var(--pm-elevation-1)',
-    'sf-reach': '0px',
-    'sf-room': 'var(--pm-sf-raise-reach)',
-    'sf-room-fade': 'none',
-    'sf-backdrop': 'none',
-    'sf-opaque': 'var(--pm-color-bg-surface)',
-    'sf-subtle': 'var(--pm-color-bg-subtle)',
-    'sf-well': 'var(--pm-color-bg-muted)',
-    'sf-well-shadow': 'none',
-    'sf-neutral': 'var(--pm-color-neutral-soft)',
-    ...elevations,
-    'sf-hover': 'var(--pm-color-bg-hover)',
-    'sf-active': 'var(--pm-color-bg-active)',
+    ...ground,
     'sf-region-bg': bar('var(--pm-color-bg-subtle)'),
     'sf-region-shadow': 'none',
     'sf-region-backdrop': BAR_BLUR,
@@ -299,18 +304,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-image': `linear-gradient(var(--pm-gradient-angle, 150deg) in oklab, color-mix(in oklab, var(--pm-gradient-from, var(--pm-color-accent-soft)) calc(75%*var(--pm-gradient-strength, 1)), transparent), transparent 55%, color-mix(in oklab, var(--pm-gradient-to, var(--pm-color-secondary-soft)) calc(70%*var(--pm-gradient-strength, 1)), transparent))`,
     'sf-border': 'color-mix(in oklab, var(--pm-color-accent-border) 70%, var(--pm-color-border))',
     'sf-shadow': 'var(--pm-elevation-2)',
-    'sf-reach': '0px',
-    'sf-room': 'var(--pm-sf-raise-reach)',
-    'sf-room-fade': 'none',
-    'sf-backdrop': 'none',
-    'sf-opaque': 'var(--pm-color-bg-surface)',
-    'sf-subtle': 'var(--pm-color-bg-subtle)',
-    'sf-well': 'var(--pm-color-bg-muted)',
-    'sf-well-shadow': 'none',
-    'sf-neutral': 'var(--pm-color-neutral-soft)',
-    ...elevations,
-    'sf-hover': 'var(--pm-color-bg-hover)',
-    'sf-active': 'var(--pm-color-bg-active)',
+    ...ground,
     'sf-region-bg': bar('var(--pm-color-bg-surface)'),
     'sf-region-shadow': 'var(--pm-elevation-1)',
     'sf-region-backdrop': BAR_BLUR,

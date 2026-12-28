@@ -15,6 +15,7 @@ import { MOVED } from '../../cli/src/moved';
 import { MANIFEST } from '../src/manifest';
 import { SSR } from '../src/ssr';
 import { CONTEXT_ATTRS, sharedStyles } from '../src/base';
+import * as ELEMENTS from '../src/index';
 import { buildThemeCss } from '../src/theme/index';
 
 const PACKAGES = join(import.meta.dir, '../..');
@@ -24,6 +25,18 @@ describe('public API contract', () => {
   test('the public manifest describes every context key and every import migration', () => {
     expect(Object.keys(MANIFEST.contextAttributes)).toEqual([...CONTEXT_ATTRS]);
     expect(MANIFEST.moved).toEqual(MOVED);
+  });
+
+  test('an attribute that the manifest gives a property has that property on its class', () => {
+    // `form` names a form, as on a native button, and `popover` is the browser's own.
+    const NONE = ['pm-button form', 'pm-popover popover'];
+    const classes = new Map(Object.entries(ELEMENTS));
+    const without = MANIFEST.components.flatMap((c) => {
+      const made = classes.get(c.className);
+      if (typeof made !== 'function') return [`${c.tag} has no class ${c.className}`];
+      return c.attributes.filter((a) => !(a.property in made.prototype)).map((a) => `${c.tag} ${a.property}`);
+    });
+    expect(without).toEqual(NONE);
   });
 
   test('elements: tags, attributes, events, slots and parts', () => {

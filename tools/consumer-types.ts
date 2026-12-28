@@ -4,7 +4,8 @@
  * The package ships its TypeScript sources, so an app's compiler checks them with the app's settings, not ours.
  * The wrappers' entries are left to `typecheck:wrappers`, which has each framework's types.
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { jsonOf, readJson, textEntries } from './json';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dir, '..');
@@ -12,9 +13,9 @@ const FRAMEWORKS = new Set(['./react', './vue', './svelte', './solid', './angula
 
 /** What an app may import (`@prismora/elements/<path>`) that is TypeScript. */
 export function consumerEntries(): string[] {
-  const pkg: { exports: Record<string, string | Record<string, string>> } = JSON.parse(readFileSync(join(root, 'packages/elements/package.json'), 'utf8'));
-  const file = (v: string | Record<string, string>) => (typeof v === 'string' ? v : v.types ?? v.import ?? v.default);
-  const named = Object.entries(pkg.exports).filter(([k, v]) => !k.includes('*') && !FRAMEWORKS.has(k) && /\.ts$/.test(file(v) ?? '')).map(([k]) => k);
+  const pkg = readJson(join(root, 'packages/elements/package.json'));
+  const file = (v: unknown): string => { const { types, import: esm, default: other } = textEntries(v); return typeof v === 'string' ? v : types ?? esm ?? other ?? ''; };
+  const named = Object.entries(jsonOf(pkg.exports)).filter(([k, v]) => !k.includes('*') && !FRAMEWORKS.has(k) && /\.ts$/.test(file(v))).map(([k]) => k);
   const ts = (dir: string, prefix: string) => readdirSync(join(root, 'packages/elements/src', dir)).filter((f) => f.endsWith('.ts')).sort().map((f) => `${prefix}${f.slice(0, -3)}`);
   return [...new Set([...named, ...ts('utils', './utils/'), ...ts('components', './')])];
 }

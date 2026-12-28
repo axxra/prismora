@@ -3,7 +3,7 @@ import { same } from '../own';
 
 /** What a wrapper keeps of the render on the screen: `set` and `written` are the props and the properties its element has. */
 export interface Shown {
-  handlers: Record<string, ((e: Event) => void) | undefined>;
+  handlers: Record<string, unknown>;
   late: Record<string, unknown>;
   props: Record<string, unknown>;
   set: Record<string, unknown>;

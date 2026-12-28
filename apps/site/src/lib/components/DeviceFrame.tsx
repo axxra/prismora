@@ -10,7 +10,7 @@ export function DeviceFrame(props: { device: Exclude<Device, 'desktop'>; mode: s
      * The content is usually a `PreviewFrame`.
      */
 
-    const size = computed(() => DEVICES.find((d) => d.value === props.device)!);
+    const size = computed(() => { const { width = 0, height = 0 } = DEVICES.find((d) => d.value === props.device) ?? {}; return { width, height }; });
     const BEZEL = 12;
 
     const fit = state<HTMLElement | undefined>();
@@ -18,7 +18,7 @@ export function DeviceFrame(props: { device: Exclude<Device, 'desktop'>; mode: s
     watch(() => {
       const stage = fit.value?.parentElement;
       if (!stage) return;
-      const ro = new ResizeObserver(([e]) => { room.value = { w: e!.contentRect.width, h: e!.contentRect.height }; });
+      const ro = new ResizeObserver(([e]) => { if (e) room.value = { w: e.contentRect.width, h: e.contentRect.height }; });
       ro.observe(stage);
       return () => ro.disconnect();
     });

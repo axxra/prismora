@@ -2,8 +2,11 @@ import { Code } from '#lib/components/Code.tsx'
 import { SITE_URL } from '@prismora/elements/version'
 import { HARMONIES } from '@prismora/elements/color'
 import { FRAMEWORKS } from '@prismora/elements/catalog'
-import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES } from '@prismora/elements/theme'
+import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, STYLE_CONTROLS, SURFACES } from '@prismora/elements/theme'
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens'
+
+/** The range of a parameter and what applies without it. */
+const rangeOf = (id: (typeof STYLE_CONTROLS)[number]['id']) => STYLE_CONTROLS.filter((c) => c.id === id).map((c) => `${c.min}–${c.max}, default ${c.default}`).join()
 
 export default function CliPage() {
   return (<>
@@ -62,7 +65,7 @@ prismora doctor --imports --allow-imports @prismora/elements/button,@prismora/el
 <tr><td><code>-f</code>,{' '}<code>--framework &lt;name&gt;</code></td><td>The framework, when you do not want the detected one (see{' '}<a href="/docs/frameworks">Frameworks</a>;{' '}<code>prismora init --help</code>{' '}lists the names).</td></tr>
 <tr><td><code>--seed &lt;colour&gt;</code></td><td>Brand colour, any CSS colour (default{' '}<code>{String(DEFAULT_THEME.seed)}</code>).</td></tr>
 <tr><td><code>--surface</code></td><td>{SURFACES.join(', ')}</td></tr>
-<tr><td><code>--radius</code>{' '}·{' '}<code>--density</code></td><td>Numbers: the base corner radius in pixels (0–40, default 8) · the density (0.6–1.6, default 1). The older names ({Object.keys(RADIUS_PRESETS).join(', ')} · {Object.keys(DENSITY_PRESETS).join(', ')}) still read, deprecated.</td></tr>
+<tr><td><code>--radius</code>{' '}·{' '}<code>--density</code></td><td>Numbers: the base corner radius in pixels ({rangeOf('radius.base')}) · the density ({rangeOf('space.density')}). The older names ({Object.keys(RADIUS_PRESETS).join(', ')} · {Object.keys(DENSITY_PRESETS).join(', ')}) still read, deprecated.</td></tr>
 <tr><td><code>--font</code></td><td>The font pairing: {Object.keys(FONT_PAIRINGS).join(', ')}.</td></tr>
 <tr><td><code>--name</code>{' '}·{' '}<code>--secondary</code>{' '}·{' '}<code>--harmony</code>{' '}·{' '}<code>--contrast</code>{' '}·{' '}<code>--motion</code></td><td>The other options of{' '}<code>theme generate</code>, written into your theme config.</td></tr>
 <tr><td><code>--mode</code>{' '}·{' '}<code>--mobile</code></td><td>system, light, dark{' '}·{' '}native or web layout on phones.</td></tr>

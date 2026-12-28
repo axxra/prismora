@@ -11,7 +11,9 @@ import { pageName } from '../page-label';
 import { isAbort } from '../remote';
 import { tunable } from '../tuned';
 
+/** A field of the form that can be checked: a native control, or an element that answers like one. */
 type Field = HTMLElement & { name?: string | undefined; label?: string; labels?: Iterable<Node> | null; error?: string | undefined; value?: unknown; validate?: (() => boolean) | undefined; checkValidity(): boolean; validity?: ValidityState | undefined; validationMessage?: string | undefined; willValidate?: boolean | undefined; loading?: boolean; disabled?: boolean | undefined };
+const isField = (el: EventTarget | null): el is Field => el instanceof HTMLElement && 'checkValidity' in el;
 /** To a field that may be in a closed section or tab: that opens first, as for a word the browser finds there. */
 function goTo(el: HTMLElement) {
   for (let up: Element | null = el; up; up = parentScope(up)) if (up instanceof HTMLDetailsElement) up.open = true;
@@ -142,7 +144,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     for (const type of EDITS) this.removeEventListener(type, this.#onEdit);
   }
 
-  #fields(): Field[] { return this.form ? (formFields(this.form) as Field[]).filter((el) => typeof el.checkValidity === 'function' && el.willValidate !== false) : []; }
+  #fields(): Field[] { return this.form ? formFields(this.form).filter((el): el is Field => isField(el) && el.willValidate !== false) : []; }
   /** What the page calls the field comes first: the `label` of some elements starts as "Choose". */
   #labelOf(el: Field) {
     return pageName(el) || el.label || el.getAttribute('name') || translate(this, 'Field');
@@ -155,7 +157,8 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
    */
   #onEdit = (e: Event) => {
     this.#edited = true;
-    const el = e.target as Field;
+    const el = e.target;
+    if (!isField(el)) return;
     const shown = this.#server.get(el);
     if (shown && (e.type.endsWith('input') || !same(this.#sent(el), shown.sent))) this.#forgive(el);
   };
@@ -294,7 +297,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
 
   /** Buttons the app wrote `disabled` on while they were held are no longer the helper's to enable. */
   #release(changes: MutationRecord[]) {
-    for (const change of changes) this.#held.delete(change.target as Field);
+    for (const { target } of changes) for (const b of this.#held) if (b === target) this.#held.delete(b);
   }
 
   #onSubmit = (e: Event) => {
@@ -309,7 +312,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     if (!unchecked && !this.validate()) { e.preventDefault(); e.stopPropagation(); return; }
     const data = entries(form, submitter);
     // Each name is a key of its own, also `__proto__`.
-    const values: FormSubmitDetail['values'] = Object.fromEntries([...new Set(data.keys())].map((key) => { const all = data.getAll(key); return [key, all.length > 1 ? all : all[0]!]; }));
+    const values: FormSubmitDetail['values'] = Object.fromEntries([...new Set(data.keys())].map((key) => { const all = data.getAll(key); return [key, all.length > 1 ? all : all[0] ?? '']; }));
     const pending: Promise<unknown>[] = [];
     const ev = new CustomEvent<PmFormEvents['pm-submit']>('pm-submit', { bubbles: true, composed: true, cancelable: true, detail: { form, data, values, waitUntil: (p) => { pending.push(Promise.resolve(p).then(answered, (reason) => { if (refused(reason)) return answered(reason); throw reason; })); } } });
     const go = this.dispatchEvent(ev);

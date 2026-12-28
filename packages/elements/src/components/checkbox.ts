@@ -1,3 +1,4 @@
+import type { On } from '../listener';
 import { css, html, isServer, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -78,9 +79,9 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
           aria-describedby=${ifDefined(this.describedBy())}
           aria-readonly=${this.readonly ? 'true' : nothing}
           @click=${(e: Event) => { if (this.readonly) e.preventDefault(); }}
-          @change=${(e: Event) => {
+          @change=${(e: On<HTMLInputElement>) => {
             this.indeterminate = false;
-            this.checked = (e.target as HTMLInputElement).checked;
+            this.checked = e.currentTarget.checked;
             this.emit('pm-change', { checked: this.checked, value: this.value });
           }}
         />

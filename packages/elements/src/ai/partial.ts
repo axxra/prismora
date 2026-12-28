@@ -11,6 +11,7 @@ export interface PartialJson {
   done: boolean;
 }
 
+const ESCAPES: Record<string, string> = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f' };
 const NOTHING = Symbol('nothing yet');
 
 /**
@@ -22,13 +23,13 @@ export function parsePartial(text: string): PartialJson {
   try { return { value: JSON.parse(text) as unknown, done: true }; } catch { /* cut off, or not strict JSON */ }
   let i = 0;
   let cut = false;
-  const ws = () => { while (i < text.length && /\s/.test(text[i]!)) i++; };
+  const ws = () => { while (i < text.length && /\s/.test(text.charAt(i))) i++; };
 
   const string = (): string | typeof NOTHING => {
     i++; // opening quote
     let out = '';
     while (i < text.length) {
-      const ch = text[i]!;
+      const ch = text.charAt(i);
       if (ch === '"') { i++; return out; }
       if (ch === '\\') {
         const next = text[i + 1];
@@ -39,7 +40,7 @@ export function parsePartial(text: string): PartialJson {
           if (/^[0-9a-f]{4}$/i.test(hex)) out += String.fromCharCode(Number.parseInt(hex, 16));
           i += 6;
         } else {
-          out += ({ n: '\n', t: '\t', r: '\r', b: '\b', f: '\f' } as Record<string, string>)[next] ?? next;
+          out += ESCAPES[next] ?? next;
           i += 2;
         }
       } else { out += ch; i++; }
@@ -54,7 +55,7 @@ export function parsePartial(text: string): PartialJson {
     if (depth > 2 * UI_LIMITS.depth + 8) { cut = true; return NOTHING; }
     ws();
     if (i >= text.length) { cut = true; return NOTHING; }
-    const ch = text[i]!;
+    const ch = text.charAt(i);
     if (ch === '{') {
       i++;
       const out: Record<string, unknown> = {};

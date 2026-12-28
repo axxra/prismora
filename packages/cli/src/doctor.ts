@@ -1,6 +1,7 @@
 /** `prismora doctor`: whether the packages, the wiring, the theme and the theme CSS of a project fit together. */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
+import { isRecord } from '@prismora/elements/utils/validate';
 import { buildThemeCss, type ThemeConfig } from '@prismora/elements/theme';
 import { SITE_URL, compareVersions } from '@prismora/elements/version';
 import { auditSummary } from '@prismora/mcp/tools';
@@ -9,18 +10,11 @@ import { emit, flags, info } from './command';
 import { configNotes, configPath, loadConfig, settings } from './config';
 import { isThemeCss } from './files';
 import { auditImports, importChecks } from './import-audit';
-import { CLI_PACKAGE, KINDS, cliCommand, detectProject, installCommand, isKind } from './init';
+import { CLI_PACKAGE, KINDS, ancestors, cliCommand, detectProject, installCommand, isKind } from './init';
 import { MOVED, MOVED_PACKAGES } from './moved';
 import { wiringGaps } from './plan';
 import { VERSION } from './version';
 import { usesDefaultTokens } from './wire';
-
-/** Folders from `cwd` up to the filesystem root (nearest first, at most 8): node_modules may be hoisted in a workspace. */
-function upDirs(cwd: string) {
-  const dirs = [resolve(cwd)];
-  while (dirs.length < 8 && dirname(dirs.at(-1)!) !== dirs.at(-1)) dirs.push(dirname(dirs.at(-1)!));
-  return dirs;
-}
 
 /** Every installed @prismora package with the versions found (more than one version = duplicate copies). */
 function installedPrismora(cwd: string) {
@@ -34,7 +28,7 @@ function installedPrismora(cwd: string) {
     }
     return true;
   };
-  for (const dir of upDirs(cwd)) {
+  for (const dir of ancestors(cwd)) {
     const store = join(dir, 'node_modules/.pnpm');
     if (existsSync(store)) for (const d of readdirSync(store)) { const m = /^@prismora\+([a-z-]+)@(\d[\w.-]*)/.exec(d); if (m) add(`@prismora/${m[1]}`, m[2]); }
     if (scan(join(dir, 'node_modules/@prismora'))) break;
@@ -55,7 +49,8 @@ async function latestVersion(): Promise<string | undefined> {
   if (flags.offline || process.env.PRISMORA_OFFLINE || process.env.CI) return undefined;
   try {
     const r = await fetch(`https://registry.npmjs.org/${CLI_PACKAGE}/latest`, { signal: AbortSignal.timeout(1500) });
-    return r.ok ? ((await r.json()) as { version?: string }).version : undefined;
+    const latest: unknown = r.ok ? await r.json() : undefined;
+    return isRecord(latest) && typeof latest['version'] === 'string' ? latest['version'] : undefined;
   } catch { return undefined; }
 }
 
@@ -74,7 +69,7 @@ export async function doctor(file?: string) {
   const main = '@prismora/elements';
   const installed = installedPrismora(p.cwd);
   // Yarn's Plug'n'Play has no node_modules to look into.
-  const visible = installed.has(main) || upDirs(p.cwd).some((dir) => existsSync(join(dir, '.pnp.cjs')));
+  const visible = installed.has(main) || ancestors(p.cwd).some((dir) => existsSync(join(dir, '.pnp.cjs')));
   if (!(main in d.deps)) checks.push({ level: 'fail', message: `${main} missing — ${add} ${main}` });
   else if (!visible) checks.push({ level: 'fail', message: `${main} is in package.json but not installed — ${p.pm} install` });
   else checks.push({ level: 'ok', message: `${main} installed` });

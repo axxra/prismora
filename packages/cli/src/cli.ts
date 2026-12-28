@@ -5,9 +5,9 @@
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, SURFACES, buildThemeCss, exportFiles, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
+import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, SURFACES, buildThemeCss, exportFiles, exportTheme, type ThemeConfig } from '@prismora/elements/theme';
 import { HARMONIES } from '@prismora/elements/color';
-import { isKey } from '@prismora/elements/utils/validate';
+import { isKey, isRecord } from '@prismora/elements/utils/validate';
 import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import { FRAMEWORKS, PATTERN_IDS, SITE, auditSummary, generateTheme, importThemeUrl, listComponents, searchTokens, validateMarkup } from '@prismora/mcp/tools';
 import { addCmd } from './add';
@@ -135,7 +135,7 @@ Options
   prismora theme generate --seed <colour> [--name n] [--secondary colour] [--surface s] [--radius r] [--density d]
                           [--motion m] [--harmony h] [--contrast more] [--font f] [-o theme.css] [--config prismora.theme.ts]
       ${(['surface', 'harmony', 'contrast', 'font'] as const).map((k) => `--${k}: ${ENUMS[k].join(' | ')}`).join('\n      ')}
-      ${(Object.keys(NUMBERS) as (keyof typeof NUMBERS)[]).map((k) => `--${k}: ${NUMBERS[k]}`).join('\n      ')}
+      ${Object.entries(NUMBERS).map(([k, about]) => `--${k}: ${about}`).join('\n      ')}
   prismora theme build [config] [-o file]      config → CSS (default output: the css path in prismora.json)
   prismora theme import <generator-url|code> [-o file] [--config prismora.theme.ts]
   prismora theme export [config] --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]
@@ -329,8 +329,8 @@ async function theme(sub: string | undefined, args: string[]) {
       return;
     }
     case 'export': {
-      const format = flags.format as ExportFormat | undefined;
-      if (!format || !EXPORT_FORMATS.some((f) => f.id === format)) throw new CliError(`--format must be one of ${EXPORT_FORMATS.map((f) => f.id).join(', ')}`);
+      const format = EXPORT_FORMATS.find((f) => f.id === flags.format)?.id;
+      if (!format) throw new CliError(`--format must be one of ${EXPORT_FORMATS.map((f) => f.id).join(', ')}`);
       const file = configPath(namedConfig(args[0]));
       const config = await loadConfig(file);
       const text = exportTheme(config, format);
@@ -385,11 +385,11 @@ function validateCmd(files: string[]) {
 /** Move every @prismora package of this project to one version, then rebuild the theme CSS with the new code. */
 async function update() {
   const p = detectProject(process.cwd());
-  const pkg = existsSync('package.json') ? readProjectJson('package.json') as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> } : {};
-  const mine = (deps?: Record<string, string>) => Object.keys(deps ?? {}).filter((n) => n.startsWith('@prismora/'));
+  const pkg = existsSync('package.json') ? readProjectJson('package.json') : {};
+  const mine = (deps: unknown) => (isRecord(deps) ? Object.keys(deps).filter((n) => n.startsWith('@prismora/')) : []);
   const to = flags.to ?? 'latest';
-  const prod = mine(pkg.dependencies).map((n) => `${n}@${to}`);
-  const dev = mine(pkg.devDependencies).map((n) => `${n}@${to}`);
+  const prod = mine(isRecord(pkg) && pkg['dependencies']).map((n) => `${n}@${to}`);
+  const dev = mine(isRecord(pkg) && pkg['devDependencies']).map((n) => `${n}@${to}`);
   if (!prod.length && !dev.length) throw new CliError('No @prismora packages in package.json. Run prismora init first.');
   const commands = [prod.length ? `${installCommand(p.pm)} ${prod.join(' ')}` : '', dev.length ? `${devInstallCommand(p.pm)} ${dev.join(' ')}` : ''].filter(Boolean);
   if (flags['dry-run']) return emit({ dryRun: true, to, commands }, () => `Would run:\n${commands.map((c) => `  $ ${c}`).join('\n')}`);
@@ -403,9 +403,9 @@ async function update() {
   let css: string | undefined;
   if (s.css && p.themeFile) {
     const build = `${cliCommand(p, CLI_PACKAGE in p.deps, to)} theme build`;
-    const [cmd, ...args] = build.split(' ');
+    const [cmd = '', ...args] = build.split(' ');
     const { spawnSync } = await import('node:child_process');
-    if (spawnSync(cmd!, args, { stdio: ['inherit', 2, 2], shell: process.platform === 'win32' }).status === 0) css = s.css;
+    if (spawnSync(cmd, args, { stdio: ['inherit', 2, 2], shell: process.platform === 'win32' }).status === 0) css = s.css;
     else info(`! The packages are updated, but the theme CSS was not rebuilt. Run: ${build}`);
   }
   emit({ updated: [...prod, ...dev], to, commands, css }, () => `✓ Updated ${prod.length + dev.length} packages to ${to}.${css ? ` Rebuilt ${css}.` : ''}\n  Check the changes: ${SITE}/docs/changelog`);
@@ -452,4 +452,4 @@ export async function run() {
   }
 }
 
-if ((import.meta as { main?: boolean }).main) await run();
+if (import.meta.main) await run();

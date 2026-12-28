@@ -14,8 +14,8 @@ export function gaugeRange(c: Pick<ChartContext, 'data' | 'min' | 'max'>): [numb
 export function gauge(c: ChartContext): Drawn {
   const { H, k } = c;
   const W = Math.max(c.W, 120);
-  const s = c.data[0]!;
-  const v = s.values[0] ?? 0;
+  const s = c.data[0];
+  const v = s?.values[0] ?? 0;
   const [lo, hi] = gaugeRange(c);
   // The arc reaches cos(60°) = half a radius below the centre; the end labels sit under it.
   const r0 = Math.min((W - 16) / 2, (H - 30 * k) / 1.5);

@@ -31,8 +31,8 @@
   }
 
   let { ref = $bindable(), children, onPmInput, onPmChange, before, after, ...rest }: Props = $props();
-  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; onPmInput?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmInput = (e: CustomEvent<EventDetail<PmCompare, 'pm-input'>>) => { if (!ownEvent(e)) return; onPmInput?.(e); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmCompare, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { beforeLabel: 'before-label', afterLabel: 'after-label' };
   const out = $derived(split(rest, ATTR));

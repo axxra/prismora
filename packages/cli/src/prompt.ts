@@ -104,12 +104,14 @@ export class Prompter {
 
   async select<T extends string>(message: string, choices: Choice<T>[], def?: T): Promise<T> {
     const start = Math.max(0, choices.findIndex((ch) => ch.value === def));
+    const preset = choices[start];
+    if (!preset) throw new Error(`${message}: there is nothing to choose from`);
     if (!this.tty) {
-      this.#write(`? ${message}\n${choices.map((ch, i) => `  ${i + 1}. ${ch.label}${ch.hint ? this.#paint(c.dim, ` (${ch.hint})`) : ''}`).join('\n')}\n  ${this.#paint(c.dim, `answer (${choices[start]!.label})`)} `);
+      this.#write(`? ${message}\n${choices.map((ch, i) => `  ${i + 1}. ${ch.label}${ch.hint ? this.#paint(c.dim, ` (${ch.hint})`) : ''}`).join('\n')}\n  ${this.#paint(c.dim, `answer (${preset.label})`)} `);
       for (;;) {
         const line = (await this.#nextLine())?.trim();
         this.#write('\n');
-        const pick = !line ? choices[start]
+        const pick = !line ? preset
           : choices.find((ch) => ch.value === line || ch.label.toLowerCase() === line.toLowerCase()) ?? (/^\d+$/.test(line) ? choices[Number(line) - 1] : undefined);
         if (pick) { this.#answered(message, pick.label); return pick.value; }
         this.#write(`  Choose 1–${choices.length} or one of: ${choices.map((ch) => ch.value).join(', ')}\n`);
@@ -135,7 +137,7 @@ export class Prompter {
     return new Promise((resolve, reject) => {
       const done = (fn: () => void) => {
         input.off('data', onData);
-        input.setRawMode!(false);
+        input.setRawMode?.(false);
         input.pause();
         this.#write(`${ESC}${drawn}A\r${ESC}0J${ESC}?25h`);
         fn();
@@ -145,7 +147,8 @@ export class Prompter {
         let moved = false;
         for (const k of buf.toString().match(/\x1b\[[0-9;]*[A-Za-z~]|\x1bO[A-Z]|[\s\S]/g) ?? []) {
           if (k === '\u0003' || k === '\u001b') return done(() => reject(new PromptCancelled()));
-          if (k === '\r' || k === '\n') return done(() => { this.#answered(message, choices[i]!.label); resolve(choices[i]!.value); });
+          const at = choices[i];
+          if (at && (k === '\r' || k === '\n')) return done(() => { this.#answered(message, at.label); resolve(at.value); });
           if (k === `${ESC}A` || k === '\x1bOA' || k === 'k') i = (i - 1 + choices.length) % choices.length;
           else if (k === `${ESC}B` || k === '\x1bOB' || k === 'j' || k === '\t') i = (i + 1) % choices.length;
           else if (/^[1-9]$/.test(k) && Number(k) <= choices.length) i = Number(k) - 1;
@@ -156,7 +159,7 @@ export class Prompter {
       };
       this.#write(`${ESC}?25l`);
       draw();
-      input.setRawMode!(true);
+      input.setRawMode?.(true);
       input.resume();
       input.on('data', onData);
     });

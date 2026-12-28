@@ -116,7 +116,7 @@ export class Menu {
       row.setAttribute('aria-selected', String(!!item.checked));
       if (item.danger) row.dataset['tone'] = 'danger';
       const text = (cls: string, words: string) => { const span = document.createElement('span'); span.className = cls; span.textContent = words; return span; };
-      row.append(make('span', 'pm-option-check', {}, drawIcon(`<path d="${CHECK}"/>`)), ...(item.icon ? [make('span', 'pm-option-lead', {}, svg(item.icon))] : []));
+      row.append(make('span', 'pm-option-check', {}, drawIcon(CHECK)), ...(item.icon ? [make('span', 'pm-option-lead', {}, svg(item.icon))] : []));
       row.append(text('pm-option-label', this.#say(item.label, item.values)), ...(item.hint ? [text('pm-option-hint', item.hint)] : []));
       const head = item.group && item.group !== group ? [li('pm-listbox-group', 'presentation', this.#say(item.group))] : [];
       group = item.group;

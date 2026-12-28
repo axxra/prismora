@@ -3,7 +3,7 @@
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "includes": [
-      "packages/*/src/**", "packages/*/test/**", "tools/**", "tests/**", "apps/site/src/**/*.ts",
+      "packages/*/src/**", "packages/*/test/**", "tests/**", "apps/site/src/**/*.ts",
       "!packages/elements/src/styles", "!packages/elements/src/patterns/sources.ts", "!packages/icons/src/icons.ts",
       "!packages/icons/src/brands.ts", "!packages/icons/src/all.ts", "!packages/icons/src/meta.ts", "!packages/icons/src/names.ts",
       "!packages/elements/src/react", "!packages/elements/src/vue", "!packages/elements/src/svelte", "!packages/elements/src/solid", "!packages/elements/src/angular", "!tests/fixtures", "!tools/test-apps",
@@ -34,8 +34,20 @@
         "noDoubleEquals": "error",
         "noSelfCompare": "error",
         "noFallthroughSwitchClause": "error",
-        "noShadowRestrictedNames": "error"
+        "noShadowRestrictedNames": "error",
+        "noExplicitAny": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "packages/*/test/**", "tests/**"
+      ],
+      "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
+    }
+  ]
 }

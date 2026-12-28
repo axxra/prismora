@@ -33,7 +33,7 @@
   }
 
   let { ref = $bindable(), children, onPmResize, start, end, ...rest }: Props = $props();
-  const handlePmResize = (e: Event) => { if (!ownEvent(e)) return; onPmResize?.(e as CustomEvent); };
+  const handlePmResize = (e: CustomEvent<EventDetail<PmSplitter, 'pm-resize'>>) => { if (!ownEvent(e)) return; onPmResize?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { flush: 'flush', disabled: 'disabled' };
   let element: PmSplitter | undefined = $state();

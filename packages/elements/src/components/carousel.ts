@@ -4,15 +4,16 @@ import { PmElement, defineElement } from '../base';
 import { beforePaint } from '../look';
 import { reducedMotion, watchMotion } from '../reduced-motion';
 import carouselCss from '../styles/carousel';
-import { lineIcon } from '../named-icon';
+import { lineIcon, solidIcon } from '../named-icon';
 import { AFTER, BEFORE } from '../shapes';
 import { cssValue } from '../css-value';
 
-const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d=${d}/></svg>`;
 const PAUSE = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
 const PLAY = 'M8 5.5v13l10.5-6.5z';
 
 const SLOT = 'pm-slide-';
+/** Where a slide begins in the track. */
+const leftOf = (slide: Element | undefined) => (slide instanceof HTMLElement ? slide.offsetLeft : 0);
 /** The slot of slide `i`: one each, so that the group around it is the carousel's and the slide itself stays as it is. */
 const slotOf = (i: number) => `${SLOT}${i + 1}`;
 
@@ -124,7 +125,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   get #auto() { return this.autoplay > 0 && !this._still; }
 
   get #track() { return this.renderRoot.querySelector<HTMLElement>('.pm-carousel-track'); }
-  #slides() { return [...this.children] as HTMLElement[]; }
+  #slides() { return [...this.children]; }
   get #pages() { return Math.max(1, this._names.length - Math.max(1, Math.floor(this.perView ?? this._shown)) + 1); }
   /** How many slides the page's stylesheet shows at once, read again when the carousel's width changes (a media query). */
   #readShown = () => {
@@ -176,7 +177,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
         <!-- Below the slides, not over them: never under an arrow, and never covering what a slide shows. -->
         ${this.#auto ? html`<button type="button" class="pm-carousel-pause" part="pause"
           aria-label=${this.paused ? (this.playLabel ?? translate(this, 'Play slides')) : (this.pauseLabel ?? translate(this, 'Pause slides'))}
-          @click=${() => (this.paused ? this.play() : this.stop())}>${icon(this.paused ? PLAY : PAUSE)}</button>` : nothing}
+          @click=${() => (this.paused ? this.play() : this.stop())}>${solidIcon(this.paused ? PLAY : PAUSE)}</button>` : nothing}
         ${this.hideDots || pages < 2 ? nothing : html`<div class="pm-carousel-dots" part="dots" role="group" aria-label=${translate(this, 'Choose slide')}>
           ${Array.from({ length: pages }, (_, i) => html`<button type="button" class="pm-carousel-dot" aria-label=${translate(this, 'Slide {n} of {total}', { n: i + 1, total: pages })}
             aria-current=${i === this._index ? 'true' : 'false'} @click=${() => this.goTo(i)}></button>`)}
@@ -230,7 +231,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   /** Where the row stands with a slide at its start. The track is the offset parent: offsets are scroll-independent and share the sign of scrollLeft in RTL. */
   #leftOf(index: number) {
     const slides = this.#slides();
-    return (slides[index]?.offsetLeft ?? 0) - (slides[0]?.offsetLeft ?? 0);
+    return leftOf(slides[index]) - leftOf(slides[0]);
   }
   /** Scroll to a page (0-based). */
   goTo(index: number) {
@@ -249,7 +250,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   next(auto = false) { this.goTo(this._index + 1 >= this.#pages && !this.loop && auto ? 0 : this._index + 1); }
   prev() { this.goTo(this._index - 1); }
 
-  #slide?: HTMLElement | undefined;
+  #slide?: Element | undefined;
   /** Another slide is on show, and that is said, but not while the slides move by themselves. */
   #moved = false;
   #setIndex(i: number, asked = false) {
@@ -278,7 +279,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     let best = 0;
     let dist = Infinity;
     slides.forEach((s, i) => {
-      const d = Math.abs(s.offsetLeft - slides[0]!.offsetLeft - left);
+      const d = Math.abs(leftOf(s) - leftOf(slides[0]) - left);
       if (d < dist) { dist = d; best = i; }
     });
     const at = Math.min(best, this.#pages - 1);
@@ -291,7 +292,8 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   };
 
   #onKey = (e: KeyboardEvent) => {
-    if (!(e.composedPath()[0] as Element)?.classList?.contains('pm-carousel-track')) return;
+    const [at] = e.composedPath();
+    if (!(at instanceof Element && at.classList.contains('pm-carousel-track'))) return;
     const rtl = getComputedStyle(this).direction === 'rtl';
     if (e.key === 'ArrowRight') { e.preventDefault(); rtl ? this.prev() : this.next(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); rtl ? this.next() : this.prev(); }

@@ -1,3 +1,5 @@
+import { jsonList } from '../attribute-properties';
+import type { On } from '../listener';
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -24,7 +26,7 @@ const defaults = (el: Element): ConsentCategory[] => [
   { id: 'analytics', label: translate(el, 'Analytics'), description: translate(el, 'Tell us which pages are used, so we can improve them.') },
   { id: 'marketing', label: translate(el, 'Marketing'), description: translate(el, 'Show you relevant offers on other sites.') },
 ];
-const json = { fromAttribute: (v: string | null): ConsentCategory[] | undefined => { try { return v ? JSON.parse(v) as ConsentCategory[] : undefined; } catch { return undefined; } } };
+const json = { fromAttribute: (v: string | null): ConsentCategory[] | undefined => jsonList(v, undefined) };
 
 /** The choice stored by `<pm-cookie-consent storage-key="…">`, or `null` when the visitor has not chosen yet. */
 export function readConsent(storageKey = 'consent', version = '1'): Consent | null {
@@ -143,7 +145,7 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
         <label for=${`c-${c.id}`}>${c.label}</label>
         <input type="checkbox" role="switch" class="pm-switch" id=${`c-${c.id}`} aria-describedby=${c.description ? `d-${c.id}` : nothing}
           .checked=${this.#on(c)} ?disabled=${Boolean(c.required)}
-          @change=${(e: Event) => { this._draft = { ...this._draft, [c.id]: (e.target as HTMLInputElement).checked }; }} />
+          @change=${(e: On<HTMLInputElement>) => { this._draft = { ...this._draft, [c.id]: e.currentTarget.checked }; }} />
         ${c.description ? html`<p id=${`d-${c.id}`}>${c.description}</p>` : nothing}
       </li>`)}</ul>` : nothing}
       <div class="pm-consent-actions">

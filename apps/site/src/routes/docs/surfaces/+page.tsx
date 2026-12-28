@@ -32,8 +32,8 @@ export default function SurfacesPage() {
     ]);
     const config = computed(() => {
       const out: Record<string, Record<string, number | string>> = {};
-      for (const c of STYLE_CONTROLS) if (values.value[c.token] !== undefined) (out[c.group] ??= {})[c.key] = values.value[c.token]!;
-      for (const c of STYLE_COLORS) if (colors.value[c.token] !== undefined) (out[c.group] ??= {})[c.key] = colors.value[c.token]!;
+      const chosen = { ...values.value, ...colors.value };
+      for (const c of [...STYLE_CONTROLS, ...STYLE_COLORS]) { const v = chosen[c.token]; if (v !== undefined) (out[c.group] ??= {})[c.key] = v; }
       return out;
     });
     const range = (c: StyleControl) => `${c.min} to ${c.max}${c.unit === '' ? '' : ` ${c.unit}`}`;

@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmRadioGroup } from '@prismora/elements/radio-group';
+  import type { EventOn } from '../own';
   import '#element/radio-group';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -34,8 +35,7 @@
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
+  const handlePmChange = (e: EventOn<PmRadioGroup, 'pm-change'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   const out = $derived(split(rest, ATTR));

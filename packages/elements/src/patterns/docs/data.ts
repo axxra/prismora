@@ -75,13 +75,14 @@ export const sections: DocSection[] = [
   ), code: { label: 'Terminal', language: 'shell', code: 'npx lumen theme export --format tailwind' } },
 ];
 
-export const versions = ['2.4 (latest)', '2.3', '1.x'];
+const latest = '2.4 (latest)';
+export const versions = [latest, '2.3', '1.x'];
 
 export const data = {
   nav,
   doc,
   sections,
   versions,
-  version: versions[0]!,
+  version: latest,
 };
 export type DocsData = typeof data;

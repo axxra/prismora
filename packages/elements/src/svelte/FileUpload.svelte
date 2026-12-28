@@ -43,9 +43,9 @@
   }
 
   let { ref = $bindable(), children, onPmChange, onPmReject, onPmCrop, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
-  const handlePmReject = (e: Event) => { if (!ownEvent(e)) return; onPmReject?.(e as CustomEvent); };
-  const handlePmCrop = (e: Event) => { if (!ownEvent(e)) return; onPmCrop?.(e as CustomEvent); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
+  const handlePmReject = (e: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => { if (!ownEvent(e)) return; onPmReject?.(e); };
+  const handlePmCrop = (e: CustomEvent<EventDetail<PmFileUpload, 'pm-crop'>>) => { if (!ownEvent(e)) return; onPmCrop?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { multiple: 'multiple', maxSize: 'max-size', maxFiles: 'max-files', disabled: 'disabled', required: 'required', hideLabel: 'hide-label', readonly: 'readonly' };
   const out = $derived(split(rest, ATTR));

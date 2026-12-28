@@ -1,3 +1,4 @@
+import { closestTarget, commandOf } from '../id-ref';
 import { composing, held } from '../composing';
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
@@ -76,7 +77,7 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     this.addEventListener('command', this.#onCommand);
   }
   #onCommand = (e: Event) => {
-    const c = (e as Event & { command?: string | undefined }).command;
+    const c = commandOf(e);
     if (c === '--start') this.start(); else if (c === '--skip') this.skip();
   };
   disconnectedCallback() { this.#unwatch?.(); this.#end(); }
@@ -110,7 +111,7 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     card.setAttribute('aria-labelledby', 'pm-tour-card pm-tour-title');
     card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); this.skip(); } else held(e); });
     card.addEventListener('click', (e) => {
-      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
+      const act = closestTarget(e, '[data-act]')?.dataset['act'];
       // The second press of a double click would skip a step, or end the tour with the last one unread.
       if (act === 'next') { if (e.detail < 2) this.next(); } else if (act === 'back') this.back(); else if (act === 'skip') this.skip();
     });
@@ -167,16 +168,17 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     }
   }
   #show(index: number) {
-    const card = this.#card!;
-    const step = this.#steps[index]!;
+    const card = this.#card;
+    const step = this.#steps[index];
+    if (!card || !step) return;
     const first = !this.active;
     this.#index = index;
     // Where the focus is before the card takes it: in a dialog that has opened since the tour began, too.
     const at = focused();
     if (at !== document.body && !card.contains(at)) this.#returnTo = at;
     const last = index === this.#steps.length - 1;
-    const el = (tag: string, cls: string, text: string) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
-    const button = (act: string, variant: string) => { const b = el('button', 'pm-button', '') as HTMLButtonElement; b.type = 'button'; b.dataset['act'] = act; b.dataset['size'] = 'sm'; b.dataset['variant'] = variant; if (variant !== 'solid') b.dataset['tone'] = 'neutral'; return b; };
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text: string) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
+    const button = (act: string, variant: string) => { const b = el('button', 'pm-button', ''); b.type = 'button'; b.dataset['act'] = act; b.dataset['size'] = 'sm'; b.dataset['variant'] = variant; if (variant !== 'solid') b.dataset['tone'] = 'neutral'; return b; };
     const foot = el('div', 'pm-tour-foot', '');
     const count = el('span', 'pm-tour-count', '');
     foot.append(count);

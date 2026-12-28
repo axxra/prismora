@@ -31,7 +31,7 @@
   }
 
   let { ref = $bindable(), children, onPmDismiss, iconSlot, actions, ...rest }: Props = $props();
-  const handlePmDismiss = (e: Event) => { if (!ownEvent(e)) return; onPmDismiss?.(e as CustomEvent); };
+  const handlePmDismiss = (e: CustomEvent<EventDetail<PmAlert, 'pm-dismiss'>>) => { if (!ownEvent(e)) return; onPmDismiss?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { dismissible: 'dismissible', live: 'live', dismissLabel: 'dismiss-label' };
   const out = $derived(split(rest, ATTR));

@@ -9,7 +9,7 @@ export interface Rule { id: string; label: string; test: (password: string, emai
 export const rules: Rule[] = [
   { id: 'length', label: 'At least 12 characters', test: (p) => p.length >= 12 },
   { id: 'mixed', label: 'Letters and at least one digit or space', test: (p) => /[a-z]/i.test(p) && /[\d\s]/.test(p) },
-  { id: 'name', label: 'Does not contain your email name', test: (p, email) => p.length > 0 && !p.toLowerCase().includes(email.split('@')[0]!.toLowerCase()) },
+  { id: 'name', label: 'Does not contain your email name', test: (p, email) => p.length > 0 && !p.toLowerCase().includes(email.toLowerCase().replace(/@.*/, '')) },
 ];
 
 export const data = {

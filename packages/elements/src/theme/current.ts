@@ -1,3 +1,4 @@
+import { keysOf } from '../tables';
 /**
  * How every navigation element marks where you are (the page, the section being read, the chosen tab): one choice
  * of the theme, drawn by each element in its own geometry. A vertical list (a side nav, an "On this page" list,
@@ -26,7 +27,7 @@ export const CURRENT_MARKS = {
 /** A way of marking the current item: `track`, `bar`, `soft`, `pill` or `pressed`. */
 export type CurrentMark = keyof typeof CURRENT_MARKS;
 /** Every way, in the order a picker shows them. */
-export const CURRENT_MARK_NAMES = Object.keys(CURRENT_MARKS) as CurrentMark[];
+export const CURRENT_MARK_NAMES = keysOf(CURRENT_MARKS);
 /** The way a theme marks the current item when it does not choose. */
 export const DEFAULT_CURRENT_MARK: CurrentMark = 'track';
 

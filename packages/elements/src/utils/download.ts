@@ -15,11 +15,17 @@ export interface CsvColumn<T> {
  * are left alone. A `Date` is written in UTC (`2026-01-02T03:04:05.000Z`); for the reader's day give a function as `key`: `(row) => localDay(row.due)`.
  */
 export function toCsv<T extends object>(rows: readonly T[], columns?: (keyof T | CsvColumn<T>)[]): string {
-  const cols: CsvColumn<T>[] = (columns ?? (Object.keys(rows[0] ?? {}) as (keyof T)[])).map((c) => (typeof c === 'object' && c !== null ? c as CsvColumn<T> : { key: c as keyof T }));
+  const isColumn = (c: keyof T | CsvColumn<T>): c is CsvColumn<T> => typeof c === 'object';
+  const cols: { head: string; read: (row: T) => unknown }[] = columns
+    ? columns.map((c) => {
+      const { key, label }: CsvColumn<T> = isColumn(c) ? c : { key: c };
+      return typeof key === 'function' ? { head: label ?? '', read: key } : { head: label ?? String(key), read: (row) => row[key] };
+    })
+    : Object.keys(rows[0] ?? {}).map((key) => ({ head: key, read: (row) => Reflect.get(row, key) }));
   // Objects and arrays are written as JSON; everything else follows the shared field rule.
   const cell = (v: unknown): string => csvField(v !== null && typeof v === 'object' && !(v instanceof Date) ? JSON.stringify(v) : v);
-  const head = cols.map((c) => cell(c.label ?? (typeof c.key === 'function' ? '' : String(c.key))));
-  const body = rows.map((row) => cols.map((c) => cell(typeof c.key === 'function' ? c.key(row) : row[c.key])).join(','));
+  const head = cols.map((c) => cell(c.head));
+  const body = rows.map((row) => cols.map((c) => cell(c.read(row))).join(','));
   return [head.join(','), ...body].join('\r\n');
 }
 

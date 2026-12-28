@@ -9,7 +9,7 @@ import { themeFileName, zip } from './model'
 export function ExportPanel(props: { config: ThemeConfig }) {
   'use island';
   const format = state<ExportFormat>('css');
-    const meta = computed(() => EXPORT_FORMATS.find((f) => f.id === format.value)!);
+    const meta = computed(() => EXPORT_FORMATS.find((f) => f.id === format.value) ?? EXPORT_FORMATS[0]);
     /** One file, or one per mode for Figma. */
     const files = computed(() => exportFiles(props.config, format.value));
     const output = computed(() => files.value[0]?.content ?? '');

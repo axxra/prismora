@@ -1,3 +1,4 @@
+import { holds } from '../id-ref';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
 import { type AppSize, appSize, onAppSize } from '../app/layout';
@@ -185,10 +186,10 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
     if (changed) this.#emit('pm-layout-change', { size, native, nav } satisfies AppLayoutDetail);
   }
 
-  #onToggle = (e: Event) => {
+  #onToggle = (e: ToggleEvent) => {
     const side = this.#side;
     if (!side || e.target !== side) return;
-    const { type, newState } = e as ToggleEvent;
+    const { type, newState } = e;
     const open = newState === 'open';
     if (type === 'beforetoggle') {
       // The menu button can be reached again before it gets the focus back.
@@ -245,7 +246,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
     if (e.key !== 'Escape' || !this.detailOpen || !this.#detailCovers) return;
     const pane = this.#detail;
     // A menu or a dialog open in the pane closes first.
-    if (!pane?.contains(e.target as Node) || escapeTaken(e, pane)) return;
+    if (!pane || !holds(pane, e.target) || escapeTaken(e, pane)) return;
     e.preventDefault();
     this.hideDetail();
   };

@@ -26,7 +26,7 @@
   }
 
   let { ref = $bindable(), children, onPmRefresh, ...rest }: Props = $props();
-  const handlePmRefresh = (e: Event) => { if (!ownEvent(e)) return; onPmRefresh?.(e as CustomEvent); };
+  const handlePmRefresh = (e: CustomEvent<EventDetail<PmPullRefresh, 'pm-refresh'>>) => { if (!ownEvent(e)) return; onPmRefresh?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { refreshing: 'refreshing', disabled: 'disabled' };
   let element: PmPullRefresh | undefined = $state();

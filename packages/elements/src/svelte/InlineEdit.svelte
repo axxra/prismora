@@ -31,8 +31,8 @@
   }
 
   let { ref = $bindable(), children, onPmChange, onPmCancel, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
-  const handlePmCancel = (e: Event) => { if (!ownEvent(e)) return; onPmCancel?.(e as CustomEvent); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmInlineEdit, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
+  const handlePmCancel = (e: CustomEvent<EventDetail<PmInlineEdit, 'pm-cancel'>>) => { if (!ownEvent(e)) return; onPmCancel?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', saveLabel: 'save-label', cancelLabel: 'cancel-label' };
   const out = $derived(split(rest, ATTR));

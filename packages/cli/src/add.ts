@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pascalCase } from '@prismora/elements/utils/names';
-import { FRAMEWORKS, PATTERN_IDS, getComponent, scaffoldPage, scaffoldShell, type Framework, type ScaffoldFile } from '@prismora/mcp/tools';
+import { FRAMEWORKS, PATTERN_IDS, getComponent, scaffoldPage, scaffoldShell, type ScaffoldFile } from '@prismora/mcp/tools';
 import { projectStyles } from './class-audit';
 import { CliError, emit, flags, info, out } from './command';
 import { settings } from './config';
@@ -104,7 +104,7 @@ function writePage(file: string, code: string, support: ReturnType<typeof pageFi
  * treat every file in a pages folder as a route). The app shell's go to `prismora/app-shell/` in the same place.
  */
 function templateBase(pages = 'src/pages'): string {
-  const top = pages.split(/[\\/]/)[0]!;
+  const [top = ''] = pages.split(/[\\/]/);
   return top === 'src' || top === 'app' ? top : existsSync('src') ? 'src' : '.';
 }
 
@@ -114,8 +114,9 @@ function projectTarget() {
   const project = detectProject(process.cwd());
   const kind = s.framework && isKind(s.framework) ? s.framework : project.kind;
   const fyrqo = flags.framework === 'fyrqo' || (!flags.framework && kind === 'fyrqo');
-  const fw = fyrqo ? 'html' : (flags.framework === 'sveltekit' ? 'svelte' : (flags.framework as Framework | undefined)) ?? KINDS[kind].fw;
-  if (!FRAMEWORKS.includes(fw)) throw new CliError(`--framework must be one of ${FRAMEWORKS.join(', ')}`);
+  const asked = flags.framework === 'sveltekit' ? 'svelte' : flags.framework ?? KINDS[kind].fw;
+  const fw = fyrqo ? 'html' : FRAMEWORKS.find((name) => name === asked);
+  if (!fw) throw new CliError(`--framework must be one of ${FRAMEWORKS.join(', ')}`);
   // Projects without TypeScript get .jsx pages.
   return { s, project, kind, fyrqo, fw, x: project.ts ? 'tsx' : 'jsx' };
 }

@@ -31,8 +31,8 @@
   }
 
   let { ref = $bindable(), children, onPmCopy, onPmError, ...rest }: Props = $props();
-  const handlePmCopy = (e: Event) => { if (!ownEvent(e)) return; onPmCopy?.(e as CustomEvent); };
-  const handlePmError = (e: Event) => { if (!ownEvent(e)) return; onPmError?.(e as CustomEvent); };
+  const handlePmCopy = (e: CustomEvent<EventDetail<PmCopyButton, 'pm-copy'>>) => { if (!ownEvent(e)) return; onPmCopy?.(e); };
+  const handlePmError = (e: CustomEvent<EventDetail<PmCopyButton, 'pm-error'>>) => { if (!ownEvent(e)) return; onPmError?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { copiedLabel: 'copied-label', showLabel: 'show-label', disabled: 'disabled' };
   const out = $derived(split(rest, ATTR));

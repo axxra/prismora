@@ -6,32 +6,34 @@ import { prefersReducedMotion } from '@prismora/elements/utils/dom'
 
 /** Where the content of a drawer goes: its child outside the footer. */
 const BODY = ':scope > :not([slot])';
-type Drawer = HTMLElement & { open: boolean; show(): void; hide(): Promise<void> | void };
+/** The sheet `id`. Its element can still be on its way: until it is registered, the drawer has no methods. */
+const sheetOf = (id: string): Partial<HTMLElementTagNameMap['pm-drawer']> & HTMLElement | undefined => [...document.querySelectorAll('pm-drawer')].find((el) => el.id === id);
   /**
    * Opens the sheet `id` (a `<pm-drawer>`), once its element is registered. A panel that is inline on wide screens
    * (`sheet={{ below }}`) has its content moved into the sheet first; closing the sheet puts it back.
    */
   export function openSheet(id: string): void {
-    void activate(document.getElementById(id) as Drawer | null, (drawer) => {
+    void activate(sheetOf(id), (drawer) => {
       const inline = drawer.dataset.inline ? document.getElementById(drawer.dataset.inline) : null;
       const body = drawer.querySelector(BODY);
       if (inline && body && inline.childNodes.length) body.append(...inline.childNodes);
-      drawer.show();
+      void drawer.show?.();
     });
   }
   /** A sheet with content moved in by `openSheet` closed (its `pm-close`): the content goes back to its place. */
   export function putBackSheet(e: Event): void {
-    const drawer = e.currentTarget as HTMLElement;
+    const drawer = e.currentTarget;
+    if (!(drawer instanceof HTMLElement)) return;
     const inline = drawer.dataset.inline ? document.getElementById(drawer.dataset.inline) : null;
     const body = drawer.querySelector(BODY);
     if (inline && body) inline.append(...body.childNodes);
   }
   /** Closes the sheet `id`. */
   export function closeSheet(id: string): void {
-    void (document.getElementById(id) as Partial<Drawer> | null)?.hide?.();
+    void sheetOf(id)?.hide?.();
   }
   /** Whether the sheet `id` is open. */
-  export const sheetOpen = (id: string): boolean => (document.getElementById(id) as Partial<Drawer> | null)?.open === true;
+  export const sheetOpen = (id: string): boolean => sheetOf(id)?.open === true;
   /**
    * Goes to a place on this page that was chosen inside the open sheet `sheet`, in this order: the sheet closes (it
    * is modal: the place would open behind it), its history entry is left (see `overlayLeft`: the choice then adds one
@@ -39,7 +41,7 @@ type Drawer = HTMLElement & { open: boolean; show(): void; hide(): Promise<void>
    * focus goes to the place, which the closed sheet had returned to its button.
    */
   export async function chooseInSheet(sheet: string, id: string): Promise<void> {
-    await (document.getElementById(sheet) as Partial<Drawer> | null)?.hide?.();
+    await sheetOf(sheet)?.hide?.();
     await overlayLeft();
     openHash(id);
     const place = document.getElementById(id);

@@ -24,10 +24,10 @@ const STOP = /[\s@]/u;
  */
 export function mentionQuery(text: string, caret: number): { start: number; query: string } | null {
   let i = caret;
-  while (i > 0 && !STOP.test(text[i - 1]!)) i--;
+  while (i > 0 && !STOP.test(text.charAt(i - 1))) i--;
   if (i === 0 || text[i - 1] !== '@') return null;
   const start = i - 1;
-  const before = start > 0 ? text[start - 1]! : '';
+  const before = text.charAt(start - 1);
   if (before && !/[\s([{"'“‘«]/u.test(before)) return null;
   const query = text.slice(i, caret);
   return query.length > 40 ? null : { start, query };

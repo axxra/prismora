@@ -16,7 +16,7 @@ import { PropControls, ResetProps } from '#lib/components/PropControls.tsx'
 import { fitted } from '#lib/chrome.ts'
 import { icon } from '@prismora/icons'
 import { sliders } from '#lib/site-icons.ts'
-import { type Device, type PreviewOptions, controlOptions, playgroundControls, propsToQuery, tuneStyle } from '#lib/preview.ts'
+import { type Device, type PreviewOptions, controlOptions, optionsToQuery, playgroundControls, propsToQuery, startProps, tuneStyle } from '#lib/preview.ts'
 import { useSiteSurface } from '#lib/site-surface.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
@@ -33,7 +33,7 @@ export const loader = ({ params }: RequestContext) => {
   const api = componentOf(tag)
   const entry = catalogEntryOf(tag)
   if (!api || !entry || entry.childOf) throw error(404, 'Unknown component')
-  const children = CATALOG.filter((e) => e.childOf === tag).map((e) => componentOf(e.tag)!)
+  const children = CATALOG.filter((e) => e.childOf === tag).flatMap((e) => componentOf(e.tag) ?? [])
   // The templates that use the component (the preview has no use for them).
   const used = new RegExp(`<pm-${params.tag}[\\s>]`)
   return { api, entry, children, usedIn: PATTERNS.filter((p) => used.test(p.html)).map((p) => ({ id: p.id, title: p.title })) }
@@ -72,10 +72,7 @@ export default function TagPage(props: { data: PageData; url: URL }) {
 
     // Controls start from the demo's own attributes (so a demo with `selectable` shows that box ticked).
     // Only attributes that have a control are tracked; everything else in the demo is left untouched.
-    const initial = () => {
-      const d = demoAttrs(entry.value.demo, api.value.tag);
-      return Object.fromEntries(controls.value.filter((a) => a.name in d).map((a) => [a.name, a.type === 'boolean' ? d[a.name] !== false : d[a.name]!]));
-    };
+    const initial = () => startProps(controls.value, demoAttrs(entry.value.demo, api.value.tag));
     const values = state<Record<string, string | boolean>>({});
     // Reset playground when navigating between components.
     // A link can carry the playground state: /components/button?variant=soft&loading=1
@@ -110,7 +107,7 @@ export default function TagPage(props: { data: PageData; url: URL }) {
     /** What the controls changed, the same for the demo on this page and the one in a device frame. */
     const changedValues = computed(() => Object.fromEntries(Object.entries(values.value).filter(([k, v]) => v !== start.value[k])));
     const markup = computed(() => applyAttrs(entry.value.demo, api.value.tag, changedValues.value));
-    const fullScreen = computed(() => `/components/${slug.value}/preview?${new URLSearchParams([...(Object.entries({ ...options.value, surface: options.value.surface || site.current }).filter(([, v]) => v) as [string, string][]), ...propsToQuery(changedValues.value), ['full', '1']])}`);
+    const fullScreen = computed(() => `/components/${slug.value}/preview?${new URLSearchParams([...optionsToQuery({ ...options.value, surface: options.value.surface || site.current }), ...propsToQuery(changedValues.value), ['full', '1']])}`);
     /** Short summary as the intro; the details get their own section below the demo. */
     const doc = computed(() => splitDoc(api.value.description));
     const fw = state<Framework>('html');

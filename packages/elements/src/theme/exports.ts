@@ -1,5 +1,5 @@
-import { ROLES, type Oklch, toHex, toOklchString } from '../color/index';
-import { type ResolvedTheme, buildThemeCss, resolveThemes } from './build';
+import { type Oklch, type Palette, ROLES, toHex, toOklchString } from '../color/index';
+import { buildThemeCss, resolveThemes } from './build';
 import { DEFAULT_THEME, type ThemeConfig } from './config';
 import { figmaLibrary } from './figma';
 import { tokenGroup } from './names';
@@ -63,24 +63,19 @@ function dtcgColor(c: Oklch) {
 export function toFigmaVariables(config: ThemeConfig) {
   const themes = resolveThemes({ ...DEFAULT_THEME, ...config });
   const modes = themes.flatMap((t) => (['light', 'dark'] as const).map((m) => ({ t, m, name: `${t.name}/${m}` })));
-  const first = themes[0] as ResolvedTheme;
-  const names = [
-    ...ROLES.flatMap((r) => Array.from({ length: 12 }, (_, i) => `${r}/${i + 1}`)),
-    ...Object.keys(first.light.semantic).map((k) => `semantic/${k}`),
+  const colours: { name: string; of: (p: Palette) => Oklch | undefined }[] = [
+    ...ROLES.flatMap((r) => themes[0].light.scales[r].map((_, i) => ({ name: `${r}/${i + 1}`, of: (p: Palette) => p.scales[r][i] }))),
+    ...Object.keys(themes[0].light.semantic).map((k) => ({ name: `semantic/${k}`, of: (p: Palette) => p.semantic[k] })),
   ];
   return {
     collection: 'Prismora',
     modes: modes.map((m) => m.name),
-    variables: names.map((name) => ({
+    variables: colours.map(({ name, of }) => ({
       name,
       type: 'COLOR',
       valuesByMode: Object.fromEntries(
         modes.map(({ t, m, name: modeName }) => {
-          const [group, key] = name.split('/') as [string, string];
-          const c =
-            group === 'semantic'
-              ? t[m].semantic[key]
-              : t[m].scales[group as (typeof ROLES)[number]][Number(key) - 1];
+          const c = of(t[m]);
           return [modeName, c ? figmaRgba(c) : null];
         }),
       ),
@@ -96,7 +91,7 @@ function figmaRgba(c: Oklch) {
 
 /** SCSS variables (light + dark maps) for legacy pipelines. */
 export function toScss(config: ThemeConfig): string {
-  const [t] = resolveThemes({ ...DEFAULT_THEME, ...config }) as [ResolvedTheme];
+  const [t] = resolveThemes({ ...DEFAULT_THEME, ...config });
   const lines = ['// Prismora — generated SCSS. Prefer the CSS custom properties at runtime.'];
   for (const mode of ['light', 'dark'] as const) {
     lines.push(`$pm-${mode}: (`);

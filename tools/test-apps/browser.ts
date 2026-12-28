@@ -25,7 +25,8 @@ export async function browserTest(app: App, dir: string) {
   let port: number;
   if ('dir' in app.serve) {
     const s = serve(join(dir, app.serve.dir));
-    port = s.port!; stop = () => s.stop(true);
+    if (s.port === undefined) throw new Error('The test server has no port');
+    port = s.port; stop = () => s.stop(true);
   } else {
     port = 4100 + Math.floor(Math.random() * 800);
     // setsid: the server gets its own process group, so stopping it also stops npx's child processes.
@@ -62,9 +63,9 @@ export async function browserTest(app: App, dir: string) {
     await step('select', async () => { await page.locator('#plan select').selectOption('team'); await waitState('plan team'); });
     await step('dialog opens and closes', async () => {
       await page.locator('#open-dialog').click();
-      await page.waitForFunction(() => (document.querySelector('#dlg') as HTMLElement & { open?: boolean | undefined })?.open === true, null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector('pm-dialog')?.open === true, null, { timeout: 5000 });
       await page.keyboard.press('Escape');
-      await page.waitForFunction(() => (document.querySelector('#dlg') as HTMLElement & { open?: boolean | undefined })?.open === false, null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector('pm-dialog')?.open === false, null, { timeout: 5000 });
     });
     await step('icon renders', () => page.waitForFunction(() => !!document.querySelector('#ok')?.shadowRoot?.querySelector('svg'), null, { timeout: 5000 }));
     if (app.addFramework) {

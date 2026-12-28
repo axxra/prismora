@@ -247,6 +247,7 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   protected get showInvalid() { return Boolean(this.fieldMessage); }
 
   protected onInput(e: Event) {
+    // A cast: the event is only typed by the template that a subclass writes, and a check would be in every field's bundle.
     const control = e.target as NativeControl;
     // A select and a range have no `readonly` of their own in HTML: the value people picked is put back.
     // Drawn again from the value: a range that is handed back an empty one would jump to its middle.
@@ -260,7 +261,7 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   protected onChange(detail?: E['pm-change']) {
     if (this.readonly) return;
     this.#tried();
-    this.emit('pm-change', detail ?? ({ value: this.value } as E['pm-change']));
+    this.emit('pm-change', detail ?? ({ value: this.value }));
   }
 
   /** The value before the person began to type, until a `pm-change` tells what became of it. */

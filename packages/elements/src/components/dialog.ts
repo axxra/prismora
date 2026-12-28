@@ -1,3 +1,4 @@
+import { commandOf } from '../id-ref';
 import toneCss from '../styles/tone';
 import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -140,7 +141,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     this.addEventListener('keydown', late, { capture: true });
     // Invoker commands: <button commandfor="my-dialog" command="--open|--close|--toggle">
     this.addEventListener('command', (e) => {
-      const cmd = (e as Event & { command?: string | undefined }).command;
+      const cmd = commandOf(e);
       if (cmd === '--open' || cmd === 'show-modal') this.show();
       else if (cmd === '--close' || cmd === 'close') void this.hide();
       else if (cmd === 'request-close') void this.#request('button');

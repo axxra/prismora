@@ -43,10 +43,10 @@
   }
 
   let { ref = $bindable(), children, onPmSelect, onPmCheck, onPmLoad, onPmLoadError, ...rest }: Props = $props();
-  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
-  const handlePmCheck = (e: Event) => { if (!ownEvent(e)) return; onPmCheck?.(e as CustomEvent); };
-  const handlePmLoad = (e: Event) => { if (!ownEvent(e)) return; onPmLoad?.(e as CustomEvent); };
-  const handlePmLoadError = (e: Event) => { if (!ownEvent(e)) return; onPmLoadError?.(e as CustomEvent); };
+  const handlePmSelect = (e: CustomEvent<EventDetail<PmTree, 'pm-select'>>) => { if (!ownEvent(e)) return; onPmSelect?.(e); };
+  const handlePmCheck = (e: CustomEvent<EventDetail<PmTree, 'pm-check'>>) => { if (!ownEvent(e)) return; onPmCheck?.(e); };
+  const handlePmLoad = (e: CustomEvent<EventDetail<PmTree, 'pm-load'>>) => { if (!ownEvent(e)) return; onPmLoad?.(e); };
+  const handlePmLoadError = (e: CustomEvent<EventDetail<PmTree, 'pm-load-error'>>) => { if (!ownEvent(e)) return; onPmLoadError?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { emptyText: 'empty-text', childrenPath: 'children-path', labelKey: 'label-key', valueKey: 'value-key', lazyKey: 'lazy-key', iconKey: 'icon-key', childrenKey: 'children-key' };
   const out = $derived(split(rest, ATTR));

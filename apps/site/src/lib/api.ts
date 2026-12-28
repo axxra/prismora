@@ -1,3 +1,4 @@
+import { capitalized } from './reactive.ts'
 import { CATALOG, CATALOG_CATEGORIES, FRAMEWORKS, catalogEntry, pascalName } from '@prismora/elements/catalog';
 import { ROLES } from '@prismora/elements/color';
 
@@ -8,7 +9,7 @@ export const component = (tag: string) => COMPONENTS.find((c) => c.tag === tag);
 export const TOP_LEVEL = /* @__PURE__ */ CATALOG.filter((e) => !e.childOf);
 export const CATEGORIES = CATALOG_CATEGORIES;
 /** The frameworks code is written for, as prose names: HTML, React, Vue… */
-export const FRAMEWORK_NAMES = FRAMEWORKS.map((f) => (f === 'html' ? 'HTML' : f[0]!.toUpperCase() + f.slice(1)));
+export const FRAMEWORK_NAMES = FRAMEWORKS.map((f) => (f === 'html' ? 'HTML' : capitalized(f)));
 /** The ones with a package of their own (@prismora/elements/react, …): all but plain HTML. */
 export const WRAPPER_NAMES = FRAMEWORK_NAMES.filter((n) => n !== 'HTML');
 /** "a, b and c". */
@@ -30,8 +31,8 @@ export function blockMd(text = ''): string {
   for (const raw of text.split('\n')) {
     const line = raw.trimEnd();
     if (!line.trim()) { flushPara(); flushList(); continue; }
-    const bullet = line.match(/^\s*[-*] (.*)$/);
-    if (bullet) { flushPara(); (list ??= []).push(bullet[1]!); continue; }
+    const [bullet, item = ''] = line.match(/^\s*[-*] (.*)$/) ?? [];
+    if (bullet) { flushPara(); (list ??= []).push(item); continue; }
     if (list && /^\s+/.test(line)) { list[list.length - 1] += ` ${line.trim()}`; continue; }
     flushList();
     para.push(line.trim());
@@ -41,14 +42,16 @@ export function blockMd(text = ''): string {
   return out.join('');
 }
 
+/** One attribute of a tag: its name, and its value in double or in single quotes. */
+const ATTRIBUTE = /([\w:-]+)(?:=(?:"([^"]*)"|'([^']*)'))?/g;
+
 /** Attributes on the first opening tag of `tag` in demo markup (boolean attributes → true), so playground controls start in sync. */
 export function demoAttrs(html: string, tag: string): Record<string, string | boolean> {
-  const m = html.match(new RegExp(`<${tag}((?:\\s+[\\w:-]+(?:=(?:"[^"]*"|'[^']*'))?)*)\\s*>`));
+  const [, written = ''] = html.match(new RegExp(`<${tag}((?:\\s+[\\w:-]+(?:=(?:"[^"]*"|'[^']*'))?)*)\\s*>`)) ?? [];
   const out: Record<string, string | boolean> = {};
-  if (!m) return out;
-  for (const a of m[1]!.matchAll(/([\w:-]+)(?:=(?:"([^"]*)"|'([^']*)'))?/g)) {
-    const v = a[2] ?? a[3];
-    out[a[1]!] = v === undefined ? true : v === 'false' ? false : v;
+  for (const [, name = '', quoted, single] of written.matchAll(ATTRIBUTE)) {
+    const v = quoted ?? single;
+    out[name] = v === undefined ? true : v === 'false' ? false : v;
   }
   return out;
 }
@@ -57,7 +60,7 @@ export function demoAttrs(html: string, tag: string): Record<string, string | bo
 export function applyAttrs(html: string, tag: string, attrs: Record<string, string | boolean | undefined>): string {
   return html.replace(new RegExp(`<${tag}((?:\\s+[\\w:-]+(?:=(?:"[^"]*"|'[^']*'))?)*)\\s*>`, 'g'), (_, raw: string) => {
     const map = new Map<string, string | true>();
-    for (const a of raw.matchAll(/([\w:-]+)(?:=(?:"([^"]*)"|'([^']*)'))?/g)) map.set(a[1]!, a[2] ?? (a[3] !== undefined ? `'${a[3]}'` : true));
+    for (const [, name = '', quoted, single] of raw.matchAll(ATTRIBUTE)) map.set(name, quoted ?? (single !== undefined ? `'${single}'` : true));
     for (const [k, v] of Object.entries(attrs)) {
       if (v === undefined || v === false || v === '') map.delete(k);
       else map.set(k, v === true ? true : v);
@@ -130,9 +133,9 @@ export function autoExamples(demo: string, api: ApiComponent): ExampleSet[] {
   const vary = (name: string, values: readonly string[]) => values.map((v) => ({ label: `${name}="${v}"`, html: applyAttrs(base, api.tag, { [name]: v }) }));
   const out: ExampleSet[] = [];
   const variant = attr('variant');
-  if (variant?.type === 'enum' && (variant.values?.length ?? 0) > 1) out.push({ id: 'variants', title: 'Variants', note: 'Set with the `variant` attribute.', items: vary('variant', variant.values!) });
+  if (variant?.type === 'enum' && variant.values && variant.values.length > 1) out.push({ id: 'variants', title: 'Variants', note: 'Set with the `variant` attribute.', items: vary('variant', variant.values) });
   const size = attr('size');
-  if (size?.type === 'enum' && (size.values?.length ?? 0) > 1) out.push({ id: 'sizes', title: 'Sizes', note: 'Set with the `size` attribute; controls keep touch-sized targets on phones.', items: vary('size', size.values!) });
+  if (size?.type === 'enum' && size.values && size.values.length > 1) out.push({ id: 'sizes', title: 'Sizes', note: 'Set with the `size` attribute; controls keep touch-sized targets on phones.', items: vary('size', size.values) });
   if (attr('tone') && (variant || TONED.has(api.tag))) out.push({ id: 'tones', title: 'Tones', note: 'Set `tone` on the element, or `data-tone` on any ancestor to tone a whole area.', items: vary('tone', ROLES) });
   const states = STATES.filter(([name]) => attr(name)?.type === 'boolean').map(([name, label]) => ({ label, html: applyAttrs(base, api.tag, { [name]: true }) }));
   if (api.formAssociated && attr('error')) states.push({ label: 'Error', html: applyAttrs(base, api.tag, { error: 'This field needs a value.' }) });

@@ -3,6 +3,8 @@
  * a compact, framework-neutral, AI-friendly API description used by wrapper codegen,
  * the docs site, llms.txt and the MCP server.
  */
+import { isRecord } from '../packages/elements/src/utils/validate';
+import { readJson } from './json';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import ts from 'typescript';
@@ -13,7 +15,21 @@ import type { ApiAttribute, ApiComponent, ApiEvent, ApiManifest, ApiMember } fro
 export type { ApiAttribute, ApiComponent };
 
 const pkg = join(import.meta.dir, '../packages/elements');
-const cem = JSON.parse(readFileSync(join(pkg, 'custom-elements.json'), 'utf8'));
+
+/* What the analyzer writes, as far as it is read here. */
+type Declared = { name: string; inheritedFrom?: { name: string; module: string } };
+type Field = Declared & { kind: string; static?: boolean; readonly?: boolean; privacy?: string; attribute?: string; deprecated?: boolean | string; description?: string; type?: { text: string } };
+type Attribute = Declared & { translatable?: true; fieldName?: string; type?: { text: string }; default?: string; description?: string };
+interface Declaration { kind: string; name: string; tagName?: string; description?: string; superclass?: { name: string }; attributes?: Attribute[]; members?: Field[]; events?: ApiMember[]; slots?: ApiMember[]; cssParts?: ApiMember[]; cssProperties?: ApiMember[] }
+interface Module { path: string; declarations?: Declaration[] }
+
+const isDeclaration = (v: unknown): v is Declaration => isRecord(v) && typeof v.kind === 'string' && typeof v.name === 'string'
+  && [v.attributes, v.members].every((list) => list === undefined || (Array.isArray(list) && list.every((m) => isRecord(m) && typeof m.name === 'string')))
+  && [v.events, v.slots, v.cssParts, v.cssProperties].every((list) => list === undefined || (Array.isArray(list) && list.every(isRecord)));
+const isModule = (v: unknown): v is Module => isRecord(v) && typeof v.path === 'string' && (v.declarations === undefined || (Array.isArray(v.declarations) && v.declarations.every(isDeclaration)));
+const { modules: written, ...head } = readJson(join(pkg, 'custom-elements.json'));
+if (!Array.isArray(written) || !written.every(isModule)) throw new Error('custom-elements.json is not what the analyzer writes: run `bun run manifest`');
+const cem = { ...head, modules: written };
 // The analyzer lists modules in the order the file system returns them, which differs between runs and machines.
 // Sorting by path keeps custom-elements.json stable: a diff then means the API changed (packages/elements/test/contract.test.ts).
 cem.modules.sort((a: { path: string }, b: { path: string }) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
@@ -36,7 +52,7 @@ const modulePath = (m: string) => `${m.replace(/^\//, '').replace(/\.ts$/, '')}.
 
 /** `{ a, type B, C as D }` → [name in this module, name where it comes from]. */
 const specifiers = (list: string): [string, string][] =>
-  list.split(',').map((s) => s.trim().replace(/^type\s+/, '')).filter(Boolean).map((s): [string, string] => { const [name, , alias] = s.split(/\s+/); return [alias ?? name!, name!]; });
+  list.split(',').map((s) => s.trim().replace(/^type\s+/, '')).filter(Boolean).map((s): [string, string] => { const [name = '', , alias = name] = s.split(/\s+/); return [alias, name]; });
 
 const importMaps = new Map<string, Map<string, { file: string; name: string }>>();
 /** What a module takes from its relative modules (imported or passed on): name → where it is declared. */
@@ -44,10 +60,10 @@ function imported(file: string): Map<string, { file: string; name: string }> {
   let out = importMaps.get(file);
   if (out) return out;
   importMaps.set(file, (out = new Map()));
-  for (const m of source(file).matchAll(/^(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'(\.[^']+)'/gm)) {
-    const path = join(dirname(file), m[2]!);
+  for (const [, list = '', from = ''] of source(file).matchAll(/^(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'(\.[^']+)'/gm)) {
+    const path = join(dirname(file), from);
     const target = [`${path}.ts`, join(path, 'index.ts')].find((f) => existsSync(join(pkg, f)));
-    if (target) for (const [local, name] of specifiers(m[1]!)) out.set(local, { file: target, name });
+    if (target) for (const [local, name] of specifiers(list)) out.set(local, { file: target, name });
   }
   return out;
 }
@@ -75,7 +91,7 @@ function split(text: string, separator: string): string[] {
   let depth = 0;
   let start = 0;
   for (let i = 0; i < text.length; i++) {
-    const ch = text[i]!;
+    const ch = text.charAt(i);
     if (ch === "'") i = text.indexOf("'", i + 1) < 0 ? text.length : text.indexOf("'", i + 1);
     else if ('([{<'.includes(ch)) depth++;
     // `=>` is an arrow, not the end of a generic.
@@ -142,11 +158,11 @@ function propertyOnly(className: string, file: string): Set<string> {
   // A public get / set pair: settable from outside, so a wrapper offers it as a property.
   // One marked @deprecated in the comment just above its getter is left out: a wrapper should not offer it.
   const deprecated = new Set<string>();
-  for (const m of body.matchAll(/^\s+set\s+(\w+)\s*\(/gm)) {
-    const get = body.search(new RegExp(`^\\s+get\\s+${m[1]}\\s*\\(`, 'm'));
+  for (const [, name = ''] of body.matchAll(/^\s+set\s+(\w+)\s*\(/gm)) {
+    const get = body.search(new RegExp(`^\\s+get\\s+${name}\\s*\\(`, 'm'));
     if (get < 0) continue;
     const doc = body.slice(0, get).match(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*$/)?.[0] ?? '';
-    (/@deprecated/.test(doc) ? deprecated : out).add(m[1]!);
+    (/@deprecated/.test(doc) ? deprecated : out).add(name);
   }
   const at = body.search(/\bstatic\s+(?:override\s+)?properties\b/);
   const open = at < 0 ? -1 : body.indexOf('{', body.indexOf('=', at));
@@ -157,7 +173,7 @@ function propertyOnly(className: string, file: string): Set<string> {
     if (body[i] === '{') depth++;
     else if (body[i] === '}' && --depth === 0) { end = i; break; }
   }
-  for (const m of body.slice(open + 1, end).matchAll(/(\w+)\s*:\s*\{([^{}]*)\}/g)) if (/\battribute\s*:\s*false\b/.test(m[2]!) && !deprecated.has(m[1]!)) out.add(m[1]!);
+  for (const [, name = '', options = ''] of body.slice(open + 1, end).matchAll(/(\w+)\s*:\s*\{([^{}]*)\}/g)) if (/\battribute\s*:\s*false\b/.test(options) && !deprecated.has(name)) out.add(name);
   return out;
 }
 
@@ -173,21 +189,21 @@ function typeParameters(className: string, file: string): string[] {
     if (src[end] === '<') depth++;
     else if (src[end] === '>' && src[end - 1] !== '=') depth--;
   }
-  return split(src.slice(open, end - 1), ',').map((p) => p.split(/\s/)[0]!);
+  return split(src.slice(open, end - 1), ',').map((p) => p.split(/\s/)[0] ?? '');
 }
 
 /** State a parent element keeps on its children (`step.index = i` in pm-steps): written by the module on another element, so not for apps to set. */
 const parentManaged = (name: string, file: string) => new RegExp(`(?<![\\w.#$])(?!this\\.)[\\w$]+\\.${name}\\s*=(?!=)`).test(source(file));
 
 /** Element classes: a module exports them (and the interfaces merged into them), but they are not data types. */
-const CLASSES = new Set<string>(cem.modules.flatMap((m: { declarations?: { kind: string; name: string }[] }) => (m.declarations ?? []).filter((d) => d.kind === 'class').map((d) => d.name)));
+const CLASSES = new Set<string>(cem.modules.flatMap((m) => (m.declarations ?? []).filter((d) => d.kind === 'class').map((d) => d.name)));
 
 /** Types a module exports for its data: declared there (`export interface TourStep`) or passed on (`export type { Row } from …`). */
 function exportedTypes(file: string): string[] {
   const src = source(file);
-  const names = [...src.matchAll(/^export\s+(?:interface|type)\s+(\w+)/gm)].map((m) => m[1]!);
-  for (const m of src.matchAll(/^export\s+(type\s+)?\{([^}]*)\}/gm)) {
-    const typed = m[1] ? m[2]! : m[2]!.split(',').filter((s) => /^\s*type\s/.test(s)).join(',');
+  const names = [...src.matchAll(/^export\s+(?:interface|type)\s+(\w+)/gm)].map((m) => m[1] ?? '');
+  for (const [, onlyTypes, list = ''] of src.matchAll(/^export\s+(type\s+)?\{([^}]*)\}/gm)) {
+    const typed = onlyTypes ? list : list.split(',').filter((s) => /^\s*type\s/.test(s)).join(',');
     names.push(...specifiers(typed).map(([name]) => name));
   }
   return [...new Set(names)].filter((n) => !CLASSES.has(n));
@@ -243,8 +259,14 @@ function eventMap(name: string, file: string): Map<string, string> | undefined {
 }
 
 /** Every class the analyzer saw: its module and the class it extends. */
-const classes = new Map<string, { file: string; superclass?: string | undefined }>(cem.modules.flatMap((m: { path: string; declarations?: { kind: string; name: string; superclass?: { name: string } }[] }) =>
+const classes = new Map<string, { file: string; superclass?: string | undefined }>(cem.modules.flatMap((m) =>
   (m.declarations ?? []).filter((d) => d.kind === 'class').map((d) => [d.name, { file: m.path, superclass: d.superclass?.name }] as const)));
+// A base class the analyzer did not read would take its attributes, methods and form association with it, silently.
+/** What is not ours to read (`NativeElement` is HTMLElement, or an empty class on a server). */
+const PLATFORM_CLASSES = new Set(['LitElement', 'HTMLElement', 'NativeElement', 'Event', 'CustomEvent', 'Error', 'EventTarget']);
+for (const [name, { file, superclass }] of classes) {
+  if (superclass && !classes.has(superclass) && !PLATFORM_CLASSES.has(superclass)) throw new Error(`${file}: ${name} extends ${superclass}, which is in no file that "bun run manifest" reads. Add its file as a --globs there (package.json).`);
+}
 /** The event map of a class: `<ClassName>Events` in its module, or else the map of the class it extends (`PmDrawer` fires what `PmDialog` fires). */
 function eventsOf(className: string): { name: string; file: string; map: Map<string, string> } | undefined {
   for (let name: string | undefined = className; name; name = classes.get(name)?.superclass) {
@@ -323,14 +345,10 @@ function shared(name: string, values?: string[]): string | undefined {
   return `Size: ${values.slice(0, -1).join(', ')}${values.length > 1 ? ' or ' : ''}${values[values.length - 1]}${values.includes('md') ? ' (md when not set)' : ''}.`;
 }
 
-type Declared = { name: string; inheritedFrom?: { name: string; module: string } };
-type Field = Declared & { kind: string; static?: boolean; readonly?: boolean; privacy?: string; attribute?: string; deprecated?: boolean | string; description?: string; type?: { text: string } };
-type Attribute = Declared & { translatable?: true; fieldName?: string; type?: { text: string }; default?: string; description?: string };
-
 /** The context attributes as `PmElement` declares them (base.ts): types and text for the light-DOM elements that take them. */
-const pmElement = cem.modules.find((m: { path: string }) => modulePath(m.path) === BASE)?.declarations?.find((x: { name: string }) => x.name === 'PmElement');
-const contextOfBase: ApiAttribute[] = ((pmElement?.attributes ?? []) as Attribute[]).filter((a) => CONTEXT.has(a.name)).map((a) => {
-  const text = a.description ?? ((pmElement?.members ?? []) as Field[]).find((m) => m.name === (a.fieldName ?? a.name))?.description;
+const pmElement = cem.modules.find((m) => modulePath(m.path) === BASE)?.declarations?.find((x) => x.name === 'PmElement');
+const contextOfBase: ApiAttribute[] = (pmElement?.attributes ?? []).filter((a) => CONTEXT.has(a.name)).map((a) => {
+  const text = a.description ?? (pmElement?.members ?? []).find((m) => m.name === (a.fieldName ?? a.name))?.description;
   return { name: a.name, property: a.fieldName ?? a.name, ...resolveType(a.type?.text, BASE, `PmElement ${a.name}`), ...(text ? { description: text } : {}), context: true };
 });
 
@@ -344,7 +362,7 @@ const unlisted: string[] = [];
 for (const mod of cem.modules) {
   for (const d of mod.declarations ?? []) {
     if (!d.tagName) continue;
-    const file = mod.path as string;
+    const file = mod.path;
     // A type name is read where the member is declared: an inherited `size` is written in form-control.ts, not here.
     const home = (m: Declared) => (m.inheritedFrom ? modulePath(m.inheritedFrom.module) : file);
     const doc: string = d.description ?? '';
@@ -353,11 +371,14 @@ for (const mod of cem.modules) {
     const examples = (decl ? ts.getJSDocTags(decl) : []).filter((tag) => tag.tagName.text === 'example').map((tag) => ts.getTextOfJSDocComment(tag.comment)?.trim() ?? '');
     const description = doc.trim();
     const fields: Field[] = d.members ?? [];
-    const attributes: ApiAttribute[] = ((d.attributes ?? []) as Attribute[])
+    const attributes: ApiAttribute[] = (d.attributes ?? [])
       .filter((a) => !a.name.startsWith('_'))
       .map((a) => {
         const field = fields.find((m) => m.name === (a.fieldName ?? a.name));
-        const type = resolveType(a.type?.text, home(a), `${d.tagName} ${a.name}`);
+        // An attribute that the class reads itself (`observedAttributes`) has the type of its property.
+        const written = a.type?.text ?? field?.type?.text;
+        if (!written) throw new Error(`<${d.tagName}> ${a.name} has no type: declare its property, or document it with \`@attr {type} ${a.name}\`.`);
+        const type = resolveType(written, home(a), `${d.tagName} ${a.name}`);
         const text = a.description ?? field?.description ?? shared(a.name, type.values);
         if (type.type === 'string' && (COPY.has(a.name) || a.name.endsWith('-label'))) a.translatable = true;
         else delete a.translatable;
@@ -399,12 +420,12 @@ for (const mod of cem.modules) {
     // `'pm-input': never` in a map says the element does not fire what its base class documents (a checkbox is
     // toggled, not typed in): the event is left out, so no wrapper offers a handler or binds a model to it.
     const never = new Set([...(typed?.map ?? [])].filter(([, detail]) => detail === 'never').map(([event]) => event));
-    for (const event of never) typed!.map.delete(event);
-    const fired: ApiMember[] = (d.events ?? []).filter((e: ApiMember) => e.name?.startsWith('pm-') && !never.has(e.name));
+    for (const event of never) typed?.map.delete(event);
+    const fired: ApiMember[] = (d.events ?? []).filter((e) => e.name?.startsWith('pm-') && !never.has(e.name));
     const untyped = fired.filter((e) => !typed?.map.has(e.name)).map((e) => e.name);
     const undocumented = [...(typed?.map.keys() ?? [])].filter((event) => !fired.some((e) => e.name === event));
     if (untyped.length) drift.push(`<${d.tagName}> (${file}): ${untyped.map((e) => `@fires ${e}`).join(', ')} ${typed ? `not in ${typed.name}` : `but no ${d.name}Events interface`}. Add ${untyped.map((e) => `'${e}'`).join(', ')} with the type of its detail, or remove the tag.`);
-    if (undocumented.length) drift.push(`<${d.tagName}> (${file}): ${typed!.name} has ${undocumented.map((e) => `'${e}'`).join(', ')} but ${d.name} has no ${undocumented.map((e) => `@fires ${e}`).join(', ')}. Document it in the class comment, or remove the entry.`);
+    if (undocumented.length) drift.push(`<${d.tagName}> (${file}): ${typed?.name} has ${undocumented.map((e) => `'${e}'`).join(', ')} but ${d.name} has no ${undocumented.map((e) => `@fires ${e}`).join(', ')}. Document it in the class comment, or remove the entry.`);
     const asks = questionsOf(d.name);
     const events: ApiEvent[] = fired.map((e) => ({ name: e.name, description: e.description, detail: typed?.map.get(e.name), ...(asks.has(e.name) ? { cancelable: true as const } : {}) }));
     const generic = typeParameters(d.name, file);
@@ -416,7 +437,7 @@ for (const mod of cem.modules) {
       ...(generic.length ? { typeParameters: generic } : {}),
       module: `@prismora/elements/${file.replace(/^src\/components\//, '').replace(/\.ts$/, '')}`,
       description,
-      formAssociated: (d.members ?? []).some((m: { name: string; static?: boolean | undefined }) => m.name === 'formAssociated' && m.static),
+      formAssociated: (d.members ?? []).some((m) => m.name === 'formAssociated' && m.static),
       ...(new RegExp(`^writesChildren\\(${d.name}\\);`, 'm').test(source(file)) ? { writesChildren: true as const } : {}),
       ...(ownClass ? { ownClass } : {}),
       attributes,
@@ -439,7 +460,7 @@ if (drift.length) throw new Error(`The events of ${drift.length === 1 ? 'an elem
 
 // Apps and the wrapper packages take data types from the package root, so a type missing there is a type nobody can
 // import. The root may give one a clearer name (`Controller` of pm-theme-switch is `ThemeSwitchController`): that name is listed.
-const rootNames = new Map([...source('src/index.ts').matchAll(/^export\s+(?:type\s+)?\{([^}]*)\}/gm)].flatMap((m) => specifiers(m[1]!).map(([exported, name]) => [name, exported] as const)));
+const rootNames = new Map([...source('src/index.ts').matchAll(/^export\s+(?:type\s+)?\{([^}]*)\}/gm)].flatMap(([, list = '']) => specifiers(list).map(([exported, name]) => [name, exported] as const)));
 const unexported = components.flatMap((c) => c.types.filter((t) => !rootNames.has(t)).map((t) => `${t} (${c.module.replace('@prismora/elements/', '')})`));
 if (unexported.length) throw new Error(`packages/elements/src/index.ts does not export these types of its elements: ${[...new Set(unexported)].join(', ')}. Add them as \`export type { … }\`.`);
 for (const c of components) c.types = c.types.map((t) => rootNames.get(t) ?? t);
@@ -463,7 +484,7 @@ for (const c of components) {
   if (!name) continue;
   // The props it reads from the theme: its `themed` list (mirrored to data-*), and any it reads itself.
   const themed = /static (?:override )?themed = \[([^\]]*)\]/.exec(text)?.[1] ?? '';
-  const read = new Set([...text.matchAll(/defaultFor\('([a-zA-Z]+)'\)/g), ...themed.matchAll(/'([a-zA-Z]+)'/g)].map((m) => m[1]!));
+  const read = new Set([...text.matchAll(/defaultFor\('([a-zA-Z]+)'\)/g), ...themed.matchAll(/'([a-zA-Z]+)'/g)].map((m) => m[1] ?? ''));
   const props = c.attributes.filter((a) => a.context || read.has(a.property)).map((a) => a.property);
   if (!props.length) continue;
   if (components.some((other) => other.themed?.name === name)) throw new Error(`Two elements take theme defaults as '${name}': give each its own componentName`);

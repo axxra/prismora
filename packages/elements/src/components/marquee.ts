@@ -138,13 +138,14 @@ export class PmMarquee extends PmElement {
     for (const c of copies) c.remove();
     for (let r = 0; r < runs; r++) {
       for (const item of items) {
-        const copy = item.cloneNode(true) as HTMLElement;
+        const copy = item.cloneNode(true);
+        if (!(copy instanceof Element)) continue;
         const twins = [copy, ...copy.querySelectorAll('*')];
         [item, ...item.querySelectorAll('*')].forEach((el, i) => give(el, twins[i]));
         copy.setAttribute('data-pm-copy', '');
         copy.setAttribute('aria-hidden', 'true');
         copy.setAttribute('slot', `copy-${r + 1}`);
-        copy.inert = true;
+        copy.toggleAttribute('inert', true);
         copy.removeAttribute('id');
         for (const el of copy.querySelectorAll('[id]')) el.removeAttribute('id');
         this.append(copy);

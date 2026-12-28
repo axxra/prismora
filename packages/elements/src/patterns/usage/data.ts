@@ -8,7 +8,8 @@ import type { DataTableColumn } from '../../data-table/types';
 import { formatCurrency, formatList, formatNumber } from '../../utils/format';
 
 export type PeriodId = 'month' | 'last' | 'quarter';
-export type ResourceId = 'requests' | 'storage' | 'runs' | 'seats';
+export const RESOURCES = ['requests', 'storage', 'runs', 'seats'] as const;
+export type ResourceId = (typeof RESOURCES)[number];
 
 /** One project's use in a period. A type alias, not an interface: table rows must be assignable to a plain record. */
 export type ProjectRow = { project: string; owner: string; requests: number; storage: number; runs: number; /** What its use beyond the plan costs, in US dollars. */ cost: number };
@@ -30,7 +31,7 @@ export const quotas: Record<ResourceId, { label: string; limit: number; unit: st
   runs: { label: 'Automation runs', limit: 20_000, unit: '', icon: 'repeat' },
   seats: { label: 'Seats', limit: 20, unit: '', icon: 'users' },
 };
-export const RESOURCES = Object.keys(quotas) as ResourceId[];
+
 /** A meter turns amber from this share of its quota, and the page shows a warning. */
 export const HIGH = 0.8;
 
@@ -130,9 +131,12 @@ export const projectColumns: DataTableColumn<ProjectRow>[] = [
 
 const start = view('month');
 
+/** The choice the page opens with. */
+const opening: { period: PeriodId } = { period: 'month' };
+
 export const data = {
   plan: 'Business',
-  period: 'month' as PeriodId,
+  ...opening,
   periodLabel: start.label,
   meters: start.meters,
   warning: start.warning,

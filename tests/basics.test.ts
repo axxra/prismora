@@ -9,7 +9,9 @@ import { type Browser, type Page } from 'playwright-core';
 import type { PmCard } from '@prismora/elements/card';
 import manifest from '../packages/elements/components.json';
 import { CATALOG } from '../packages/elements/src/catalog';
+import { type ApiAttribute, MANIFEST } from '../packages/elements/src/manifest';
 import { codeVariantScript } from '../packages/elements/src/utils/code-variants';
+import { partsOf, samples } from '../tools/samples';
 import { openLooks } from './looks';
 import { BROWSER, elementsDefined, eventually, launch, rendering, serve, settle, updated } from './serve';
 
@@ -49,6 +51,17 @@ const count = (id: string, name: string) => page.evaluate(([i, n]) => (window as
 const detail = (id: string, name: string) => page.evaluate(([i, n]) => (window as unknown as Bag)[`d_${i}_${n}`], [id, name]);
 const dialogOpen = (id: string) => page.evaluate((i) => Boolean(document.getElementById(i)!.shadowRoot!.querySelector('dialog')!.open), id);
 
+/**
+ * The default that the comment of an attribute states: "(default 3)", or "`auto` (default)". Words that are no value
+ * of it are none, nor is "(default 240; 200 for a donut)", which depends on another attribute.
+ */
+const statedDefault = ({ name, type, values, description = '' }: ApiAttribute): string | undefined => {
+  if (name === 'popover') return undefined; // the element sets it itself when it comes to the page
+  const value = (/\([Dd]efault:? `?([\w.-]+)`?[),:]/.exec(description) ?? /`?\b([\w-]+)`? \(default[),;:]/.exec(description))?.[1];
+  if (value === undefined) return undefined;
+  return (values ? values.includes(value) : type === 'number' ? Number.isFinite(Number(value)) : /-key$|^height$/.test(name)) ? value : undefined;
+};
+
 describe('basics', () => {
   test('every element can be made with document.createElement (how React, Vue, Solid and Angular make them)', async () => {
     // An element that gives itself an attribute or a child in its constructor fails here, and stays a plain unknown element.
@@ -58,6 +71,90 @@ describe('basics', () => {
     const failed = await page.evaluate((tags) => tags.filter((tag) => { const el = document.createElement(tag); return el.constructor !== customElements.get(tag) || el.attributes.length > 0 || el.childNodes.length > 0; }), tags);
     expect(failed).toEqual([]);
     expect(errors).toEqual([]);
+  });
+  test('the markup in the samples of the docs is drawn without an error or a warning', async () => {
+    const tab = await page.context().newPage();
+    const said: string[] = [];
+    tab.on('pageerror', (e) => said.push(e.message));
+    // A picture or a page that only the reader has is not found here.
+    tab.on('console', (m) => { if (/^(?:error|warning)$/.test(m.type()) && !m.text().startsWith('Failed to load resource')) said.push(m.text()); });
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/basics.html`);
+    await tab.waitForFunction(() => Reflect.get(window, '__ready'));
+    let drawn = 0;
+    const wrong: string[] = [];
+    for (const sample of samples()) {
+      for (const markup of partsOf(sample).markup) {
+        said.length = 0;
+        const empty = await tab.evaluate(async (markup) => {
+          // In a document of its own first: its scripts, sheets and frames are the reader's.
+          const read = new DOMParser().parseFromString(markup, 'text/html');
+          for (const el of read.querySelectorAll('script, link, style, iframe, base, meta')) el.remove();
+          const box = document.createElement('main');
+          box.append(...document.importNode(read.body, true).childNodes);
+          document.body.replaceChildren(box);
+          const own = [...box.querySelectorAll('*')].filter((el) => el.localName.startsWith('pm-'));
+          await Promise.all(own.map((el) => Reflect.get(el, 'updateComplete')));
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          return own.filter((el) => !el.matches(':defined') || el.shadowRoot?.childElementCount === 0).map((el) => `<${el.localName}> is empty`);
+        }, markup);
+        drawn++;
+        wrong.push(...[...said, ...empty].map((text) => `${sample.where}: ${text}`));
+      }
+    }
+    await tab.close();
+    expect(wrong).toEqual([]);
+    expect(drawn).toBeGreaterThan(40);
+  });
+  test('an attribute set to the default that its comment states looks as it does without it', async () => {
+    const wanted = MANIFEST.components.flatMap((c) => c.attributes.flatMap((a) => {
+      const value = a.default === undefined ? statedDefault(a) : undefined;
+      if (value === undefined) return [];
+      const entry = CATALOG.find((e) => e.tag === c.tag);
+      const top = entry?.childOf ? CATALOG.find((e) => e.tag === entry.childOf) : entry;
+      const others = a.values?.filter((v) => v !== value) ?? (a.type === 'number' ? [String(Number(value) + 1), '1'] : ['nothing']);
+      return top ? [{ tag: c.tag, name: a.name, value, others, demo: top.demo }] : [];
+    }));
+    const tab = await (await browser.newContext({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce' })).newPage();
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/basics.html`);
+    await tab.waitForFunction(() => Reflect.get(window, '__ready'));
+    await tab.evaluate(() => { document.documentElement.dataset['motion'] = 'none'; });
+    const wrong: string[] = [];
+    let told = 0;
+    for (const one of wanted) {
+      const { same, differs } = await tab.evaluate(async ({ tag, name, value, others, demo }) => {
+        const box = document.createElement('main');
+        box.innerHTML = demo;
+        document.body.replaceChildren(box);
+        const all = [...box.querySelectorAll(tag)];
+        const look = async () => {
+          await Promise.all([...box.querySelectorAll('*')].map((el) => Reflect.get(el, 'updateComplete')));
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const lines: string[] = [];
+          const walk = (el: Element) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            const css = getComputedStyle(el);
+            const text = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.nodeValue?.trim()).join('');
+            lines.push([el.localName, el.getAttribute('aria-level'), text, x, y, width, height, css.display, css.color, css.backgroundColor, css.borderWidth, css.boxShadow, css.position, css.objectFit, css.justifyContent].join('|'));
+            for (const child of [...el.shadowRoot?.children ?? [], ...el.children]) if (child.localName !== 'style') walk(child);
+          };
+          walk(box);
+          return lines.join('\n');
+        };
+        const set = async (to: string | null) => { for (const el of all) { if (to === null) el.removeAttribute(name); else el.setAttribute(name, to); } return look(); };
+        await look();
+        const without = await set(null);
+        const same = await set(value) === without;
+        let differs = false;
+        for (const other of others) differs ||= await set(other) !== without;
+        return { same, differs };
+      }, one);
+      if (!same) wrong.push(`${one.tag} ${one.name}: ${one.value}`);
+      if (differs) told++;
+    }
+    await tab.context().close();
+    expect(wrong, 'The comment of the attribute states another default than the element has.').toEqual([]);
+    // The others show on a phone, opened, or with data of their own: there the demo looks the same with any value.
+    expect(told).toBeGreaterThan(30);
   });
   test('checkbox: click and Space toggle, events, form value, required', async () => {
     await record('cb', 'pm-change');
@@ -1010,6 +1107,37 @@ describe('content that comes later', () => {
     await tab.getByRole('menuitem', { name: 'File' }).focus();
     await tab.keyboard.press('ArrowRight');
     expect(await tab.evaluate(() => document.activeElement?.textContent)).toBe('Help');
+  }));
+
+  test('Tab comes back to the entry of a menu bar that had the focus last', () => on('<pm-menubar label="Main"><button popovertarget="m1">File</button><button popovertarget="m2">Edit</button><pm-menu id="m1"><button role="menuitem">New</button></pm-menu><pm-menu id="m2"><button role="menuitem">Copy</button></pm-menu></pm-menubar><button>After</button>', async (tab) => {
+    await tab.getByRole('menuitem', { name: 'File' }).focus();
+    await tab.keyboard.press('ArrowRight');
+    await tab.keyboard.press('Tab');
+    expect(await tab.evaluate(() => document.activeElement?.textContent)).toBe('After');
+    await tab.keyboard.press('Shift+Tab');
+    expect(await tab.evaluate(() => document.activeElement?.textContent)).toBe('Edit');
+  }));
+});
+
+describe('a part whose slot is filled by an element of the app', () => {
+  test('shows and hides with what that element is given, and never hides the whole', () => on('<div id="app"></div>', async (tab) => {
+    const shown = (selector: string) => tab.evaluate((q) => document.querySelector(q)?.checkVisibility(), selector);
+    await tab.evaluate(() => {
+      customElements.define('shop-bar', class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: 'open' }).innerHTML = '<pm-app-bar><slot></slot><slot name="find" slot="search"></slot></pm-app-bar>';
+        }
+      });
+      const app = document.querySelector('#app');
+      if (app) app.innerHTML = '<shop-bar><b>Shop</b></shop-bar>';
+    });
+    await eventually(async () => expect(await shown('shop-bar b')).toBe(true));
+    await tab.evaluate(() => { document.querySelector('shop-bar')?.insertAdjacentHTML('beforeend', '<input slot="find" aria-label="Find">'); });
+    await eventually(async () => expect(await shown('shop-bar input')).toBe(true));
+    await tab.evaluate(() => { document.querySelector('shop-bar input')?.remove(); });
+    await rendering(tab);
+    expect(await shown('shop-bar b')).toBe(true);
   }));
 });
 

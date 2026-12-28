@@ -34,27 +34,31 @@ const NEWEST: [customer: string, city: string, date: string, channel: Channel, s
   ['Hedy Lamarr', 'Vienna', '2026-12-01', 'App', 'Paid', 4, 612],
   ['Dennis Ritchie', 'Berkeley', '2026-11-30', 'Web', 'Shipped', 2, 178],
 ];
+type Person = [name: string, city: string];
 /** The customers of the older ones, in turn. */
-const PEOPLE: [name: string, city: string][] = [
+const PEOPLE: [Person, ...Person[]] = [
   ['Alan Turing', 'London'], ['Katherine Johnson', 'Houston'], ['Linus Torvalds', 'Helsinki'],
   ['Margaret Hamilton', 'Boston'], ['Tim Berners-Lee', 'Geneva'], ['Hedy Lamarr', 'Vienna'], ['Dennis Ritchie', 'Berkeley'],
   ['Barbara Liskov', 'Los Angeles'], ['Donald Knuth', 'Milwaukee'], ['Radia Perlman', 'Seattle'], ['Ken Thompson', 'New Orleans'],
   ['Frances Allen', 'Albany'], ['Edsger Dijkstra', 'Rotterdam'], ['Annie Easley', 'Cleveland'], ['John Backus', 'Philadelphia'],
 ];
-const STATUSES: OrderStatus[] = ['Paid', 'Paid', 'Paid', 'Shipped', 'Shipped', 'Pending', 'Paid', 'Refunded', 'Shipped', 'Pending', 'Paid', 'Cancelled'];
+const STATUSES: [OrderStatus, ...OrderStatus[]] = ['Paid', 'Paid', 'Paid', 'Shipped', 'Shipped', 'Pending', 'Paid', 'Refunded', 'Shipped', 'Pending', 'Paid', 'Cancelled'];
 /** Where an order can come from. */
 export const CHANNELS = ['Web', 'App', 'Store'] as const;
 /** The channel of each sample order, in turn. */
-const SAMPLE_CHANNELS: readonly Channel[] = ['Web', 'App', 'Web', 'Store', 'Web', 'App'];
+const SAMPLE_CHANNELS: [Channel, ...Channel[]] = ['Web', 'App', 'Web', 'Store', 'Web', 'App'];
+
+/** An entry of a list, from the start again after the last one. */
+const nth = <T,>(list: readonly [T, ...T[]], i: number): T => list[i % list.length] ?? list[0];
 
 /** The same rows every time, newest first. */
 function sampleOrders(count: number): Order[] {
   const first = Date.UTC(2026, 10, 30);
   return Array.from({ length: count }, (_, i) => {
-    const [name, home] = PEOPLE[(i * 7) % PEOPLE.length]!;
+    const [name, home] = nth(PEOPLE, i * 7);
     const [customer, city, date, channel, status, items, total] = NEWEST[i] ?? [
       name, home, new Date(first - Math.floor((i - NEWEST.length) / 4) * 86_400_000).toISOString().slice(0, 10),
-      SAMPLE_CHANNELS[(i * 5) % SAMPLE_CHANNELS.length] ?? 'Web', STATUSES[(i * 5 + 3) % STATUSES.length]!, 1 + ((i * 3) % 5), 24 + ((i * 137) % 61) * 9,
+      nth(SAMPLE_CHANNELS, i * 5), nth(STATUSES, i * 5 + 3), 1 + ((i * 3) % 5), 24 + ((i * 137) % 61) * 9,
     ];
     return { id: `#${4862 - i}`, customer, email: `${customer.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`, city, date, channel, status, items, total };
   });

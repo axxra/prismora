@@ -1,3 +1,6 @@
+import { MODE_ICONS } from '../theme/switch';
+import { arrowIcon } from '../named-icon';
+import type { On } from '../listener';
 import { msg as translate, type MessageKey } from '../messages';
 import toneCss from '../styles/tone';
 import utilityCss from '../styles/utilities';
@@ -40,12 +43,6 @@ const GROUPS: { key: ThemeSettingKey; label: MessageKey }[] = [
   { key: 'motion', label: 'Motion' },
   { key: 'transition', label: 'Theme transition' },
 ];
-const ICONS: Record<Mode, string> = {
-  light: 'M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
-  dark: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
-  system: 'M4 5h16v11H4zM9 20h6M12 16v4',
-};
-
 /**
  * Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any
  * value), text size, motion and theme transition.
@@ -215,9 +212,9 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     const word = (v: string) => WORDS[v] ? translate(this, WORDS[v]) : v;
     const select = (key: Key, label: MessageKey, options: readonly string[], none: MessageKey) => html`<div class="pm-field">
       <label class="pm-label" for=${`ts-${key}`}>${translate(this, label)}</label>
-      <select id=${`ts-${key}`} class="pm-select" data-size="sm" part=${`select ${key}`} @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value)}>
+      <select id=${`ts-${key}`} class="pm-select" data-size="sm" part=${`select ${key}`} @change=${(e: On<HTMLSelectElement>) => this.set(key, e.currentTarget.value)}>
         <option value="" .selected=${!this._s[key]}>${this.defaultLabels?.[key] ?? translate(this, none)}</option>
-        ${options.map((o) => html`<option value=${o} .selected=${this._s[key] === o}>${key === 'theme' ? o[0]!.toUpperCase() + o.slice(1) : word(o)}</option>`)}
+        ${options.map((o) => html`<option value=${o} .selected=${this._s[key] === o}>${key === 'theme' ? o.charAt(0).toUpperCase() + o.slice(1) : word(o)}</option>`)}
       </select>
     </div>`;
     return html`<div part="base">
@@ -226,7 +223,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
         <div class="pm-segmented" data-size="sm" role="radiogroup" aria-labelledby="ts-mode" aria-description=${why || nothing} title=${why || nothing}>
           ${MODES.map((m) => html`<label class="pm-segment" ?data-checked=${mode === m} ?data-disabled=${!!why}>
             <input type="radio" name="mode" value=${m} ?disabled=${!!why} .checked=${mode === m} @change=${() => this.set('mode', m)} />
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[m]}></path></svg>${word(m)}</label>`)}
+            ${arrowIcon(MODE_ICONS[m])}${word(m)}</label>`)}
         </div>
       </div>
       ${themes.length ? select('theme', 'Theme', themes, 'Default') : nothing}
@@ -239,7 +236,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
         return html`<div class="pm-field">
           <div class="tune-head"><label class="pm-label" for=${id}>${translate(this, t.label)}</label><output class="pm-muted" for=${id}>${t.unit === 'px' ? `${value} px` : `${value}×`}</output></div>
           <input id=${id} class="pm-slider" type="range" part=${`slider ${t.token.slice(5)}`} min=${t.min} max=${t.max} step=${t.step} .value=${String(value)}
-            style=${`--pm-value: ${(Math.min(1, Math.max(0, (value - t.min) / (t.max - t.min)))) * 100}%`} @input=${(e: Event) => this.tune(t.token, Number((e.target as HTMLInputElement).value))} />
+            style=${`--pm-value: ${(Math.min(1, Math.max(0, (value - t.min) / (t.max - t.min)))) * 100}%`} @input=${(e: On<HTMLInputElement>) => this.tune(t.token, Number(e.currentTarget.value))} />
         </div>`;
       })}
       ${GROUPS.slice(1).map((g) => (g.key === 'textSize'

@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCheckbox } from '@prismora/elements/checkbox';
+  import type { EventOn } from '../own';
   import '#element/checkbox';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -34,8 +35,7 @@
   }
 
   let { ref = $bindable(), checked = $bindable(), checked: given, children, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { checked = (e.target as unknown as Record<string, Props['checked']>)['checked']; }
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
+  const handlePmChange = (e: EventOn<PmCheckbox, 'pm-change'>) => { if (!ownEvent(e)) return; checked = e.currentTarget.checked; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { checked: 'checked', indeterminate: 'indeterminate', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   const out = $derived(split(rest, ATTR));

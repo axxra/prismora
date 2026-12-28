@@ -84,9 +84,9 @@ export function parseCommandLine(args: string[]) {
     flags = r.values;
     positionals = r.positionals;
   } catch (e) {
-    const code = (e as { code?: string }).code ?? '';
-    if (!code.startsWith('ERR_PARSE_ARGS')) throw e;
-    const message = (e as Error).message.split('. To specify')[0]!.replace(/\.$/, '');
+    const code = e instanceof Error && 'code' in e ? String(e.code) : '';
+    if (!(e instanceof Error) || !code.startsWith('ERR_PARSE_ARGS')) throw e;
+    const message = e.message.replace(/\. To specify.*/s, '').replace(/\.$/, '');
     const meant = code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION' ? nearest(/--([\w-]+)/.exec(message)?.[1] ?? '', Object.keys(OPTIONS)) : undefined;
     throw new CliError(`${message}. ${meant ? `Did you mean --${meant}? ` : ''}Run prismora --help for the options.`);
   }

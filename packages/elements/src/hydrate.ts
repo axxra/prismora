@@ -25,11 +25,9 @@ const served = new WeakMap<Node, Served>();
 /** The copies of them that read the markup (hydration.ts). */
 const twins = new WeakSet<Node>();
 
-const kindOf = (el: PmElement) => el.constructor as typeof PmElement;
-
 /** The properties an application gives an element: not the element's own state, nor another view of one of them (`values`). */
 const given = (el: PmElement): PropertyKey[] =>
-  [...kindOf(el).elementProperties].flatMap(([key, { state }]) => (state ? [] : [key]));
+  [...el.constructor.elementProperties].flatMap(([key, { state }]) => (state ? [] : [key]));
 
 /** From here on the element keeps its markup, if that is there. */
 function take(el: PmElement): void {
@@ -62,7 +60,7 @@ class Steps extends PmElement<Record<string, unknown>> {
     take(this);
     const root = this.shadowRoot;
     if (!root || !served.has(this)) return super.createRenderRoot();
-    if (!root.querySelector('style')?.sheet) adoptStyles(root, kindOf(this).elementStyles);
+    if (!root.querySelector('style')?.sheet) adoptStyles(root, this.constructor.elementStyles);
     return root;
   }
 

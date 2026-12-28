@@ -1,4 +1,9 @@
+import type { CommandItem } from '@prismora/elements/command';
+import { isRecord } from '@prismora/elements/utils/validate';
 /** Other names of the site's pages, for its search. The components have theirs in the catalog (`aka`). */
+
+/** Whether an entry of `/search.json` is one that the palette can show. */
+export const isSearchItem = (v: unknown): v is CommandItem => isRecord(v) && typeof v.value === 'string' && typeof v.label === 'string';
 
 /** The other names of an element, also written as one word, as many write them: "data grid" and "datagrid". */
 export const spellings = (names: readonly string[] = []): string[] => [...new Set(names.flatMap((name) => [name, name.replace(/[\s-]+/g, '')]))];

@@ -1,7 +1,26 @@
 /**
  * What belongs to an element itself, for its wrappers in React, Vue and Svelte: its events among those that pass
- * through it, and its properties among those that every element has. Nothing is imported here: a server loads it too.
+ * through it, and its properties among those that every element has. Only types are imported here: a server loads it too.
  */
+
+import type { EventDetail } from './base';
+import type { Row } from './table-core';
+
+/**
+ * The row that a table takes for the rows of an app: the same fields, so a row type written as an `interface` fits too (it
+ * has no index signature, and is no plain record as it stands). Without a row type (`object`) a row is a plain record.
+ */
+export type RowOf<R extends object> = unknown extends R ? AnyRow : object extends R ? Row : { [K in keyof R]: R[K] };
+/**
+ * Any row, where a table's type can have no parameter: the tags of Solid and the plain components of Vue. Columns written
+ * for a row of the app (`TableColumn<Order>[]`) fit no other type, neither `unknown` nor a plain record: their callbacks take a
+ * row and their header gets the column.
+ */
+// biome-ignore lint/suspicious/noExplicitAny: the reason is above.
+export type AnyRow = any;
+
+/** An event as a listener on the element `E` gets it: `currentTarget` is that element, with its own typed properties. */
+export type EventOn<E extends EventTarget, K extends string> = CustomEvent<EventDetail<E, K>> & { readonly currentTarget: E };
 
 /** Element, event and part: what a part fires and the element documents. A choice in a submenu, a branch of a tree to fill. */
 const BY_PART = /^pm-(menu pm-select pm-menu|tree pm-load pm-tree-item)$/;

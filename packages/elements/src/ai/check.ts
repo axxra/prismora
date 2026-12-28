@@ -6,7 +6,7 @@ export { safeUrl };
  * No DOM: a server can run the same check and ask the model to correct itself.
  */
 import { isRecord as isObject } from '../utils/validate';
-import { type UiComponent, type UiField, type UiFields, type UiKind, type UiNode, type UiType, type UiPolicy, component } from './catalog';
+import { type UiComponent, type UiField, type UiFields, type UiKind, type UiNode, type UiPolicy, component, isUiType } from './catalog';
 
 /** The limits `checkUi` keeps to when it is given none: nesting depth, components and pieces of data in one answer block. */
 export const UI_LIMITS = { depth: 12, nodes: 400, values: 10_000 } as const;
@@ -99,13 +99,13 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
     return left[what] >= 0;
   };
 
+  const isFields = (of: UiKind | UiFields): of is UiFields => typeof of === 'object' && !Array.isArray(of) && !('list' in of);
   const listOf = (v: unknown[], of: UiKind | UiFields, at: string, counts: keyof typeof left): unknown[] => {
-    const fields = typeof of === 'object' && !Array.isArray(of) && !('list' in of) ? of as UiFields : undefined;
     const out: unknown[] = [];
     for (const [i, item] of v.entries()) {
       if (!room(counts, `${at}[${i}]`)) break;
-      if (!fields) {
-        const value = coerce(item, of as UiKind, `${at}[${i}]`);
+      if (!isFields(of)) {
+        const value = coerce(item, of, `${at}[${i}]`);
         // A number or a name that is missing leaves its place empty: the ones after it stay where they belong.
         if (value !== undefined) out.push(value);
         else if (of === 'number' || of === 'string') out.push(of === 'number' ? null : '');
@@ -115,7 +115,7 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
       // An item whose JSON is still arriving is shown when it has what it needs; nothing is reported for it yet.
       const partial = isOpen(item);
       const before = problems.length;
-      const value = props(item, fields, `${at}[${i}]`);
+      const value = props(item, of, `${at}[${i}]`);
       if (partial) problems.length = before;
       if (value) out.push(value);
     }
@@ -170,7 +170,7 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
     if (!isObject(source)) { problems.push(`${at}: expected a component`); return undefined; }
     const type = Object.hasOwn(source, 'type') ? source['type'] : undefined;
     const spec: UiComponent | undefined = typeof type === 'string' ? component(type) : undefined;
-    if (!spec) { if (!isOpen(source) || type !== undefined) problems.push(`${at}: unknown component ${JSON.stringify(type)}`); return undefined; }
+    if (typeof type !== 'string' || !isUiType(type) || !spec) { if (!isOpen(source) || type !== undefined) problems.push(`${at}: unknown component ${JSON.stringify(type)}`); return undefined; }
     if (types && (!types.has(String(type)) || (spec.only && !types.has(spec.only)))) { problems.push(`${at}: component ${String(type)} not allowed`); return undefined; }
     if (inForm && type === 'form') { problems.push(`${at}: forms cannot be nested`); return undefined; }
     if (spec.within && parent !== spec.within) { problems.push(`${at}: ${String(type)} belongs inside ${spec.within}`); return undefined; }
@@ -189,7 +189,7 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
     const { rows, width, given } = gridOf(clean);
     const empty = rows.length * width - given;
     if (empty > 0 && !room('values', `${at}(${String(type)})`, empty)) rows.splice(-Math.ceil(-left.values / width));
-    const out: UiNode = { ...clean, type: type as UiType };
+    const out: UiNode = { ...clean, type };
     if (spec.children) {
       const kids = source['children'];
       const items = kids === undefined || kids === null ? [] : Array.isArray(kids) ? kids : [kids];

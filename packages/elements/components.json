@@ -2696,7 +2696,7 @@
           "name": "form",
           "property": "form",
           "type": "string",
-          "description": "`id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog."
+          "description": "`id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog. An attribute alone: no property sets it."
         },
         {
           "name": "icon-start",
@@ -23780,7 +23780,8 @@
         {
           "name": "values",
           "property": "values",
-          "type": "string",
+          "type": "json",
+          "tsType": "string[]",
           "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas); read `values` when an option's value can hold a comma. The list also holds a\nvalue that no option has now. The `values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
         },
         {

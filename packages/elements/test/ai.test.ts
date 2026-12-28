@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { UI_CATALOG, UI_LIMITS, UI_TYPES, type UiComponent, type UiFields, type UiKind, type UiNode, type UiType, checkUi, describeComponents, inlineText, isOpen, parseInline, parseMarkdown, parsePartial, renderMarkdown, renderUi, safeUrl, uiOf, uiPrompt, uiSchema, uiTool } from '../src/ai/index';
+import { type MdBlock, UI_CATALOG, UI_LIMITS, UI_TYPES, type UiComponent, type UiFields, type UiKind, type UiNode, type UiType, checkUi, describeComponents, inlineText, isOpen, parseInline, parseMarkdown, parsePartial, renderMarkdown, renderUi, safeUrl, uiOf, uiPrompt, uiSchema, uiTool } from '../src/ai/index';
 import type { ApiManifest } from '../src/manifest';
 import { ANSWERS, ui } from '../../../tests/fixtures/answers';
 
@@ -58,13 +58,17 @@ describe('markdown', () => {
     const blocks = parseMarkdown(['# Title', '', 'A paragraph', 'on two lines.', '', '- one', '- two', '  - nested', '', '1. first', '2. second', '', '- [x] done', '- [ ] open', '', '> quoted', '', '> [!WARNING]', '> Careful.', '',
       '| Name | Qty |', '| :-- | --: |', '| Tea | 2 |', '', '---', '', '```ts', 'const a = 1;', '```'].join('\n'));
     expect(blocks.map((b) => b.t)).toEqual(['h', 'p', 'list', 'list', 'list', 'quote', 'quote', 'table', 'hr', 'code']);
-    const [h, p, ul, ol, tasks, quote, note, table, , code] = blocks as any[];
+    const of = <T extends MdBlock['t']>(t: T) => blocks.filter((b): b is Extract<MdBlock, { t: T }> => b.t === t);
+    const [h, p, table, code] = [blocks[0], of('p')[0], of('table')[0], of('code')[0]];
+    const [ul, ol, tasks] = of('list');
+    const [quote, note] = of('quote');
     expect(h).toMatchObject({ level: 1, c: ['Title'] });
-    expect(inlineText(p.c)).toContain('A paragraph');
-    expect(ul.items[1].blocks.map((b: { t: string }) => b.t)).toEqual(['p', 'list']);
+    expect(inlineText(p?.c ?? [])).toContain('A paragraph');
+    expect(ul?.items[1]?.blocks.map((b) => b.t)).toEqual(['p', 'list']);
     expect(ol).toMatchObject({ ordered: true, start: 1 });
-    expect(tasks.items.map((i: { task?: boolean }) => i.task)).toEqual([true, false]);
-    expect(quote.note).toBeUndefined();
+    expect(tasks?.items.map((i) => i.task)).toEqual([true, false]);
+    expect(quote).toBeDefined();
+    expect(quote?.note).toBeUndefined();
     expect(note).toMatchObject({ note: 'warning' });
     expect(table).toMatchObject({ head: [['Name'], ['Qty']], align: ['start', 'end'], rows: [[['Tea'], ['2']]] });
     expect(code).toMatchObject({ lang: 'ts', text: 'const a = 1;', open: false });

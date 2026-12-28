@@ -35,7 +35,7 @@
   }
 
   let { ref = $bindable(), children, onPmToggle, iconSlot, end, ...rest }: Props = $props();
-  const handlePmToggle = (e: Event) => { if (!ownEvent(e)) return; onPmToggle?.(e as CustomEvent); };
+  const handlePmToggle = (e: CustomEvent<EventDetail<PmNavItem, 'pm-toggle'>>) => { if (!ownEvent(e)) return; onPmToggle?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { current: 'current', expanded: 'expanded', disabled: 'disabled', countLabel: 'count-label', dot: 'dot' };
   const out = $derived(split(rest, ATTR));

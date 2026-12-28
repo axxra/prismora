@@ -34,9 +34,9 @@
   }
 
   let { ref = $bindable(), children, onPmEventClick, onPmSlotClick, onPmNavigate, ...rest }: Props = $props();
-  const handlePmEventClick = (e: Event) => { if (!ownEvent(e)) return; onPmEventClick?.(e as CustomEvent); };
-  const handlePmSlotClick = (e: Event) => { if (!ownEvent(e)) return; onPmSlotClick?.(e as CustomEvent); };
-  const handlePmNavigate = (e: Event) => { if (!ownEvent(e)) return; onPmNavigate?.(e as CustomEvent); };
+  const handlePmEventClick = (e: CustomEvent<EventDetail<PmScheduler, 'pm-event-click'>>) => { if (!ownEvent(e)) return; onPmEventClick?.(e); };
+  const handlePmSlotClick = (e: CustomEvent<EventDetail<PmScheduler, 'pm-slot-click'>>) => { if (!ownEvent(e)) return; onPmSlotClick?.(e); };
+  const handlePmNavigate = (e: CustomEvent<EventDetail<PmScheduler, 'pm-navigate'>>) => { if (!ownEvent(e)) return; onPmNavigate?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { startHour: 'start-hour', endHour: 'end-hour', weekStart: 'week-start', hideWeekends: 'hide-weekends' };
   const out = $derived(split(rest, ATTR));

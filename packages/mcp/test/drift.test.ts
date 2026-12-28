@@ -28,6 +28,7 @@ import { SERIES_COLORS, chartColor } from '../../elements/src/chart/series-style
 import { withoutComments } from '../../../tools/css-rules';
 import { JOBS, NOT_HERE, SIZE_SUITES, jobs, matrix, plan, runs } from '../../../tools/preflight';
 
+import { isRecord } from '../../elements/src/utils/validate';
 const ROOT = join(import.meta.dir, '../../..');
 /** A module of the site, loaded by path when the test runs: the site has its own type-check, which this package's must not take over. */
 const site = async <T>(file: string) => (await import(join(ROOT, 'apps/site/src/lib', file))) as T;
@@ -290,6 +291,15 @@ describe('reference apps', () => {
       ['packages/brand/test/brand.test.ts', [...read('packages/brand/test/brand.test.ts').matchAll(/'examples\/([a-z-]+)\//g)].map((m) => m[1]!)],
     ];
     for (const [file, found] of lists) expect(sorted(new Set(found)), `Edit ${file}: it must list every folder of examples/ (${apps.join(', ')}).`).toEqual(apps);
+  });
+
+  test('the theme file of each is what `prismora theme build` writes now', async () => {
+    for (const app of apps) {
+      const config: unknown = JSON.parse(read(`examples/${app}/prismora.json`));
+      if (!isRecord(config) || typeof config['theme'] !== 'string' || typeof config['css'] !== 'string') throw new Error(`examples/${app}/prismora.json names a theme and a file for its CSS`);
+      const { default: theme } = await import(join(ROOT, 'examples', app, config['theme']));
+      expect(read(`examples/${app}/${config['css']}`) === buildThemeCss(theme), `Run \`bun run theme\` in examples/${app}.`).toBe(true);
+    }
   });
 
   test('the guide counts them', () => {

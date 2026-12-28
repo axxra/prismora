@@ -1,5 +1,5 @@
 import { computed } from 'fyrqo'
-import { each, type Value } from '#lib/reactive.ts'
+import { capitalized, each, type Value } from '#lib/reactive.ts'
 import { SITE_SURFACE, THEME_NAMES } from '#lib/themes.ts'
 import { FONT_PAIRINGS } from '@prismora/elements/tokens'
 import { SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/elements/theme'
@@ -20,6 +20,11 @@ import { Raw } from '#lib/components/Raw.tsx'
     { key: 'mobile', label: 'Phone layout', values: ['native', 'web'], names: { native: 'Native style (sheets, swipe, tab bar)', web: 'Web (responsive only)' } },
   ] as const;
   type OptKey = (typeof OPTIONS)[number]['key'];
+/** What a value of an option is called: the name it has there, else the value with a capital letter. */
+const nameOf = (option: (typeof OPTIONS)[number], value: string): string => {
+  const names: Readonly<Record<string, string>> = 'names' in option ? option.names : {};
+  return names[value] ?? capitalized(value);
+};
 
 /** The discrete choices of Display settings, each a list: the rest of the panel is sliders and colours. */
 const PICKS: readonly OptKey[] = ['surface', 'font', 'transition'];
@@ -38,7 +43,7 @@ export function DisplaySettings({ prefs, controller, dir, setDir }: {
     /** The surface the site is drawn on: the visitor's choice, else the site's default. */
     const surface = computed(() => prefs.value.surface ?? SITE_SURFACE);
 
-    const setOpt = (k: OptKey, v: string) => void controller.value?.set({ [k]: v || null } as Partial<ThemeState>);
+    const setOpt = (k: OptKey, v: string) => void controller.value?.set({ [k]: v || null });
     const changed = computed(() => prefs.value.mode !== 'system' || !!prefs.value.theme || !!dir.value || !!prefs.value.tune || OPTIONS.some((o) => !!prefs.value[o.key]) || Object.keys(colour.value).length > 0);
     /** Everything back to the defaults: the theme's choices and tuning, the colours, the direction. */
     const resetAll = () => { setDir(''); setColour({ seed: undefined, neutralChroma: undefined, contrast: undefined, tokens: undefined }); void controller.value?.reset(); };
@@ -58,10 +63,10 @@ export function DisplaySettings({ prefs, controller, dir, setDir }: {
 <Segmented name="ts-mode" label="Colour mode" value={prefs.value.mode ?? 'system'} full options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }]} onchange={(v) => void controller.value?.set({ mode: v === 'light' || v === 'dark' ? v : 'system' })} /></div>
 <div class="pm-field"><label class="pm-label" for="ts-theme">Theme</label>
 <select class="pm-select" id="ts-theme" data-size="sm" value={prefs.value.theme ?? ''} onChange={(e) => void controller.value?.set({ theme: e.currentTarget.value || null })}><option value="">Default</option>
-{each(THEME_NAMES.filter((t) => t !== 'default'), (t) => (<><option value={t}>{t[0]!.toUpperCase() + t.slice(1)}</option></>))}</select></div>
+{each(THEME_NAMES.filter((t) => t !== 'default'), (t) => (<><option value={t}>{capitalized(t)}</option></>))}</select></div>
 {each(OPTIONS.filter((o) => PICKS.includes(o.key)), (o) => (<><div class="pm-field"><label class="pm-label" for={PICK_ID[o.key]}>{o.label}</label>
 <select class="pm-select" id={PICK_ID[o.key]} data-size="sm" value={prefs.value[o.key] ?? ''} onChange={(e) => setOpt(o.key, e.currentTarget.value)}><option value="">{DEFAULT_LABEL[o.key] ?? 'Theme default'}</option>
-{each(o.values, (v) => (<><option value={v}>{'names' in o ? (o.names as Record<string, string>)[v] : v[0]!.toUpperCase() + v.slice(1)}</option></>))}</select></div></>))}
+{each(o.values, (v) => (<><option value={v}>{nameOf(o, v)}</option></>))}</select></div></>))}
 <div class="pm-field"><label class="pm-label" for="set-dir">Direction</label>
 <select class="pm-select" id="set-dir" data-size="sm" value={dir.value} onChange={(e) => setDir(e.currentTarget.value)}><option value="">Left to right</option>
 <option value="rtl">Right to left (Arabic, Hebrew…)</option></select></div>

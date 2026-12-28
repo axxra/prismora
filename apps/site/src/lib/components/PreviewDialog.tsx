@@ -40,7 +40,7 @@ export function PreviewDialog(props: { id?: string; options?: PreviewOptions }) 
 
     
 
-    const dialog = state<HTMLElement & { show(): void; hide(): void }>();
+    const dialog = state<HTMLElementTagNameMap['pm-dialog']>();
     const target = state<PreviewTarget>();
     const look = useSiteLook();
     const shown = computed<PreviewOptions>(() => props.options ?? lookOptions(look.current));
@@ -51,7 +51,7 @@ export function PreviewDialog(props: { id?: string; options?: PreviewOptions }) 
      */
     function escapeFromFrame(box: HTMLElement) {
       const listen = (e: Event) => {
-        const win = (e.target as HTMLIFrameElement).contentWindow;
+        const win = e.target instanceof HTMLIFrameElement ? e.target.contentWindow : null;
         win?.addEventListener('keydown', (k) => {
           // A dialog or menu open in the preview closes first.
           if (k.key === 'Escape' && !k.defaultPrevented && !win.document.querySelector(':modal, :popover-open')) dialog.value?.hide();
@@ -73,7 +73,7 @@ export function PreviewDialog(props: { id?: string; options?: PreviewOptions }) 
     });
   return (
     <>{' '}
-<pm-dialog class="preview-dialog s-preview-dialog" id={(props.id ?? 'preview-dialog')} size="full" heading={target.value?.title ?? 'Preview'} onPm-close={() => (target.value = undefined)} ref={refTo(dialog)}>{(target.value) ? (<><div class="frame" ref={attach(escapeFromFrame)}><PreviewFrame src={target.value.src} title={`${target.value.title} preview`} options={shown.value} /></div></>) : null}
+<pm-dialog class="preview-dialog s-preview-dialog" id={(props.id ?? 'preview-dialog')} size="full" heading={target.value?.title ?? 'Preview'} onPm-close={() => (target.value = undefined)} ref={refTo(dialog, 'pm-dialog')}>{(target.value) ? (<><div class="frame" ref={attach(escapeFromFrame)}><PreviewFrame src={target.value.src} title={`${target.value.title} preview`} options={shown.value} /></div></>) : null}
 <div class="pm-cluster pm-justify-end" slot="footer">{(target.value) ? (<><a class="pm-button" data-variant="soft" data-tone="neutral" href={target.value.src} target="_blank" rel="noopener"><Raw html={icon(externalLink)} />Open in a new tab</a></>) : null}</div></pm-dialog></>
   )
 }

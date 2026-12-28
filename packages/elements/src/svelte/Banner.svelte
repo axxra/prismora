@@ -36,11 +36,11 @@
   }
 
   let { ref = $bindable(), children, onPmDismiss, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, iconSlot, actions, ...rest }: Props = $props();
-  const handlePmDismiss = (e: Event) => { if (!ownEvent(e)) return; onPmDismiss?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
+  const handlePmDismiss = (e: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => { if (!ownEvent(e)) return; onPmDismiss?.(e); };
+  const handlePmOpenStart = (e: CustomEvent<EventDetail<PmBanner, 'pm-open-start'>>) => { if (!ownEvent(e)) return; onPmOpenStart?.(e); };
+  const handlePmOpenEnd = (e: CustomEvent<EventDetail<PmBanner, 'pm-open-end'>>) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e); };
+  const handlePmCloseStart = (e: CustomEvent<EventDetail<PmBanner, 'pm-close-start'>>) => { if (!ownEvent(e)) return; onPmCloseStart?.(e); };
+  const handlePmCloseEnd = (e: CustomEvent<EventDetail<PmBanner, 'pm-close-end'>>) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { dismissible: 'dismissible', sticky: 'sticky', storageKey: 'storage-key', live: 'live' };
   const out = $derived(split(rest, ATTR));

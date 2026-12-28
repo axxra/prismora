@@ -1,4 +1,5 @@
 import { msg as translate } from '../messages';
+import type { On } from '../listener';
 import { enterSubmits } from '../enter-submit';
 import { localDigits } from '../local-date';
 import { html, isServer, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -88,8 +89,8 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   #password = false;
   protected override get secret(): boolean { return (this.#password ||= this.type === 'password') || super.secret; }
 
-  protected override onInput(e: Event) {
-    if (!this.mask || this.#fitted(e.target as HTMLInputElement, this.mask, e)) super.onInput(e);
+  protected override onInput(e: On<HTMLInputElement>) {
+    if (!this.mask || this.#fitted(e.currentTarget, this.mask, e)) super.onInput(e);
   }
   /**
    * Write the mask into what was typed, with the caret behind the character it was behind. False while an on-screen
@@ -149,7 +150,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     return () => { for (const [name, width] of Object.entries(widths)) if (width) g.style.setProperty(name, `${width}px`); else g.style.removeProperty(name); };
   };
 
-  #adorned = (e: Event) => { showFilled(e); beforePaint(this, this.#measure); };
+  #adorned = (e: On<HTMLSlotElement>) => { showFilled(e); beforePaint(this, this.#measure); };
 
   #clear() {
     this.value = '';
@@ -194,8 +195,8 @@ export class PmInput extends PmFormControl<PmInputEvents> {
         name=${ifDefined(this.name)}
         style=${order}
         placeholder=${ifDefined(this.placeholder)}
-        autocomplete=${ifDefined(this.autocomplete as never)}
-        inputmode=${ifDefined(this.inputmode as never)}
+        autocomplete=${ifDefined(this.autocomplete)}
+        inputmode=${ifDefined(this.inputmode)}
         pattern=${ifDefined(this.pattern)}
         minlength=${ifDefined(this.minlength)}
         maxlength=${ifDefined(this.maxlength)}
@@ -210,7 +211,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
         aria-describedby=${ifDefined([this.describedBy(), this.showCount ? `${this.controlId}-count` : ''].filter(Boolean).join(' ') || undefined)}
         ?data-custom-controls=${this.type === 'search' && this.clearable}
         @input=${this.onInput}
-        @compositionend=${(e: Event) => { if (this.mask && this.control?.value !== this.value) this.onInput(e); }}
+        @compositionend=${(e: On<HTMLInputElement>) => { if (this.mask && this.control?.value !== this.value) this.onInput(e); }}
         @change=${this.onDone}
       />
       ${showClear || showToggle ? html`<span class="pm-input-actions" @mousedown=${keep}>
@@ -219,8 +220,8 @@ export class PmInput extends PmFormControl<PmInputEvents> {
         ${showToggle ? html`<button type="button" class="pm-input-action" part="password-toggle" aria-pressed=${this._revealed ? 'true' : 'false'}
             aria-label=${this._revealed ? translate(this, 'Hide password') : translate(this, 'Show password')} @click=${() => { this._revealed = !this._revealed; }}>
           ${this._revealed
-            ? html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M10.6 6A8.6 8.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.6 7.6A15.6 15.6 0 0 0 2.5 12S6 18.5 12 18.5a8.7 8.7 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`
-            : html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>`}
+            ? lineIcon('M4 4l16 16M10.6 6A8.6 8.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.6 7.6A15.6 15.6 0 0 0 2.5 12S6 18.5 12 18.5a8.7 8.7 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2')
+            : lineIcon('M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z')}
         </button>` : nothing}
       </span>` : nothing}
       ${adornment('end', this.iconEnd)}
@@ -250,13 +251,13 @@ export function applyMask(raw: string, mask: string): string {
   let out = ''; let i = 0;
   for (const m of mask) {
     if (!'9a*'.includes(m)) { if (i >= raw.length) break; out += m; if (raw[i] === m) i++; continue; }
-    while (i < raw.length && !fits(m, raw[i]!)) i++;
-    if (i >= raw.length) break;
-    out += raw[i++];
+    let c = raw[i];
+    while (c && !fits(m, c)) c = raw[++i];
+    if (!c) break;
+    out += c; i++;
   }
   // Drop literals left hanging at the end, so Backspace keeps working.
-  while (out && !/[\p{L}\d]/u.test(out.at(-1)!)) out = out.slice(0, -1);
-  return out;
+  return /^.*[\p{L}\d]/su.exec(out)?.[0] ?? '';
 }
 
 /** Rough password strength, 0 (too short) to 4 (strong), from length and character variety. */
@@ -264,7 +265,7 @@ export function passwordStrength(value: string): 0 | 1 | 2 | 3 | 4 {
   if (value.length < 8) return 0;
   const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(value)).length;
   const score = (value.length >= 12 ? 1 : 0) + (value.length >= 16 ? 1 : 0) + (kinds >= 2 ? 1 : 0) + (kinds >= 3 ? 1 : 0);
-  return Math.max(1, Math.min(4, score)) as 1 | 2 | 3 | 4;
+  return ([1, 1, 2, 3, 4] as const)[score] ?? 4;
 }
 
 defineElement('pm-input', PmInput);

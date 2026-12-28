@@ -13,7 +13,8 @@ export type MdInline = string
   | { t: 'img'; src: string; alt: string }
   | { t: 'br' };
 
-export type MdNote = 'note' | 'tip' | 'important' | 'warning' | 'caution';
+const NOTES = ['note', 'tip', 'important', 'warning', 'caution'] as const;
+export type MdNote = (typeof NOTES)[number];
 export type MdBlock = (
   | { t: 'p'; c: MdInline[] }
   | { t: 'h'; level: number; c: MdInline[] }
@@ -37,7 +38,7 @@ const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const QUOTE = /^ {0,3}>[ \t]?/;
 const ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])([ \t]+|$)/;
 const DIVIDER = /^[ \t]*(?:\|[ \t]*)?:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*(?:\|[ \t]*)?$/;
-const NOTE = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*$/i;
+const NOTE = /^\[!(\w+)\][ \t]*$/;
 
 /* ---- Inline ---- */
 
@@ -58,14 +59,14 @@ function inline(src: string, depth: number): MdInline[] {
   const flush = () => { if (text) { out.push(text); text = ''; } };
   let i = 0;
   while (i < src.length) {
-    const ch = src[i]!;
+    const ch = src.charAt(i);
     const rest = src.slice(i);
     if (ch === '\\' && i + 1 < src.length) {
       if (src[i + 1] === '\n') { flush(); out.push({ t: 'br' }); i += 2; continue; }
-      if (/[!-/:-@[-`{-~]/.test(src[i + 1]!)) { text += src[i + 1]; i += 2; continue; }
+      if (/[!-/:-@[-`{-~]/.test(src.charAt(i + 1))) { text += src.charAt(i + 1); i += 2; continue; }
     }
     if (ch === '`') {
-      const ticks = /^`+/.exec(rest)![0];
+      const [ticks = ch] = /^`+/.exec(rest) ?? [];
       const end = src.indexOf(ticks, i + ticks.length);
       const body = end < 0 ? src.slice(i + ticks.length) : src.slice(i + ticks.length, end);
       flush();
@@ -87,7 +88,7 @@ function inline(src: string, depth: number): MdInline[] {
       const br = /^<br\s*\/?>/i.exec(rest);
       if (br) { flush(); out.push({ t: 'br' }); i += br[0].length; continue; }
       const auto = /^<((?:https?:\/\/|mailto:)[^\s<>]+)>/i.exec(rest);
-      if (auto) { flush(); out.push({ t: 'a', href: auto[1]!, c: [auto[1]!.replace(/^mailto:/i, '')] }); i += auto[0].length; continue; }
+      if (auto) { const [whole, href = ''] = auto; flush(); out.push({ t: 'a', href, c: [href.replace(/^mailto:/i, '')] }); i += whole.length; continue; }
     }
     if (ch === '!' || ch === '[') {
       const image = ch === '!';
@@ -143,9 +144,9 @@ function inline(src: string, depth: number): MdInline[] {
 /** The closing mark of emphasis: the same mark after text, outside code. -1 when there is none. */
 function findClose(src: string, from: number, mark: string): number {
   for (let i = from; i < src.length; i++) {
-    const ch = src[i]!;
+    const ch = src.charAt(i);
     if (ch === '\\') { i++; continue; }
-    if (ch === '`') { const ticks = /^`+/.exec(src.slice(i))![0]; const end = src.indexOf(ticks, i + ticks.length); if (end < 0) return -1; i = end + ticks.length - 1; continue; }
+    if (ch === '`') { const [ticks = ch] = /^`+/.exec(src.slice(i)) ?? []; const end = src.indexOf(ticks, i + ticks.length); if (end < 0) return -1; i = end + ticks.length - 1; continue; }
     if (src.startsWith(mark, i) && !/\s/.test(src[i - 1] ?? ' ')) {
       // `**` must not be the first two of `***`: the bold closes at the last pair.
       if (mark.length === 2 && src[i + 2] === mark[0]) continue;
@@ -185,10 +186,11 @@ function readLink(src: string, at: number, close: number | undefined): { label: 
   if (close === undefined) return undefined;
   const address = /^\(\s*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\([^\s()]*\))*)/.exec(src.slice(close + 1));
   if (!address) return undefined;
-  const end = close + 1 + address[0].length;
+  const [whole, written = ''] = address;
+  const end = close + 1 + whole.length;
   const rest = /^(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.exec(src.slice(end));
   if (!rest) return undefined;
-  return { label: src.slice(at + 1, close), href: address[1]!.replace(/^<|>$/g, '').replace(/\\(.)/g, '$1'), end: end + rest[0].length };
+  return { label: src.slice(at + 1, close), href: written.replace(/^<|>$/g, '').replace(/\\(.)/g, '$1'), end: end + rest[0].length };
 }
 
 /* ---- Blocks ---- */
@@ -222,48 +224,54 @@ export function parseMarkdown(source: string): MdBlock[] {
   return blocks(source.replace(/\r\n?/g, '\n').split('\n'), true);
 }
 
+/** How many spaces a line starts with. */
+const leading = (line: string): number => line.search(/[^ ]|$/);
+
 function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
   if (depth >= 24) return [{ t: 'p', c: [lines.join('\n')] }];
   const out: MdBlock[] = [];
   let i = 0;
+  const at = (n: number): string => lines[n] ?? '';
+  const tableAt = (n: number): boolean => at(n).includes('|') && DIVIDER.test(at(n + 1)) && at(n + 1).includes('-');
   const push = (block: MdBlock, from: number, end = '') => { if (top) block.raw = lines.slice(from, i).join('\n') + end; out.push(block); };
   while (i < lines.length) {
-    const line = lines[i]!;
+    const line = at(i);
     const from = i;
     if (!line.trim()) { i++; continue; }
 
     const fence = FENCE.exec(line);
     if (fence) {
-      const mark = fence[1]!;
+      const [, mark = '', info = ''] = fence;
       const closing = new RegExp(`^ {0,3}${mark[0] === '`' ? '`' : '~'}{${mark.length},}[ \\t]*$`);
       const body: string[] = [];
       let closed = false;
-      for (i++; i < lines.length; i++) { if (closing.test(lines[i]!)) { closed = true; i++; break; } body.push(lines[i]!); }
-      const lang = fence[2]!.toLowerCase();
+      for (i++; i < lines.length; i++) { if (closing.test(at(i))) { closed = true; i++; break; } body.push(at(i)); }
+      const lang = info.toLowerCase();
       const text = body.join('\n');
       push(UI_LANGS.has(lang) ? { t: 'ui', text, open: !closed } : { t: 'code', lang, text, open: !closed }, from);
       continue;
     }
     const heading = HEADING.exec(line);
-    if (heading) { i++; push({ t: 'h', level: heading[1]!.length, c: parseInline(headingText(line.slice(heading[0].length))) }, from); continue; }
+    if (heading) { const [whole, marks = ''] = heading; i++; push({ t: 'h', level: marks.length, c: parseInline(headingText(line.slice(whole.length))) }, from); continue; }
     if (RULE.test(line)) { i++; push({ t: 'hr' }, from); continue; }
 
     if (QUOTE.test(line)) {
       const body: string[] = [];
-      while (i < lines.length && QUOTE.test(lines[i]!)) body.push(lines[i++]!.replace(QUOTE, ''));
-      const note = NOTE.exec(body[0] ?? '')?.[1]?.toLowerCase() as MdNote | undefined;
+      while (QUOTE.test(at(i))) body.push(at(i++).replace(QUOTE, ''));
+      const name = NOTE.exec(body[0] ?? '')?.[1]?.toLowerCase();
+      const note = NOTES.find((one) => one === name);
       push({ t: 'quote', ...(note ? { note } : {}), blocks: blocks(note ? body.slice(1) : body, false, depth + 1) }, from);
       continue;
     }
 
-    if (line.includes('|') && i + 1 < lines.length && DIVIDER.test(lines[i + 1]!) && lines[i + 1]!.includes('-')) {
+    if (tableAt(i)) {
       const head = cells(line);
-      const align = cells(lines[i + 1]!).map((c) => (/^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'end' : /^:-+/.test(c) ? 'start' : undefined));
+      const align = cells(at(i + 1)).map((c) => (/^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'end' : /^:-+/.test(c) ? 'start' : undefined));
       if (align.length === head.length) {
         i += 2;
         const rows: MdInline[][][] = [];
-        while (i < lines.length && lines[i]!.trim() && lines[i]!.includes('|')) {
-          rows.push(cells(lines[i++]!).slice(0, head.length).map((c) => parseInline(c)));
+        while (at(i).trim() && at(i).includes('|')) {
+          rows.push(cells(at(i++)).slice(0, head.length).map((c) => parseInline(c)));
         }
         push({ t: 'table', head: head.map((c) => parseInline(c)), align, rows }, from);
         continue;
@@ -272,49 +280,51 @@ function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
 
     const item = ITEM.exec(line);
     if (item && (item[3] !== '' || i + 1 < lines.length)) {
-      const ordered = /\d/.test(item[2]!);
-      const kind = ordered ? item[2]!.slice(-1) : item[2]!;
-      const list: MdBlock & { t: 'list' } = { t: 'list', ordered, start: ordered ? Number.parseInt(item[2]!, 10) : 1, items: [] };
-      while (i < lines.length) {
-        const m = ITEM.exec(lines[i]!);
-        if (!m || (ordered ? !/\d/.test(m[2]!) || m[2]!.slice(-1) !== kind : m[2] !== kind)) break;
+      const [, , bullet = ''] = item;
+      const ordered = /\d/.test(bullet);
+      const kind = ordered ? bullet.slice(-1) : bullet;
+      const list: MdBlock & { t: 'list' } = { t: 'list', ordered, start: ordered ? Number.parseInt(bullet, 10) : 1, items: [] };
+      for (let m; (m = ITEM.exec(at(i))); ) {
+        const [whole, before = '', marker = '', space = ''] = m;
+        if (ordered ? !/\d/.test(marker) || marker.slice(-1) !== kind : marker !== kind) break;
         // The item's text starts after its marker; lines indented that far (or a paragraph simply continuing) belong to it.
-        const indent = m[1]!.length + m[2]!.length + Math.min(m[3]!.length || 1, 4);
-        const body = [lines[i]!.slice(m[0].length)];
+        const indent = before.length + marker.length + Math.min(space.length || 1, 4);
+        const body = [at(i).slice(whole.length)];
         i++;
         while (i < lines.length) {
-          const next = lines[i]!;
+          const next = at(i);
           if (!next.trim()) {
             // A blank line stays in the item only when text indented to the item follows it.
             let ahead = i + 1;
-            while (ahead < lines.length && !lines[ahead]!.trim()) ahead++;
-            if (ahead === lines.length || /^ */.exec(lines[ahead]!)![0].length < indent) break;
+            while (ahead < lines.length && !at(ahead).trim()) ahead++;
+            if (ahead === lines.length || leading(at(ahead)) < indent) break;
             for (; i < ahead; i++) body.push('');
             continue;
           }
-          const lead = /^ */.exec(next)![0].length;
+          const lead = leading(next);
           if (lead >= indent) { body.push(next.slice(indent)); i++; continue; }
           if (lead >= 2 && ITEM.test(next.slice(lead))) { body.push(next.slice(Math.min(lead, indent))); i++; continue; }
           if (ITEM.test(next) || startsBlock(next)) break;
           body.push(next.trimStart());
           i++;
         }
-        const task = /^\[([ xX])\][ \t]+/.exec(body[0]!);
-        if (task) body[0] = body[0]!.slice(task[0].length);
+        const [first = ''] = body;
+        const task = /^\[([ xX])\][ \t]+/.exec(first);
+        if (task) body[0] = first.slice(task[0].length);
         list.items.push({ ...(task ? { task: task[1] !== ' ' } : {}), blocks: blocks(body, false, depth + 1) });
-        while (i < lines.length && !lines[i]!.trim() && i + 1 < lines.length && ITEM.test(lines[i + 1]!)) i++;
+        while (!at(i).trim() && ITEM.test(at(i + 1))) i++;
       }
       // The empty line before what is no item of this list is not in it.
-      if (!lines[i - 1]!.trim()) i--;
+      if (!at(i - 1).trim()) i--;
       // A marker alone is a list only with a line after it (see above), so its source has the line break.
       push(list, from, item[3] === '' && i === from + 1 ? '\n' : '');
       continue;
     }
 
     const para: string[] = [line.trimStart()];
-    for (i++; i < lines.length && lines[i]!.trim() && !startsBlock(lines[i]!); i++) {
-      if (lines[i]!.includes('|') && i + 1 < lines.length && DIVIDER.test(lines[i + 1]!) && lines[i + 1]!.includes('-')) break;
-      para.push(lines[i]!.trimStart());
+    for (i++; at(i).trim() && !startsBlock(at(i)); i++) {
+      if (tableAt(i)) break;
+      para.push(at(i).trimStart());
     }
     push({ t: 'p', c: parseInline(para.join('\n')) }, from);
   }

@@ -102,7 +102,7 @@ export const data = {
   /** The tree in the side column: the folders at the top, each with its own. */
   tree: folders.filter((f) => f.parent === ROOT).map((f) => ({ id: f.id, name: f.name, children: folders.filter((c) => c.parent === f.id).map((c) => ({ id: c.id, name: c.name })) })),
   storage: storage(files),
-  kinds: [{ value: 'all', label: 'All kinds' }, ...(['Folder', 'Document', 'PDF', 'Image', 'Spreadsheet', 'Video'] as const).map((k) => ({ value: k as string, label: k === 'Folder' ? 'Folders' : `${k}s` }))],
+  kinds: [{ value: 'all', label: 'All kinds' }, ...(['Folder', 'Document', 'PDF', 'Image', 'Spreadsheet', 'Video'] as const).map((k) => ({ value: k, label: k === 'Folder' ? 'Folders' : `${k}s` }))],
 };
 
 export type FilesData = typeof data;

@@ -6,6 +6,7 @@
  *
  * A frozen copy cannot know what was released after it, so it asks the latest site (`/versions.json`).
  */
+import { isRecord } from '@prismora/elements/utils/validate';
 import { compareVersions, versionLine } from '@prismora/elements/version';
 import data from './versions.json';
 
@@ -27,17 +28,17 @@ export function versionList(current: string, archived: DocsVersion[] = data.arch
  * when the latest site does not list it.
  */
 export function mergeLatest(own: VersionList, latest: VersionList, ownUrl: string): VersionList {
-  const self = { ...own.versions[0]!, url: ownUrl };
-  const others = latest.versions.filter((v) => v.line !== self.line);
+  const line = versionLine(own.latest);
+  const self = { line, version: own.latest, url: ownUrl };
+  const others = latest.versions.filter((v) => v.line !== line);
   return { latest: latest.latest, versions: [...others, self].sort((a, b) => compareVersions(b.line, a.line)) };
 }
 
 /** Whether an answer of `/versions.json` has the shape this code reads. */
 export function isVersionList(value: unknown): value is VersionList {
-  const list = value as VersionList | null;
-  const text = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length < 200;
-  return !!list && text(list.latest) && Array.isArray(list.versions) && list.versions.length < 100
-    && list.versions.every((v) => v && /^\d+\.\d+$/.test(v.line) && text(v.version) && /^https:\/\/[a-z0-9.-]+$/.test(v.url));
+  const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length < 200;
+  return isRecord(value) && text(value.latest) && Array.isArray(value.versions) && value.versions.length < 100
+    && value.versions.every((v: unknown) => isRecord(v) && typeof v.line === 'string' && /^\d+\.\d+$/.test(v.line) && text(v.version) && typeof v.url === 'string' && /^https:\/\/[a-z0-9.-]+$/.test(v.url));
 }
 
 /** A build from a release-line branch (`v0.1` on the host) is a frozen copy. */

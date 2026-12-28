@@ -31,8 +31,8 @@
   }
 
   let { ref = $bindable(), children, onPmEnd, onPmSelect, ...rest }: Props = $props();
-  const handlePmEnd = (e: Event) => { if (!ownEvent(e)) return; onPmEnd?.(e as CustomEvent); };
-  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
+  const handlePmEnd = (e: CustomEvent<EventDetail<PmVirtualList, 'pm-end'>>) => { if (!ownEvent(e)) return; onPmEnd?.(e); };
+  const handlePmSelect = (e: CustomEvent<EventDetail<PmVirtualList, 'pm-select'>>) => { if (!ownEvent(e)) return; onPmSelect?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { itemHeight: 'item-height', emptyText: 'empty-text' };
   const out = $derived(split(rest, ATTR));

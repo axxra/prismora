@@ -1,4 +1,4 @@
-import { type ColorInput, HARMONIES, STATUS_SEEDS, parseColor } from '../color/index';
+import { type ColorInput, HARMONIES, type Oklch, STATUS_SEEDS, parseColor } from '../color/index';
 import { FONT_PAIRINGS } from '../tokens/index';
 import { THEME_SETTINGS } from '../theme-options';
 import { nearest } from '../utils/nearest';
@@ -63,15 +63,19 @@ const inRange = ({ min, max }: Pick<Param, 'min' | 'max'>): Read => (value, path
   return n;
 };
 
+/** A colour in any of the forms a theme takes, if it is one. */
+export function colorOf(value: unknown): Oklch | undefined {
+  if (typeof value === 'string') try { return parseColor(value); } catch { return undefined; }
+  if (!isRecord(value)) return undefined;
+  const { l, c, alpha } = value;
+  // Colour libraries give a grey no hue.
+  const h = value['h'] ?? 0;
+  return isNumber(l) && isNumber(c) && isNumber(h) && (alpha == null || isNumber(alpha)) ? { l, c, h, ...(isNumber(alpha) && { alpha }) } : undefined;
+}
+/** A text stays as it was written. */
 function color(value: unknown, path: string): ColorInput {
-  if (typeof value === 'string') try { parseColor(value); return value; } catch { /* Said below, with the field. */ }
-  if (isRecord(value)) {
-    const { l, c, alpha } = value;
-    // Colour libraries give a grey no hue.
-    const h = value['h'] ?? 0;
-    if (isNumber(l) && isNumber(c) && isNumber(h) && (alpha == null || isNumber(alpha))) return { l, c, h, ...(isNumber(alpha) && { alpha }) };
-  }
-  return refuse(path, 'a colour: hex, rgb(), hsl(), oklch() or { l, c, h }');
+  const read = colorOf(value) ?? refuse(path, 'a colour: hex, rgb(), hsl(), oklch() or { l, c, h }');
+  return typeof value === 'string' ? value : read;
 }
 
 /** One of the names. Another one is refused: it would be written in the CSS. */

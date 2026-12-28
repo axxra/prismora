@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { MOTION_LEVELS, STYLE_CONTROLS, SURFACES, THEME_TRANSITIONS } from '@prismora/elements/theme';
 import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/elements/tokens';
-import { LISTED, THEME_ATTRS, THEME_SETTINGS, THEME_TUNES, sameSettings } from '../src/theme-options';
+import { CHOICES, LISTED, THEME_ATTRS, THEME_SETTINGS, THEME_TUNES, sameSettings } from '../src/theme-options';
 
 describe('pm-theme-settings choices', () => {
   test('are the ones the theme and tokens define, so the settings never offer a value the CSS does not know', () => {
@@ -48,3 +48,5 @@ describe('pm-theme-settings draws again only for a choice it shows', () => {
     expect(sameSettings(untouched, elsewhere)).toBe(true);
   });
 });
+
+test('every choice has its attribute, and every attribute is a choice', () => expect(Object.keys(THEME_ATTRS).sort()).toEqual([...CHOICES].sort()));

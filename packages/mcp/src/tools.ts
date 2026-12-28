@@ -43,9 +43,9 @@ export function findComponent(name: string): ApiComponent | undefined {
 
 /* ------------------------------------------------------------------ */
 export function listComponents() {
-  return CATALOG.map((e) => {
-    const c = byTag.get(e.tag)!;
-    return {
+  return CATALOG.flatMap((e) => {
+    const c = byTag.get(e.tag);
+    return c ? [{
       tag: e.tag,
       name: pascalName(e.tag),
       category: e.category,
@@ -53,7 +53,7 @@ export function listComponents() {
       summary: c.description.split('\n')[0],
       ...(e.aka && { aka: e.aka }),
       formAssociated: c.formAssociated,
-    };
+    }] : [];
   });
 }
 
@@ -93,7 +93,7 @@ function getComponentCode(name: string, framework: Framework = 'html') {
     framework,
     example: demo ? snippet(demo, framework) : undefined,
     styles: demo ? snippetSheets(demo) : [],
-    events: c.events.map((e) => ({ ...e, prop: framework === 'react' || framework === 'svelte' ? eventProp(e.name) : framework === 'solid' ? `on${e.name[0]!.toUpperCase()}${e.name.slice(1)}` : framework === 'angular' ? `(${e.name})` : framework === 'vue' ? `@${e.name}` : e.name })),
+    events: c.events.map((e) => ({ ...e, prop: framework === 'react' || framework === 'svelte' ? eventProp(e.name) : framework === 'solid' ? `on${e.name.charAt(0).toUpperCase()}${e.name.slice(1)}` : framework === 'angular' ? `(${e.name})` : framework === 'vue' ? `@${e.name}` : e.name })),
   };
 }
 
@@ -122,11 +122,10 @@ export function tokenIndex(): TokenInfo[] {
   if (tokenCache) return tokenCache;
   const css = buildThemeCss(DEFAULT_THEME, { layer: false });
   const seen = new Map<string, TokenInfo>();
-  for (const m of css.matchAll(/(--pm-[\w-]+):\s*([^;]+);/g)) {
-    const name = m[1]!;
+  for (const [, name = '', value = ''] of css.matchAll(/(--pm-[\w-]+):\s*([^;]+);/g)) {
     if (seen.has(name)) continue;
     const category = CATEGORY_RULES.find(([re]) => re.test(name))?.[1] ?? 'other';
-    seen.set(name, { name, value: m[2]!.trim().replace(/\s+/g, ' ').slice(0, 160), category });
+    seen.set(name, { name, value: value.trim().replace(/\s+/g, ' ').slice(0, 160), category });
   }
   for (const k of TONE_KEYS) {
     seen.set(`--pm-tone-${k}`, { name: `--pm-tone-${k}`, value: `var(--pm-color-<tone>-${k})`, category: 'tone context' });
@@ -527,7 +526,8 @@ function scaffoldPageCode(pattern: string, framework: Framework = 'html', opts: 
   };
   const name = `${pascalCase(p.id)}Page`;
   const about = { id: p.id, title: p.title, description: p.description, framework, setup: setup[framework] };
-  if (!p.source) return { ...about, styles: snippetSheets(p.html), code: snippet(p.html, framework, name), files: [] as ScaffoldFile[] };
+  const noFiles: ScaffoldFile[] = [];
+  if (!p.source) return { ...about, styles: snippetSheets(p.html), code: snippet(p.html, framework, name), files: noFiles };
   // A template with sample data and behaviour: the page renders from `data` and runs `setup` once mounted.
   const sources = PATTERN_SOURCES[p.id] ?? {};
   const x = opts.js ? 'js' : 'ts';
@@ -606,7 +606,7 @@ export function aiUiKit(opts: AiUiOptions = {}) {
 /** Check components a model wrote (a ```ui block or the input of the show_ui tool) against the catalogue. */
 export function validateAiUi(ui: unknown, options: Pick<AiUiOptions, 'types' | 'actions'> = {}) {
   let value = ui;
-  if (typeof ui === 'string') { try { value = JSON.parse(ui); } catch (e) { return { valid: false, components: 0, problems: [`Not valid JSON: ${(e as Error).message}`] }; } }
+  if (typeof ui === 'string') { try { value = JSON.parse(ui); } catch (e) { return { valid: false, components: 0, problems: [`Not valid JSON: ${e instanceof Error ? e.message : String(e)}`] }; } }
   const { nodes, problems } = checkUi(value, uiPolicy(options));
   return { valid: problems.length === 0, components: nodes.length, problems };
 }

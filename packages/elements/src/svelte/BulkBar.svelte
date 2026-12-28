@@ -26,7 +26,7 @@
   }
 
   let { ref = $bindable(), children, onPmClear, ...rest }: Props = $props();
-  const handlePmClear = (e: Event) => { if (!ownEvent(e)) return; onPmClear?.(e as CustomEvent); };
+  const handlePmClear = (e: CustomEvent<EventDetail<PmBulkBar, 'pm-clear'>>) => { if (!ownEvent(e)) return; onPmClear?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { clearLabel: 'clear-label', sticky: 'sticky' };
   const out = $derived(split(rest, ATTR));

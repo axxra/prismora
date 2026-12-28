@@ -6,6 +6,7 @@ import { withoutComments } from '../../../tools/css-rules';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { noFlashScript } from '@prismora/elements/theme';
+import { isRecord } from '@prismora/elements/utils/validate';
 import type { Changes } from './changes';
 import { indentOf } from './files';
 import { STYLES_LIMIT, fyrqoLimit, fyrqoSetup } from './fyrqo';
@@ -184,7 +185,7 @@ function addSvelteImports(src: string, lines: string[]) {
   const re = /<script(?![^>]*\b(context=["']module["']|module\b))[^>]*>\n?/;
   const m = src.match(re);
   if (!m) return `<script>\n${todo.map((l) => `  ${l}`).join('\n')}\n</script>\n\n${src}`;
-  const at = m.index! + m[0].length;
+  const at = (m.index ?? 0) + m[0].length;
   return `${src.slice(0, at)}${todo.map((l) => `  ${l}`).join('\n')}\n${src.slice(at)}`;
 }
 
@@ -302,9 +303,10 @@ export function wire(p: Project, o: InitOptions, { read, edit, create, manual, t
     if (f && next.includes('data-prismora')) edit(f, next, 'no-flash theme script in <head>');
     else missing(['script'], 'Inline noFlashScript from @prismora/elements/theme at the top of <head> to avoid a flash of the wrong theme.');
   };
-  const entry = (candidates: string[], extra: string[] = []) => {
+  const entry = (candidates: [string, ...string[]], extra: string[] = []) => {
     const f = pageEntry(p.cwd) ?? first(p.cwd, candidates);
-    if (!f) missing(['styles'], `Import the styles in your entry file (${candidates[0]}):`, [...cssImports(candidates[0]!), ...extra]);
+    const [main] = candidates;
+    if (!f) missing(['styles'], `Import the styles in your entry file (${main}):`, [...cssImports(main), ...extra]);
     else if (!styled(f)) edit(f, addImports(text(f), [...cssImports(f), ...extra]), 'Prismora styles');
   };
   /** A module that renders the document, with these imports and the no-flash script. Without a <head> in it, the script is a step for a person. */
@@ -321,24 +323,25 @@ export function wire(p: Project, o: InitOptions, { read, edit, create, manual, t
     const what = [...(styles.length ? ['Prismora styles'] : []), ...(script ? ['no-flash script'] : [])].join(' and ');
     if (what) edit(f, script ? scripted(f, src, styles) : addImports(src, styles), `${what} in ${where}`);
   };
-  const viteEntries = (names: string[]) => names.flatMap((n) => [`src/${n}.tsx`, `src/${n}.ts`, `src/${n}.jsx`, `src/${n}.js`]);
+  const modules = (name: string): [string, ...string[]] => [`src/${name}.tsx`, `src/${name}.ts`, `src/${name}.jsx`, `src/${name}.js`];
+  const viteEntries = (name: string, ...more: string[]): [string, ...string[]] => [...modules(name), ...more.flatMap(modules)];
 
   switch (o.kind) {
     case 'react':
-      entry(viteEntries(['main', 'index']));
+      entry(viteEntries('main', 'index'));
       viteHtml();
       break;
     case 'solid':
-      entry(viteEntries(['index', 'main']), [`import '@prismora/elements/define';`]);
+      entry(viteEntries('index', 'main'), [`import '@prismora/elements/define';`]);
       viteHtml();
       manual('Solid uses the elements directly (<pm-button>). For smaller bundles, replace @prismora/elements/define with one import per element, e.g. @prismora/elements/button.');
       break;
     case 'svelte':
-      entry(viteEntries(['main']));
+      entry(viteEntries('main'));
       viteHtml();
       break;
     case 'vue': {
-      entry(viteEntries(['main']));
+      entry(viteEntries('main'));
       viteHtml();
       const cfg = first(p.cwd, ['vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vite.config.mjs']);
       const iso = `vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('pm-') } } })`;
@@ -416,11 +419,11 @@ export function wire(p: Project, o: InitOptions, { read, edit, create, manual, t
       break;
     }
     case 'preact':
-      entry(viteEntries(['main', 'index']));
+      entry(viteEntries('main', 'index'));
       viteHtml();
       break;
     case 'lit':
-      entry(viteEntries(['main', 'index', 'my-element']), [`import '@prismora/elements/define';`]);
+      entry(viteEntries('main', 'index', 'my-element'), [`import '@prismora/elements/define';`]);
       viteHtml();
       manual('Lit: Prismora elements bring their own styles and read the theme tokens, so they work inside your components. Utility classes (pm-stack, pm-cluster) apply in the light DOM only.');
       break;
@@ -451,12 +454,12 @@ export function wire(p: Project, o: InitOptions, { read, edit, create, manual, t
       // Styles in the root layout, the no-flash script in fyrqo.config.ts (app.head), the elements in the islands.
       if (p.hasPkg) {
         const raw = text('package.json');
-        const pkg = JSON.parse(raw) as { scripts?: Record<string, string> };
-        const scripts = pkg.scripts;
+        const pkg: unknown = JSON.parse(raw);
+        const scripts = isRecord(pkg) ? pkg['scripts'] : undefined;
         let changed = false;
         for (const cmd of ['dev', 'build']) {
-          if (!scripts || scripts[cmd] !== 'fyrqo ' + cmd) continue;
-          scripts[cmd] = 'prismora theme build && ' + scripts[cmd];
+          if (!isRecord(scripts) || scripts[cmd] !== `fyrqo ${cmd}`) continue;
+          scripts[cmd] = `prismora theme build && fyrqo ${cmd}`;
           changed = true;
         }
         if (changed) edit('package.json', JSON.stringify(pkg, null, indentOf(raw)) + '\n', 'build the theme before Fyrqo starts');
@@ -531,9 +534,9 @@ export function wire(p: Project, o: InitOptions, { read, edit, create, manual, t
       break;
     }
     case 'html': {
-      if (hasBundler(p) && (pageEntry(p.cwd) ?? first(p.cwd, viteEntries(['main', 'index'])))) {
+      if (hasBundler(p) && (pageEntry(p.cwd) ?? first(p.cwd, viteEntries('main', 'index')))) {
         // One module graph: the elements, icons and theme share registries (the standalone build would duplicate them).
-        entry(viteEntries(['main', 'index']), [`import '@prismora/elements/define';`]);
+        entry(viteEntries('main', 'index'), [`import '@prismora/elements/define';`]);
         viteHtml();
         manual('@prismora/elements/define registers every element; for smaller bundles import single elements (e.g. @prismora/elements/button).');
         break;

@@ -8,6 +8,12 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ### Fixed
 - `pm-calendar`, `pm-date-picker`: the days that end a calendar work, as a database writes them for "no end" (`9999-12-31`) or "no beginning" (`0001-01-01`). Paging on from December 9999 left the calendar broken, and the year 1 was drawn as 1901. The arrows stop there now.
 - `min`, `max` and `date` of `pm-calendar`, `pm-date-picker` and `pm-scheduler`: a day after the year 9999 is no setting, and the console says so. The element stayed empty.
+- `TreeSelect` in React, Vue, Svelte and Solid: `values` takes a list, as the element does. Its type was text, so a list did not compile, and Vue warned about one.
+- `hotkey()` and `hotkeyLabel()`: a shortcut on the plus key works, as `mod++`. It was never heard, and its label was an error.
+- `Segmented` in Vue: the type of `update:modelValue` says `string | undefined`. After a form reset nothing is chosen, and the app was given `undefined` under the type `string`.
+- A theme's `shadow.color`, `glass.tint`, `gradient.from`, `gradient.to`, `neumorphic.light` and `neumorphic.base` work as `{ l, c, h }`, as every other colour of a theme does. Such a colour passed the check and was left out of the CSS.
+- `pm-menubar`: Tab comes back to the entry that had the focus last, as in every other row that the arrow keys go through. It was always the first one.
+- `pm-app-bar`, `pm-composer`, `pm-dialog`, `pm-filter-bar`, `pm-qr-code`: a part that an app's own element fills through its slot is on show as soon as it has something. It stayed hidden, and once it was emptied the whole element went.
 
 ## 0.20.0 (2026-12-27)
 

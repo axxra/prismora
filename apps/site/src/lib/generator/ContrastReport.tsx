@@ -11,17 +11,17 @@ export function ContrastReport(props: { report: AuditSummary; palettes: readonly
   'use island';
   const show = state<'failed' | 'all'>('failed');
     const groupIdx = state(0);
-    const group = computed(() => props.report.groups[Math.min(groupIdx.value, props.report.groups.length - 1)]!);
+    const group = computed(() => props.report.groups[groupIdx.value] ?? props.report.groups.at(-1));
     const colorOf = (theme: string, mode: 'light' | 'dark', token: string) => {
-      const t = props.palettes.find((p) => p.name === theme) ?? props.palettes[0]!;
-      const c = t[mode].semantic[token];
+      const t = props.palettes.find((p) => p.name === theme) ?? props.palettes[0];
+      const c = t?.[mode].semantic[token];
       return c ? toHex(c) : 'transparent';
     };
-    const rows = computed(
-      () => show.value === 'failed'
-        ? props.report.failed
-        : group.value.checks.map((c) => ({ ...c, theme: group.value.theme, mode: group.value.mode })),
-    );
+    const rows = computed(() => {
+      if (show.value === 'failed') return props.report.failed;
+      const g = group.value;
+      return g ? g.checks.map((c) => ({ ...c, theme: g.theme, mode: g.mode })) : [];
+    });
     const level = (r: number, req: number) => (r >= 7 ? 'AAA' : r >= req ? (req === 3 ? 'UI' : 'AA') : 'Fail');
   return (
     <><div class="report s-contrast-report"><div class="pm-cluster">{(props.report.failed.length) ? (<><span class="pm-badge" data-tone="danger" data-variant="solid">{props.report.failed.length}{' '}failing</span>{' '}
@@ -33,7 +33,7 @@ export function ContrastReport(props: { report: AuditSummary; palettes: readonly
 {(show.value === 'all') ? (<><pm-select class="group-pick" label="Theme and mode" hide-label size="sm" value={String(groupIdx.value)} onPm-change={(e: CustomEvent<{ value: string }>) => (groupIdx.value = +e.detail.value)}>{each(props.report.groups, (g, i) => (<><option value={String(i)}>{g.theme}{' '}·{' '}{g.mode}</option></>))}</pm-select></>) : null}</div>
 {(rows.value.length) ? (<>{/* Prismora's table frame: the header stays put while the rows scroll. */}
 <div class="pm-table-wrap checks"><ScrollRegion class="pm-table-scroll" label="Contrast checks"><table class="pm-table"><thead><tr><th>Sample</th><th>Foreground / background</th><th>Ratio</th><th>APCA</th><th>Result</th></tr></thead>
-<tbody>{each(rows.value, (r, k) => (<><tr><td><span class="sample" style={{ "color": colorOf(r.theme, r.mode as 'light' | 'dark', r.fg), "background": colorOf(r.theme, r.mode as 'light' | 'dark', r.bg) }}>{r.kind === 'ui' ? '▢' : 'Aa'}</span></td>
+<tbody>{each(rows.value, (r, k) => (<><tr><td><span class="sample" style={{ "color": colorOf(r.theme, r.mode, r.fg), "background": colorOf(r.theme, r.mode, r.bg) }}>{r.kind === 'ui' ? '▢' : 'Aa'}</span></td>
 <td class="pm-text-xs"><code>{r.fg}</code>{' '}on{' '}<code>{r.bg}</code>{(show.value === 'failed') ? (<><br /><span class="pm-muted">{r.theme}{' '}·{' '}{r.mode}</span></>) : null}</td>
 <td class="pm-tabular">{r.ratio.toFixed(2)}:1</td>
 <td class="pm-tabular">{Math.abs(r.apca).toFixed(0)}</td>

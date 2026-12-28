@@ -4,8 +4,8 @@
  * that is not in it does not compile. Each `@ts-expect-error` is a mistake that used to pass: the row was `any`.
  */
 import { createElement, memo, useRef } from 'react';
-import type { PmDataTable, PmTable, Row } from '@prismora/elements';
-import { Button, Checkbox, DataTable, Input, Table, type DataTableColumn, type DataTableProps, type TableColumn, type TableProps } from '../../src/react';
+import type { PmDataTable, PmDialog, PmInput, PmTable, Row } from '@prismora/elements';
+import { Button, Checkbox, Combobox, DataTable, Dialog, Input, Rating, Table, type DataTableColumn, type DataTableProps, type TableColumn, type TableProps } from '../../src/react';
 
 type Order = { id: string; total: number };
 const orders: Order[] = [{ id: 'a', total: 12 }];
@@ -156,3 +156,50 @@ export const Starts = () => (
     <Input label="Name" defaultChecked />
   </>
 );
+
+/** Props: the words an element knows, the type a value has, and the data an element takes as an object. */
+export const Props = () => (
+  <>
+    <Button variant="outline" size="lg" loading iconStart="plus" className="wide" aria-label="Add">Add</Button>
+    <Combobox options={[{ value: 'a', label: 'A' }]} values={['a']} minChars={2} />
+    {/* @ts-expect-error '"huge"' is no size */}
+    <Button size="huge">Add</Button>
+    {/* @ts-expect-error a number is no text */}
+    <Input placeholder={5} />
+    {/* @ts-expect-error an option has a value */}
+    <Combobox options={[{ label: 'A' }]} />
+    {/* @ts-expect-error a button has no such prop */}
+    <Button lodaing>Add</Button>
+  </>
+);
+
+/** Events: each handler gets the detail of its element's own event, and an element has no handler for another's. */
+export const Events = () => (
+  <>
+    <Input onPmInput={(e) => e.detail.value.toUpperCase()} onPmChange={(e) => e.detail.value.length} />
+    <Rating value={3} onPmChange={(e) => e.detail.value.toFixed(1)} />
+    <Checkbox onPmChange={(e) => e.detail.checked === e.detail.value.startsWith('on')} />
+    <Dialog onPmClose={(e) => e.detail.returnValue.length} />
+    {/* @ts-expect-error the value of a rating is a number */}
+    <Rating onPmChange={(e) => e.detail.value.toUpperCase()} />
+    {/* @ts-expect-error a checkbox has `checked` and `value`, no `values` */}
+    <Checkbox onPmChange={(e) => e.detail.values} />
+    {/* @ts-expect-error a button has no pm-change */}
+    <Button onPmChange={() => {}}>Add</Button>
+  </>
+);
+
+/** Slots are children with a `slot`, and a ref is the element with its own methods. */
+export const SlotsAndRefs = () => {
+  const dialog = useRef<PmDialog>(null);
+  const field = useRef<PmInput>(null);
+  return (
+    <>
+      <Dialog ref={dialog} heading="Delete"><Button slot="footer" onClick={() => dialog.current?.close()}>Close</Button></Dialog>
+      <Input ref={field} onPmChange={() => field.current?.value.trim()} />
+      <Input ref={(el) => { if (el) el.value = 'Ada'; }} />
+      {/* @ts-expect-error the ref of another element */}
+      <Input ref={dialog} />
+    </>
+  );
+};

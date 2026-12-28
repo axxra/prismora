@@ -20,9 +20,9 @@
   }
 
   let { ref = $bindable(), children, onPmInvalid, onPmError, onPmSubmit, ...rest }: Props = $props();
-  const handlePmInvalid = (e: Event) => { if (!ownEvent(e)) return; onPmInvalid?.(e as CustomEvent); };
-  const handlePmError = (e: Event) => { if (!ownEvent(e)) return; onPmError?.(e as CustomEvent); };
-  const handlePmSubmit = (e: Event) => { if (!ownEvent(e)) return; onPmSubmit?.(e as CustomEvent); };
+  const handlePmInvalid = (e: CustomEvent<EventDetail<PmForm, 'pm-invalid'>>) => { if (!ownEvent(e)) return; onPmInvalid?.(e); };
+  const handlePmError = (e: CustomEvent<EventDetail<PmForm, 'pm-error'>>) => { if (!ownEvent(e)) return; onPmError?.(e); };
+  const handlePmSubmit = (e: CustomEvent<EventDetail<PmForm, 'pm-submit'>>) => { if (!ownEvent(e)) return; onPmSubmit?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { noSummary: 'no-summary', summaryTitle: 'summary-title' };
   const out = $derived(split(rest, ATTR));

@@ -14,7 +14,7 @@ export function stripComments(css: string): string {
     plain = '';
   };
   for (let i = 0; i < css.length; i++) {
-    const c = css[i]!;
+    const c = css.charAt(i);
     if (c === '"' || c === "'") {
       flush();
       let j = i + 1;

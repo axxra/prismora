@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTransfer } from '@prismora/elements/transfer';
+  import type { EventOn } from '../own';
   import '#element/transfer';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -38,8 +39,7 @@
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
+  const handlePmChange = (e: EventOn<PmTransfer, 'pm-change'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', searchable: 'searchable', sourceLabel: 'source-label', targetLabel: 'target-label', hideLabel: 'hide-label', readonly: 'readonly' };
   const out = $derived(split(rest, ATTR));

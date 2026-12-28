@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmDatePicker } from '@prismora/elements/date-picker';
+  import type { EventOn } from '../own';
   import '#element/date-picker';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -50,10 +51,9 @@
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmOpen, onPmClose, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
+  const handlePmOpen = (e: CustomEvent<EventDetail<PmDatePicker, 'pm-open'>>) => { if (!ownEvent(e)) return; onPmOpen?.(e); };
+  const handlePmClose = (e: CustomEvent<EventDetail<PmDatePicker, 'pm-close'>>) => { if (!ownEvent(e)) return; onPmClose?.(e); };
+  const handlePmChange = (e: EventOn<PmDatePicker, 'pm-change'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { range: 'range', hideFooter: 'hide-footer', todayLabel: 'today-label', clearLabel: 'clear-label', presetsLabel: 'presets-label', open: 'open', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   const out = $derived(split(rest, ATTR));

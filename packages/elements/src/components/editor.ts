@@ -1,3 +1,4 @@
+import { closestTarget } from '../id-ref';
 import { type MessageKey, msg as translate } from '../messages';
 import { watchLanguage } from '../watch-ancestors';
 import { svg } from '../block-editor/icons';
@@ -42,6 +43,8 @@ const TOOLS: Record<string, Tool> = {
 };
 /** Tools that do something once: they are never shown as switched on. */
 const ONCE = ['clear', 'undo', 'redo'];
+/** The tool of a button in the toolbar. */
+const toolOf = (button: HTMLElement): Tool | undefined => TOOLS[button.dataset['tool'] ?? ''];
 const SHORTCUTS: Record<string, string> = { b: 'bold', i: 'italic', u: 'underline' };
 /** Tools and `inputType`s that go back or forth in the steps of undo. */
 const HISTORY: Record<string, -1 | 1> = { undo: -1, redo: 1, historyUndo: -1, historyRedo: 1 };
@@ -60,6 +63,8 @@ export interface PmEditorEvents {
   'pm-input': { value: string; text: string };
   'pm-change': { value: string; text: string };
 }
+
+interface Parts { label: HTMLElement; box: HTMLElement; bar: HTMLElement; linkRow: HTMLElement; url: HTMLInputElement; refusal: HTMLElement; area: HTMLElement; hint: HTMLElement; error: HTMLElement }
 
 /**
  * Rich-text editor for short formatted content: comments, descriptions, notes. Form-associated; submits clean HTML.
@@ -104,13 +109,9 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   #kept = this.#internals && keptState(this, this.#internals);
   #appError = fieldError(this, () => this.getAttribute('error'));
   #id = nextId('ed');
-  #area?: HTMLElement | undefined;
-  #box?: HTMLElement | undefined;
-  #bar?: HTMLElement | undefined;
-  #linkRow?: HTMLElement | undefined;
-  #label?: HTMLElement | undefined;
-  #hint?: HTMLElement | undefined;
-  #error?: HTMLElement | undefined;
+  /** What it is made of, from the moment it is in the page. */
+  #ui: Parts | undefined;
+  get #area() { return this.#ui?.area; }
   /** Last selection inside the editor, as plain positions (a live Range would follow later selection changes). */
   #saved: Points | undefined;
   #initial = '';
@@ -189,26 +190,28 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
       return n;
     };
     const field = el('div', 'pm-field');
-    this.#label = el('span', 'pm-label', { id: `${this.#id}-l` });
-    this.#box = el('div', 'pm-editor-box');
-    this.#bar = el('div', 'pm-editor-toolbar', { role: 'toolbar', 'aria-controls': `${this.#id}-a` });
-    this.#linkRow = el('div', 'pm-editor-link', { hidden: '' });
+    const label = el('span', 'pm-label', { id: `${this.#id}-l` });
+    const box = el('div', 'pm-editor-box');
+    const bar = el('div', 'pm-editor-toolbar', { role: 'toolbar', 'aria-controls': `${this.#id}-a` });
+    const linkRow = el('div', 'pm-editor-link', { hidden: '' });
     // An empty `form` keeps a control out of the form around it: the app neither sends nor checks the editor's own ones.
     const url = el('input', 'pm-input', { type: 'text', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', form: '', 'data-size': 'sm', placeholder: 'https://', 'aria-describedby': `${this.#id}-u` });
     const apply = el('button', 'pm-button', { type: 'button', form: '', 'data-size': 'sm' });
     const remove = el('button', 'pm-button', { type: 'button', form: '', 'data-size': 'sm', 'data-variant': 'ghost', 'data-tone': 'neutral' });
-    this.#linkRow.append(url, apply, remove, el('span', 'pm-error', { id: `${this.#id}-u`, role: 'alert', hidden: '' }));
-    const area = this.#area = el('div', 'pm-editor-area', { id: `${this.#id}-a`, role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': `${this.#id}-l`, contenteditable: 'true', spellcheck: 'true' });
-    this.#hint = el('span', 'pm-hint', { id: `${this.#id}-h` });
-    this.#error = el('span', 'pm-error', { id: `${this.#id}-e`, hidden: '' });
-    this.#box.append(this.#bar, this.#linkRow, area);
-    field.append(this.#label, this.#box, this.#hint, this.#error);
+    const refusal = el('span', 'pm-error', { id: `${this.#id}-u`, role: 'alert', hidden: '' });
+    linkRow.append(url, apply, remove, refusal);
+    const area = el('div', 'pm-editor-area', { id: `${this.#id}-a`, role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': `${this.#id}-l`, contenteditable: 'true', spellcheck: 'true' });
+    const hint = el('span', 'pm-hint', { id: `${this.#id}-h` });
+    const error = el('span', 'pm-error', { id: `${this.#id}-e`, hidden: '' });
+    box.append(bar, linkRow, area);
+    field.append(label, box, hint, error);
+    this.#ui = { label, box, bar, linkRow, url, refusal, area, hint, error };
     inPlaceOfChildren(this, field);
 
-    this.#bar.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tool]'); if (b && !b.disabled) this.#run(TOOLS[b.dataset['tool']!]!); });
-    this.#bar.addEventListener('keydown', this.#onBarKey);
+    bar.addEventListener('click', (e) => { const b = closestTarget<HTMLButtonElement>(e, 'button[data-tool]'); if (b && !b.disabled) this.#run(toolOf(b)); });
+    bar.addEventListener('keydown', this.#onBarKey);
     // Keep the text selection when a toolbar button is pressed with the pointer.
-    this.#bar.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); });
+    bar.addEventListener('pointerdown', (e) => { if (closestTarget(e, 'button')) e.preventDefault(); });
     // One setting for the whole page, so each editor asks for it as the keyboard comes to its text.
     area.addEventListener('focus', () => { try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* older browsers keep div */ } });
     area.addEventListener('beforeinput', this.#onBeforeInput);
@@ -263,35 +266,38 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   #notify(name: keyof PmEditorEvents) { if (this.#appError.event(name)) this.#validate(); this.dispatchEvent(new CustomEvent<PmEditorEvents[typeof name]>(name, { detail: { value: this.value, text: this.text }, bubbles: true, composed: true })); }
 
   #localize() {
+    if (!this.#ui) return;
+    const { label: name, bar, linkRow, url } = this.#ui;
     const label = this.getAttribute('label') ?? translate(this, 'Text');
-    if (this.#label) this.#label.textContent = label;
-    this.#bar?.setAttribute('aria-label', translate(this, '{label}: formatting', { label }));
-    this.#bar?.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((button) => {
-      const tool = TOOLS[button.dataset['tool'] ?? ''];
+    name.textContent = label;
+    bar.setAttribute('aria-label', translate(this, '{label}: formatting', { label }));
+    bar.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((button) => {
+      const tool = toolOf(button);
       if (!tool) return;
       button.title = translate(this, tool.label);
       button.setAttribute('aria-label', button.title);
     });
-    this.#linkRow?.querySelector('input')?.setAttribute('aria-label', translate(this, 'Link address'));
-    this.#linkRow?.querySelectorAll('button').forEach((button, i) => { button.textContent = translate(this, i ? 'Remove link' : 'Apply'); });
+    url.setAttribute('aria-label', translate(this, 'Link address'));
+    linkRow.querySelectorAll('button').forEach((button, i) => { button.textContent = translate(this, i ? 'Remove link' : 'Apply'); });
     this.#validate();
   }
   #render() {
     // A form may tell the editor it is disabled before the editor is in the page (Firefox does): nothing to draw yet.
-    if (!this.#label) return;
-    this.#label!.toggleAttribute('data-required', this.hasAttribute('required'));
+    if (!this.#ui) return;
+    const { label, box, bar, area, hint: help } = this.#ui;
+    label.toggleAttribute('data-required', this.hasAttribute('required'));
     const locked = this.#locked;
     if (locked) this.#finish();
-    this.#area!.setAttribute('contenteditable', locked ? 'false' : 'true');
-    this.#area!.tabIndex = this.#off ? -1 : 0;
-    this.#area!.setAttribute('data-placeholder', this.getAttribute('placeholder') ?? '');
-    if (this.hasAttribute('required')) this.#area!.setAttribute('aria-required', 'true'); else this.#area!.removeAttribute('aria-required');
-    if (this.hasAttribute('readonly')) this.#area!.setAttribute('aria-readonly', 'true'); else this.#area!.removeAttribute('aria-readonly');
-    this.#box!.toggleAttribute('data-disabled', this.#off);
-    this.#box!.toggleAttribute('data-readonly', this.hasAttribute('readonly'));
+    area.setAttribute('contenteditable', locked ? 'false' : 'true');
+    area.tabIndex = this.#off ? -1 : 0;
+    area.setAttribute('data-placeholder', this.getAttribute('placeholder') ?? '');
+    if (this.hasAttribute('required')) area.setAttribute('aria-required', 'true'); else area.removeAttribute('aria-required');
+    if (this.hasAttribute('readonly')) area.setAttribute('aria-readonly', 'true'); else area.removeAttribute('aria-readonly');
+    box.toggleAttribute('data-disabled', this.#off);
+    box.toggleAttribute('data-readonly', this.hasAttribute('readonly'));
     const hint = this.getAttribute('hint');
-    this.#hint!.textContent = hint ?? '';
-    this.#hint!.hidden = !hint;
+    help.textContent = hint ?? '';
+    help.hidden = !hint;
     // Toolbar: one tab stop; arrow keys move between the buttons.
     const spec = (this.getAttribute('toolbar') ?? DEFAULT_TOOLBAR).split(/\s+/).filter(Boolean);
     const nodes: HTMLElement[] = [];
@@ -311,35 +317,36 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
       first = false;
       nodes.push(b);
     }
-    this.#bar!.replaceChildren(...nodes);
-    this.#bar!.hidden = !nodes.length;
+    bar.replaceChildren(...nodes);
+    bar.hidden = !nodes.length;
     this.#localize();
     this.#states();
   }
   /** After every change: placeholder, form value, validity. */
   #sync() {
-    this.#area!.toggleAttribute('data-empty', this.#isEmpty());
+    this.#area?.toggleAttribute('data-empty', this.#isEmpty());
     const { value } = this;
     this.#kept?.write(this.disabled || !this.getAttribute('name') ? null : value, value);
     this.#validate();
     this.#states();
   }
   #validate() {
-    if (!this.#error) return;
+    if (!this.#ui) return;
+    const { box, area, hint, error } = this.#ui;
     const stops = this.#appError.stops();
     const max = Number(this.getAttribute('maxlength')) || 0;
     const problem = stops || (this.hasAttribute('required') && this.#isEmpty() && !this.disabled ? translate(this, 'Please fill in this field.') : max && this.text.length > max ? translate(this, 'Please shorten this text to {max} characters or fewer (now {n}).', { max, n: this.text.length }) : '');
     if (!this.#internals) return;
-    if (problem) this.#internals.setValidity(stops ? { customError: true } : this.#isEmpty() ? { valueMissing: true } : { tooLong: true }, problem, this.#area);
+    if (problem) this.#internals.setValidity(stops ? { customError: true } : this.#isEmpty() ? { valueMissing: true } : { tooLong: true }, problem, area);
     else this.#internals.setValidity({});
     const shown = this.#appError.shown(this.#touched && problem);
-    this.#error!.textContent = shown;
-    this.#error!.hidden = !shown;
-    if (shown) this.#error!.setAttribute('role', 'alert'); else this.#error!.removeAttribute('role');
-    this.#box!.toggleAttribute('data-invalid', !!shown);
-    if (shown) this.#area!.setAttribute('aria-invalid', 'true'); else this.#area!.removeAttribute('aria-invalid');
-    const described = [this.getAttribute('hint') ? this.#hint!.id : '', shown ? this.#error!.id : ''].filter(Boolean).join(' ');
-    if (described) this.#area!.setAttribute('aria-describedby', described); else this.#area!.removeAttribute('aria-describedby');
+    error.textContent = shown;
+    error.hidden = !shown;
+    if (shown) error.setAttribute('role', 'alert'); else error.removeAttribute('role');
+    box.toggleAttribute('data-invalid', !!shown);
+    if (shown) area.setAttribute('aria-invalid', 'true'); else area.removeAttribute('aria-invalid');
+    const described = [this.getAttribute('hint') ? hint.id : '', shown ? error.id : ''].filter(Boolean).join(' ');
+    if (described) area.setAttribute('aria-describedby', described); else area.removeAttribute('aria-describedby');
   }
   #inArea(node: Node | null | undefined) { return !!node && !!this.#area?.contains(node); }
   get #focused() { const root = this.getRootNode(); return 'activeElement' in root && root.activeElement === this.#area; }
@@ -353,30 +360,32 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   #places(): Places | null {
     this.#save();
     const at = this.#saved;
-    return at && this.#inArea(at.anchor) && this.#inArea(at.focus) ? placesOf(this.#area!, at) : null;
+    const area = this.#area;
+    return area && at && this.#inArea(at.anchor) && this.#inArea(at.focus) ? placesOf(area, at) : null;
   }
   /** Select these places. Outside the text they wait for its focus: a selection set now would take the focus along (Chrome). */
   #select(places: Places | null) {
-    if (!places) return;
-    this.#saved = pointsAt(this.#area!, places);
+    const area = this.#area;
+    if (!places || !area) return;
+    this.#saved = pointsAt(area, places);
     if (this.#focused) this.#restore();
   }
   #onSelection = () => { if (this.#save()) this.#states(); };
   /** The nearest of these elements around the caret, inside the editor. */
   #around(kinds: string) {
-    const at = this.#save();
-    return at ? closest(this.#area!, at.anchor, kinds) : null;
+    const at = this.#save(), area = this.#area;
+    return at && area ? closest(area, at.anchor, kinds) : null;
   }
   #blockTag() { return this.#around('h2, h3, blockquote, pre, p, li')?.localName; }
   /** Pressed state of the toolbar buttons for the current selection. */
   #states() {
-    if (!this.#bar) return;
+    if (!this.#ui) return;
     const inside = this.#save();
     const block = this.#blockTag();
-    for (const b of this.#bar.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')) {
-      const tool = TOOLS[b.dataset['tool']!]!;
+    for (const b of this.#ui.bar.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')) {
+      const tool = toolOf(b);
       let on = false;
-      if (inside) {
+      if (inside && tool) {
         if (tool.block) on = block === tool.block;
         else if (tool === TOOLS['link']) on = !!this.#around('a');
         else { try { on = document.queryCommandState(tool.command); } catch { on = false; } }
@@ -385,10 +394,12 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     }
   }
   #restore() {
-    this.#area!.focus({ preventScroll: true });
+    const area = this.#area;
+    if (!area) return;
+    area.focus({ preventScroll: true });
     const s = this.#saved;
     if (!s || !this.#inArea(s.anchor) || !this.#inArea(s.focus)) return;
-    const now = selectionIn(this.#area!);
+    const now = selectionIn(area);
     // Selecting the same again would switch off the bold that was switched on for the next letter.
     if (now?.anchor === s.anchor && now.anchorOffset === s.anchorOffset && now.focus === s.focus && now.focusOffset === s.focusOffset) return;
     const len = (n: Node) => (n.nodeType === Node.TEXT_NODE ? (n.textContent ?? '').length : n.childNodes.length);
@@ -396,17 +407,18 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   }
 
   /** Write the area anew. A drag of its text ends with that: the `dragend` of nodes that are gone reaches nobody. */
-  #write(html: string) {
+  #write(area: HTMLElement, html: string) {
     this.#dragging = false;
-    this.#area!.innerHTML = trustedHtml(html);
+    area.innerHTML = trustedHtml(html);
   }
   /** Show a whole document: the first one, one the app set, or the one a reset brings back. Undo starts anew with it. */
   #load(source: string) {
-    const area = this.#area!;
+    const area = this.#area;
+    if (!area) return;
     this.#finish();
     const at = this.#places();
     const was = textOf(area);
-    this.#write(savedForm(source));
+    this.#write(area, savedForm(source));
     const is = textOf(area);
     if (at) this.#select([carry(at[0], was, is), carry(at[1], was, is)]);
     // Only opened, a document stays as it was stored: the form sends that until a person changes it.
@@ -418,12 +430,13 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   }
   /** After a change: bring the area into the form that is saved, so that one sees what is sent, and remember it for undo. */
   #changed(kind = '') {
-    const area = this.#area!;
+    const area = this.#area;
+    if (!area) return;
     const after = this.#places();
     let shown = area.innerHTML;
     const html = savedFormOf(area);
     // Where the selection cannot be read (a shadow root in an older browser) the area stays as it is, and the caret with it.
-    if (html !== shown && (after || !this.#focused)) { this.#write(html); shown = area.innerHTML; this.#select(after); }
+    if (html !== shown && (after || !this.#focused)) { this.#write(area, html); shown = area.innerHTML; this.#select(after); }
     const step = this.#steps[this.#now];
     if (shown !== step?.html) {
       const time = Date.now();
@@ -447,10 +460,11 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   /** Undo (-1) or redo (1). */
   #step(by: -1 | 1) {
     const from = this.#steps[this.#now], to = this.#steps[this.#now + by];
-    if (!from || !to || this.#locked) return;
+    const area = this.#area;
+    if (!from || !to || !area || this.#locked) return;
     this.#now += by;
     this.#last.kind = '';
-    this.#write(to.html);
+    this.#write(area, to.html);
     this.#content = to;
     this.#select(by < 0 ? from.before : to.after);
     this.#tell();
@@ -467,8 +481,8 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   #finish() {
     if (!this.#composing) return;
     this.#busy = true;
-    this.#area!.blur();
-    this.#area!.focus({ preventScroll: true });
+    this.#area?.blur();
+    this.#area?.focus({ preventScroll: true });
     this.#busy = false;
   }
   #onBeforeInput = (e: InputEvent) => {
@@ -504,8 +518,9 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     this.#notify('pm-change');
   };
 
-  #run(tool: Tool) {
-    if (this.#locked) return;
+  #run(tool: Tool | undefined) {
+    const area = this.#area;
+    if (!tool || !area || this.#locked) return;
     if (tool === TOOLS['link']) { this.#openLink(); return; }
     this.#finish();
     // The event for the last move of the selection may still be on its way.
@@ -519,30 +534,32 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     this.#change(() => {
       const at = this.#before;
       // Lists are written here: browsers put them into the paragraph, lose the caret or leave text without one.
-      if (at && (tool.list || tool.block)) { setList(this.#area!, Math.min(...at), Math.max(...at), tool.list); this.#select(at); }
+      if (at && (tool.list || tool.block)) { setList(area, Math.min(...at), Math.max(...at), tool.list); this.#select(at); }
       if (!at || !tool.list) document.execCommand(tool.command, false, value);
       // Safari turns a selection made from right to left around.
       if (tool.block) this.#select(at);
     });
   }
   #openLink() {
+    if (!this.#ui) return;
+    const { linkRow, url } = this.#ui;
     this.#finish();
     this.#save();
-    const input = this.#linkRow!.querySelector('input')!;
-    input.value = this.#around('a')?.getAttribute('href') ?? '';
+    url.value = this.#around('a')?.getAttribute('href') ?? '';
     this.#refuse(false);
-    this.#linkRow!.hidden = false;
-    input.focus();
-    input.select();
+    linkRow.hidden = false;
+    url.focus();
+    url.select();
   }
-  #closeLink() { this.#linkRow!.hidden = true; this.#restore(); }
+  #closeLink() { if (this.#ui) this.#ui.linkRow.hidden = true; this.#restore(); }
   /** Say in the link box that its text is no address, or take that back. */
   #refuse(bad: boolean) {
-    const input = this.#linkRow!.querySelector('input')!, message = this.#linkRow!.querySelector('span')!;
-    message.textContent = bad ? translate(this, 'Use an https:// address.') : '';
-    message.hidden = !bad;
-    input.setAttribute('aria-invalid', `${bad}`);
-    if (bad) input.focus();
+    if (!this.#ui) return;
+    const { url, refusal } = this.#ui;
+    refusal.textContent = bad ? translate(this, 'Use an https:// address.') : '';
+    refusal.hidden = !bad;
+    url.setAttribute('aria-invalid', `${bad}`);
+    if (bad) url.focus();
   }
   #applyLink(typed: string) {
     const href = linkAddress(typed);
@@ -578,7 +595,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   #insert(html: string) {
     if (!html) return;
     this.#change(() => {
-      const line = this.#saved && lineHolder(this.#area!, this.#saved.anchor);
+      const line = this.#area && this.#saved && lineHolder(this.#area, this.#saved.anchor);
       document.execCommand('insertHTML', false, trustedHtml(html));
       // The line is not empty any more. Safari keeps its <br> in it, Firefox a line of it.
       line?.remove();
@@ -595,9 +612,9 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     // The browser moves the editor's own text. All other content comes in as with a paste, at the point of the drop.
     const own = this.#dragging;
     this.#dragging = false;
-    if (own || this.#locked || !e.dataTransfer) return;
+    if (own || this.#locked || !e.dataTransfer || !this.#area) return;
     e.preventDefault();
-    const at = pointUnder(this.#area!, e.clientX, e.clientY);
+    const at = pointUnder(this.#area, e.clientX, e.clientY);
     if (this.#inArea(at?.anchor)) this.#saved = at;
     this.#restore();
     this.#insert(contentOf(e.dataTransfer));
@@ -609,21 +626,22 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     if (key === 'k') { e.preventDefault(); if (!this.#locked) this.#openLink(); }
     else if (key === 'z' || key === 'y') { e.preventDefault(); this.#step(key === 'y' || e.shiftKey ? 1 : -1); }
     // Bold, italic and underline are handled here: not every browser has these shortcuts in editable text.
-    else if (!e.shiftKey && SHORTCUTS[key]) { e.preventDefault(); this.#run(TOOLS[SHORTCUTS[key]]!); }
+    else if (!e.shiftKey && SHORTCUTS[key]) { e.preventDefault(); this.#run(TOOLS[SHORTCUTS[key]]); }
     // Alt+F10 moves to the toolbar, as in other editors.
-    else if (e.altKey && e.key === 'F10') { e.preventDefault(); this.#bar?.querySelector<HTMLElement>('button[tabindex="0"]')?.focus(); }
+    else if (e.altKey && e.key === 'F10') { e.preventDefault(); this.#ui?.bar.querySelector<HTMLElement>('button[tabindex="0"]')?.focus(); }
   };
   #onBarKey = (e: KeyboardEvent) => {
-    const buttons = [...this.#bar!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
-    const i = buttons.indexOf(focused() as HTMLButtonElement);
+    const buttons = [...this.#ui?.bar.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []];
+    const at = focused();
+    const i = buttons.findIndex((b) => b === at);
     if (i < 0) return;
     const rtl = getComputedStyle(this).direction === 'rtl';
     const to = e.key === 'ArrowRight' ? i + (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? i + (rtl ? 1 : -1) : e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : null;
     if (to === null) { if (e.key === 'Escape') { e.preventDefault(); this.#restore(); } return; }
     e.preventDefault();
-    const next = buttons[(to + buttons.length) % buttons.length]!;
+    const next = buttons[(to + buttons.length) % buttons.length];
     for (const b of buttons) b.tabIndex = b === next ? 0 : -1;
-    next.focus();
+    next?.focus();
   };
 }
 

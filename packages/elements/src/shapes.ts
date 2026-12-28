@@ -20,7 +20,7 @@ export const EITHER = 'M8 9l4-4 4 4M8 15l4 4 4-4';
 export const GRIP = 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01';
 export const MORE = 'M5 12h.01M12 12h.01M19 12h.01';
 
-const RING = 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z';
+export const RING = 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z';
 const STAR = 'M12 3l2 5.5 5.5 1.5-5.5 2-2 5.5-2-5.5-5.5-2L10 8.5z';
 const TONES: Readonly<Record<string, string>> = {
   success: `${RING}M8 12.5l2.5 2.5L16 9.5`,

@@ -8,7 +8,7 @@ import '#element/button';
 
 /** Button for actions, or a link styled as a button when `href` is set. — `<pm-button>` */
 export interface ButtonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
-  /** `id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog. */
+  /** `id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog. An attribute alone: no property sets it. */
   form?: string;
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
   iconStart?: string;

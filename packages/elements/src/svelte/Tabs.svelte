@@ -29,8 +29,8 @@
   }
 
   let { ref = $bindable(), children, onPmChange, onPmClose, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; if (onPmClose) e.preventDefault(); onPmClose?.(e as CustomEvent); };
+  const handlePmChange = (e: CustomEvent<EventDetail<PmTabs, 'pm-change'>>) => { if (!ownEvent(e)) return; onPmChange?.(e); };
+  const handlePmClose = (e: CustomEvent<EventDetail<PmTabs, 'pm-close'>>) => { if (!ownEvent(e)) return; if (onPmClose) e.preventDefault(); onPmClose?.(e); };
   let element: PmTabs | undefined = $state();
   $effect(() => { ref = element; return () => { ref = undefined; }; });
   let shown: Given = { props: {}, all: {} };

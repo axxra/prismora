@@ -3,13 +3,14 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTreeSelect } from '@prismora/elements/tree-select';
+  import type { EventOn } from '../own';
   import '#element/tree-select';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
   interface Props {
     /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
     ref?: PmTreeSelect | undefined;
-    values?: string;
+    values?: NonNullable<PmTreeSelect['values']>;
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     options?: NonNullable<PmTreeSelect['options']>;
     value?: string;
@@ -39,8 +40,7 @@
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
+  const handlePmChange = (e: EventOn<PmTreeSelect, 'pm-change'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmChange?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { multiple: 'multiple', required: 'required', disabled: 'disabled', searchable: 'searchable', expandAll: 'expand-all', hideLabel: 'hide-label', readonly: 'readonly' };
   const out = $derived(split(rest, ATTR));

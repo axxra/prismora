@@ -1,11 +1,12 @@
 import type { Oklch } from './convert';
 import { toSrgb } from './format';
+import { channels } from './tuples';
 
 const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 
 /** WCAG 2.x relative luminance of a colour (rendered in sRGB). */
 export function luminance(color: Oklch): number {
-  const [r, g, b] = toSrgb(color).map(lin) as [number, number, number];
+  const [r, g, b] = channels(toSrgb(color), lin);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
@@ -22,7 +23,7 @@ const ratioOf = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a,
  */
 export function apcaContrast(text: Oklch, background: Oklch): number {
   const y = (c: Oklch) => {
-    const [r, g, b] = toSrgb(c).map((v) => v ** 2.4) as [number, number, number];
+    const [r, g, b] = channels(toSrgb(c), (v) => v ** 2.4);
     const raw = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
     return raw > 0.022 ? raw : raw + (0.022 - raw) ** 1.414;
   };

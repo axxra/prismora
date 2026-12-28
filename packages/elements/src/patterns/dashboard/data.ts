@@ -170,11 +170,15 @@ export const activity: Activity[] = [
 
 const start = periods['30d'];
 
+const periodOptions: { value: PeriodId; label: string }[] = [{ value: '7d', label: '7 days' }, { value: '30d', label: '30 days' }, { value: '12m', label: '12 months' }];
+/** The choice the page opens with. */
+const opening: { period: PeriodId } = { period: '30d' };
+
 /** What the page renders first: the 30-day period, with the revenue metric on the chart. */
 export const data = {
   periods,
-  period: '30d' as PeriodId,
-  periodOptions: (Object.keys(periods) as PeriodId[]).map((id) => ({ value: id, label: { '7d': '7 days', '30d': '30 days', '12m': '12 months' }[id] })),
+  ...opening,
+  periodOptions,
   summary: start.summary,
   kpis: start.kpis,
   labels: start.labels,

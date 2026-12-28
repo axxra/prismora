@@ -44,14 +44,16 @@ export function reload(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 700));
 }
 
+const order: { id: string; placed: string; payment: Payment; fulfilment: Fulfilment; invoice: string } = {
+  id: '#4862',
+  placed: 'Placed on 2 December 2026 at 10:14 · Web store',
+  payment: 'Paid',
+  fulfilment: 'Unfulfilled',
+  invoice: 'INV-4862',
+};
+
 export const data = {
-  order: {
-    id: '#4862',
-    placed: 'Placed on 2 December 2026 at 10:14 · Web store',
-    payment: 'Paid' as Payment,
-    fulfilment: 'Unfulfilled' as Fulfilment,
-    invoice: 'INV-4862',
-  },
+  order,
   customer: {
     name: 'Grace Hopper',
     email: 'grace.hopper@example.com',

@@ -134,16 +134,12 @@ export function settingsOf(json: unknown): Settings {
   return out;
 }
 const kindOf = (deps: Record<string, string>): Kind | undefined =>
-  DETECT_ORDER.find((k) => [KINDS[k].dep!, ...(KINDS[k].also ?? [])].some((d) => d in deps));
+  DETECT_ORDER.find((k) => [KINDS[k].dep, ...(KINDS[k].also ?? [])].some((d) => d !== undefined && d in deps));
 
-/** Folders up from `cwd` (nearest first), at most 8 levels: lockfiles and workspace files live at the repository root. */
-function ancestors(cwd: string) {
-  const dirs = [resolve(cwd)];
-  while (dirs.length < 8) {
-    const up = dirname(dirs.at(-1)!);
-    if (up === dirs.at(-1)) break;
-    dirs.push(up);
-  }
+/** Folders up from `cwd` (nearest first), at most 8 levels: lockfiles, workspace files and node_modules may be at the repository root. */
+export function ancestors(cwd: string): string[] {
+  const dirs: string[] = [];
+  for (let dir = resolve(cwd); dirs.length < 8 && dir !== dirs.at(-1); dir = dirname(dir)) dirs.push(dir);
   return dirs;
 }
 
@@ -229,7 +225,7 @@ export function detectProject(cwd: string): Project {
 }
 
 /** A TypeScript theme config can be read back by this runtime (Bun, or Node 22.13+ with type stripping). */
-export const canReadTs = () => !!(globalThis as { Bun?: unknown }).Bun || typeof (nodeModule as { stripTypeScriptTypes?: unknown }).stripTypeScriptTypes === 'function';
+export const canReadTs = () => typeof Bun !== 'undefined' || typeof nodeModule.stripTypeScriptTypes === 'function';
 
 export const installCommand = (pm: PackageManager) => ({ bun: 'bun add', pnpm: 'pnpm add', yarn: 'yarn add', npm: 'npm install' })[pm];
 export const devInstallCommand = (pm: PackageManager) => ({ bun: 'bun add -d', pnpm: 'pnpm add -D', yarn: 'yarn add -D', npm: 'npm install -D' })[pm];
@@ -278,8 +274,6 @@ export function defaultCssPath(p: Project, kind: Kind) {
   }
 }
 
-/** The theme a new project starts from is the system's own default (it sets all four). */
-const THEME = DEFAULT_THEME as ThemeConfig & { seed: string; surface: Surface };
 /** A tunable parameter's own default and range (the style controls), by its id: `radius.base`. */
 const param = (id: ParamId) => {
   const c = STYLE_CONTROLS.find((x) => x.id === id);
@@ -295,7 +289,7 @@ export function defaultOptions(p: Project, given: Partial<InitOptions> = {}): In
   const kind = given.kind ?? (s.framework && isKind(s.framework) ? s.framework : p.kind);
   return {
     kind,
-    seed: THEME.seed, surface: THEME.surface, radius: FLAG_CONTROLS.radius.default, density: FLAG_CONTROLS.density.default,
+    seed: DEFAULT_THEME.seed, surface: DEFAULT_THEME.surface, radius: FLAG_CONTROLS.radius.default, density: FLAG_CONTROLS.density.default,
     font: s.font ?? (kind === 'html' ? 'system' : 'inter'),
     mode: s.mode ?? 'system',
     mobile: s.mobile ?? 'native',
@@ -346,7 +340,7 @@ export const validSeed = (v: string) => {
 /** Ask every question not already answered by a flag. `blocked` says why the theme CSS cannot go to a path. */
 export async function ask(p: Project, given: Partial<InitOptions>, prompt: Prompter, blocked: (css: string) => string | undefined): Promise<InitOptions> {
   const kind = given.kind ?? await prompt.select('Which framework does this project use?',
-    (Object.keys(KINDS) as Kind[]).map((k) => ({ value: k, label: KINDS[k].label, hint: k === p.kind && p.hasPkg ? 'detected' : undefined })), p.kind);
+    Object.keys(KINDS).filter(isKind).map((k) => ({ value: k, label: KINDS[k].label, hint: k === p.kind && p.hasPkg ? 'detected' : undefined })), p.kind);
   const d = defaultOptions(p, { ...given, kind });
   // The project already has a theme config: colour, surface, corners, density and fonts come from it, so they are not asked.
   const keep = !!p.themeFile;
@@ -361,7 +355,7 @@ export async function ask(p: Project, given: Partial<InitOptions>, prompt: Promp
   const mobile = given.mobile ?? await prompt.select('On phones', [
     { value: 'native', label: 'Native feel', hint: 'bottom sheets, swipe actions, tab bar' },
     { value: 'web', label: 'Responsive web', hint: 'same components, web layout' },
-  ] as Choice<InitOptions['mobile']>[], d.mobile);
+  ] satisfies Choice<InitOptions['mobile']>[], d.mobile);
   const css = given.css ?? slashes(await prompt.text('Where should the theme CSS go?', { default: d.css, validate: (file) => { const why = blocked(slashes(file)); return why && `${why} Enter another path.`; } }));
   const wire = given.wire ?? await prompt.confirm('Add the imports and no-flash script to your app files?', d.wire);
   const install = given.install ?? (p.hasPkg ? await prompt.confirm(`Install the packages with ${p.pm}?`, d.install) : false);
@@ -369,7 +363,7 @@ export async function ask(p: Project, given: Partial<InitOptions>, prompt: Promp
   const mcp = given.mcp ?? await prompt.select('Set up the Prismora MCP server for', [
     { value: 'none', label: 'Skip' }, { value: 'claude', label: 'Claude Code', hint: '.mcp.json' },
     { value: 'cursor', label: 'Cursor', hint: '.cursor/mcp.json' }, { value: 'vscode', label: 'VS Code', hint: '.vscode/mcp.json' },
-  ] as Choice<InitOptions['mcp']>[], d.mcp);
+  ] satisfies Choice<InitOptions['mcp']>[], d.mcp);
   return { ...d, kind, seed, surface, radius, density, font, mode, mobile, css, wire, install, agents, mcp };
 }
 
@@ -412,7 +406,7 @@ export function apply(p: Project, changes: Change[]) {
 
 /** Run the package manager. Its output goes to stderr, so stdout stays clean for `--json`. */
 export function install(p: Project, packages: string[], dev = false) {
-  const [cmd, ...args] = (dev ? devInstallCommand(p.pm) : installCommand(p.pm)).split(' ');
-  const r = spawnSync(cmd!, [...args, ...(p.rootFlag ? [p.rootFlag] : []), ...packages], { cwd: p.cwd, stdio: ['inherit', 2, 2], shell: process.platform === 'win32' });
+  const [cmd = '', ...args] = (dev ? devInstallCommand(p.pm) : installCommand(p.pm)).split(' ');
+  const r = spawnSync(cmd, [...args, ...(p.rootFlag ? [p.rootFlag] : []), ...packages], { cwd: p.cwd, stdio: ['inherit', 2, 2], shell: process.platform === 'win32' });
   return r.status === 0;
 }

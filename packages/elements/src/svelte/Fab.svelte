@@ -34,9 +34,9 @@
   }
 
   let { ref = $bindable(), children, onPmToggle, onPmOpen, onPmClose, iconSlot, ...rest }: Props = $props();
-  const handlePmToggle = (e: Event) => { if (!ownEvent(e)) return; onPmToggle?.(e as CustomEvent); };
-  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
+  const handlePmToggle = (e: CustomEvent<EventDetail<PmFab, 'pm-toggle'>>) => { if (!ownEvent(e)) return; onPmToggle?.(e); };
+  const handlePmOpen = (e: CustomEvent<EventDetail<PmFab, 'pm-open'>>) => { if (!ownEvent(e)) return; onPmOpen?.(e); };
+  const handlePmClose = (e: CustomEvent<EventDetail<PmFab, 'pm-close'>>) => { if (!ownEvent(e)) return; onPmClose?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { extended: 'extended', open: 'open', inline: 'inline' };
   let element: PmFab | undefined = $state();

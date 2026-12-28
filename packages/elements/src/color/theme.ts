@@ -53,30 +53,35 @@ export function generatePalette(config: PaletteConfig): Palette {
     : { ...seed, h: normHue(seed.h + HARMONY_OFFSETS[harmony]) };
 
   const opts = { mode, contrast } as const;
-  const scales = {} as Record<Role, Scale>;
-  scales.accent = generateScale(seed, opts);
-  scales.secondary = generateScale(secondarySeed, opts);
-  scales.neutral = generateScale(seed, {
-    ...opts,
-    neutral: true,
-    ...(config.neutralChroma !== undefined ? { neutralChroma: config.neutralChroma } : {}),
-  });
-  for (const role of Object.keys(STATUS_SEEDS) as StatusRole[]) {
+  const status = (role: StatusRole): Scale => {
     const override = config.status?.[role];
     const base: Oklch = override
       ? toOklch(override)
       : { ...STATUS_SEEDS[role], h: harmonizeHue(STATUS_SEEDS[role].h, seed.h) };
-    scales[role] = generateScale(base, opts);
-  }
+    return generateScale(base, opts);
+  };
+  const scales: Record<Role, Scale> = {
+    accent: generateScale(seed, opts),
+    secondary: generateScale(secondarySeed, opts),
+    neutral: generateScale(seed, {
+      ...opts,
+      neutral: true,
+      ...(config.neutralChroma !== undefined ? { neutralChroma: config.neutralChroma } : {}),
+    }),
+    success: status('success'),
+    warning: status('warning'),
+    danger: status('danger'),
+    info: status('info'),
+  };
 
   /** The steps that the app wrote itself. */
   const written = new Set<Oklch>();
   for (const [key, value] of Object.entries(config.pins ?? {})) {
     const m = /^([a-z]+)-(\d{1,2})$/.exec(key);
     if (!m) continue;
-    const scale = scales[m[1] as Role];
+    const role = ROLES.find((r) => r === m[1]);
     const idx = Number(m[2]) - 1;
-    if (scale && idx >= 0 && idx < 12) written.add(scale[idx] = gamutMap(toOklch(value)));
+    if (role && idx >= 0 && idx < 12) written.add(scales[role][idx] = gamutMap(toOklch(value)));
   }
 
   return { mode, contrast, scales, semantic: semanticTokens(scales, mode, contrast === 'more', written) };
@@ -86,7 +91,8 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode, more: boolean, 
   const dark = mode === 'dark';
   const n = scales.neutral;
   const t: Record<string, Oklch> = {};
-  const s = (scale: Scale, step: number) => scale[step - 1] as Oklch;
+  // People count the steps from 1.
+  const s = (scale: Scale, step: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12) => ([scale[0], ...scale] as const)[step];
 
   // Global surfaces & text
   t['bg-canvas'] = dark ? s(n, 1) : s(n, 2);
@@ -106,6 +112,7 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode, more: boolean, 
   t['border-strong'] = s(n, 8);
   t['overlay'] = { l: 0.12, c: 0.02, h: s(n, 9).h, alpha: dark ? 0.7 : 0.45 };
 
+  let accent = s(scales.accent, 9);
   for (const role of ROLES) {
     const sc = scales[role];
     const { fg, solid } = onSolid(s(sc, 9), more ? 7.15 : 4.6);
@@ -113,6 +120,7 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode, more: boolean, 
     // grooves of neumorphic it has a tenth less than on the plain track it is worked out on, in dark mode a fifth less.
     const mark = solveLightness(solid, s(n, 5), more ? 4.6 : dark ? 3.8 : 3.5, dark ? 'lighter' : 'darker') ?? s(sc, 11);
     t[`${role}-mark`] = gamutMap(mark);
+    if (role === 'accent') accent = solid;
     const hover = solidHover(solid, fg);
     t[`${role}-solid`] = solid;
     t[`${role}-solid-hover`] = hover;
@@ -132,9 +140,8 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode, more: boolean, 
   // Focus ring: 3:1 on every ground a control can stand on. The brand's own colour where the page and a card allow it,
   // moved as far as a selected or pressed row asks for; else the text step.
   const least = more ? 4.6 : 3.1;
-  const accent9 = t['accent-solid'] as Oklch;
-  const own = [t['bg-canvas'], t['bg-surface']].every((ground) => ground && contrastRatio(accent9, ground) >= least);
-  t['ring'] = own ? moved(accent9, [s(n, 4), s(n, 5), ...ROLES.map((role) => s(scales[role], 3))], least, mode) : s(scales.accent, 11);
+  const own = [t['bg-canvas'], t['bg-surface']].every((ground) => ground && contrastRatio(accent, ground) >= least);
+  t['ring'] = own ? moved(accent, [s(n, 4), s(n, 5), ...ROLES.map((role) => s(scales[role], 3))], least, mode) : s(scales.accent, 11);
   t['selection'] = { ...s(scales.accent, 5), alpha: 0.6 };
   return t;
 }

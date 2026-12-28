@@ -89,7 +89,7 @@ export interface ThemeConfig extends ThemeOptions {
   themes?: Record<string, NamedTheme> | undefined;
 }
 
-export const DEFAULT_THEME: ThemeConfig = {
+export const DEFAULT_THEME: ThemeConfig & { seed: string; surface: Surface } = {
   name: 'prismora',
   seed: '#7c5cff',
   harmony: 'analogous',

@@ -7,7 +7,7 @@ import { shared } from '../shared';
 import { reducedMotion } from '../reduced-motion';
 import { themeWarnings } from './validate';
 
-import { AUTHORED, type Authored, MODES, type ModePreference, THEME_ATTRS, THEME_STORAGE_KEY, type ThemeAttr, attributeOf, authored, fixedMode, recolour, saveTheme, savedTheme, shownMode, writeAttribute, writeTune } from '../theme-options';
+import { AUTHORED, type Authored, CHOICES, MODES, type ModePreference, THEME_ATTRS, THEME_STORAGE_KEY, type ThemeAttr, attributeOf, authored, fixedMode, recolour, saveTheme, savedTheme, shownMode, writeAttribute, writeTune } from '../theme-options';
 
 export { MODES, type ModePreference };
 
@@ -60,9 +60,11 @@ type Choices = Omit<ThemeState, 'mode'> & { mode: ModePreference | null };
 /** A saved preference is a short word. A theme may have any name, so its name is any text (an attribute takes it as it is). */
 const TOKEN = /^[a-z0-9-]{1,32}$/;
 type Pref = Exclude<ThemeAttr, 'mode' | 'theme'>;
-const PREFS = (Object.keys(THEME_ATTRS) as ThemeAttr[]).filter((key): key is Pref => key !== 'mode' && key !== 'theme');
 /** One value for every preference, so reading and resetting cannot leave one out. */
-const prefs = (value: (key: Pref) => string | null) => Object.fromEntries(PREFS.map((k) => [k, value(k)])) as Record<Pref, string | null>;
+const prefs = (value: (key: Pref) => string | null): Record<Pref, string | null> => ({
+  font: value('font'), surface: value('surface'), radius: value('radius'), density: value('density'),
+  motion: value('motion'), textSize: value('textSize'), transition: value('transition'),
+});
 
 /** JSON for a literal inside an inline <script>: `<`, `>` and the line separators escaped, so no value can end the script. */
 export const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
@@ -109,7 +111,7 @@ export function createTheme(config: ThemeConfig, target: Document | ShadowRoot =
   }
   const id = 'pm-runtime-theme';
   // A sheet belongs to the window that made it. A document without one (`createHTMLDocument()`) gets a <style>.
-  const Sheet = (doc.defaultView as (Window & typeof globalThis) | null)?.CSSStyleSheet;
+  const Sheet = doc.defaultView?.CSSStyleSheet;
   if ('adoptedStyleSheets' in target && Sheet && 'replaceSync' in Sheet.prototype) {
     const holder: (Document | ShadowRoot) & { __pmSheet?: CSSStyleSheet | undefined } = target;
     let sheet = holder.__pmSheet;
@@ -171,11 +173,11 @@ function playTransition(kind: Exclude<ThemeTransition, 'fade' | 'none'>, at: { x
   const ease = 'cubic-bezier(0.2, 0, 0, 1)';
   // A reveal draws the new picture over the old one as it is: Chrome's own animation would blend the two with
   // plus-lighter (right for its cross-fade), summing light and dark into a white page.
-  const blend = kind === 'blur' ? {} : { mixBlendMode: ['normal', 'normal'] };
+  const blend: PropertyIndexedKeyframes = kind === 'blur' ? {} : { mixBlendMode: ['normal', 'normal'] };
   // The reveal keeps time with every other motion: the duration scale (--pm-motion-scale) stretches it.
   const scale = motionScale(root);
   const play = (pseudoElement: string, keyframes: PropertyIndexedKeyframes, duration: number) =>
-    root.animate({ ...blend, ...keyframes } as PropertyIndexedKeyframes, { duration: duration * scale, easing: ease, pseudoElement });
+    root.animate({ ...blend, ...keyframes }, { duration: duration * scale, easing: ease, pseudoElement });
   const still = { opacity: [1, 1] };
   if (kind === 'circle') {
     const r = Math.hypot(Math.max(at.x, innerWidth - at.x), Math.max(at.y, innerHeight - at.y));
@@ -307,11 +309,12 @@ export class ThemeController {
       this.#emit();
       if (this.#save) for (const follow of controllers()) if (follow !== this.#follow) follow(this.#state);
     };
-    type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
+    // Not in every browser.
+    const doc: Partial<Pick<Document, 'startViewTransition'>> = document;
     // Only colour changes (mode, theme) are animated; every other preference applies at once, in this call.
-    const kind = (next.transition ?? this.#state.transition ?? (origin ? 'circle' : 'fade')) as ThemeTransition;
-    if (this.#recolours(change(this.#state)) && kind !== 'none' && doc.startViewTransition && (THEME_TRANSITIONS as readonly string[]).includes(kind)
+    const asked = next.transition ?? this.#state.transition ?? (origin ? 'circle' : 'fade');
+    const kind = THEME_TRANSITIONS.find((name) => name === asked) ?? 'none';
+    if (this.#recolours(change(this.#state)) && kind !== 'none' && doc.startViewTransition
       && !reducedMotion(this.#root) && motionScale(this.#root) > 0) {
       // The whole page changes as one picture: no part of it (a header with its own view-transition-name) moves on
       // its own, and the new picture is taken with the new colours in place. Colour transitions on the page and in
@@ -378,7 +381,7 @@ export class ThemeController {
   }
 
   #apply() {
-    for (const key of Object.keys(THEME_ATTRS) as ThemeAttr[]) writeAttribute(this.#root, THEME_ATTRS[key], attributeOf(this.#authored.prefs, key, this.#state[key]));
+    for (const key of CHOICES) writeAttribute(this.#root, THEME_ATTRS[key], attributeOf(this.#authored.prefs, key, this.#state[key]));
     // `mobile` is the visitor's when they chose; otherwise what the page was written with, or without.
     writeAttribute(this.#root, 'mobile', this.#state.mobile === 'native' ? '' : this.#state.mobile === 'web' ? 'false' : this.#authored.mobile ?? null);
     // The style controls that nobody tuned are never touched, so a page's own inline values stay.

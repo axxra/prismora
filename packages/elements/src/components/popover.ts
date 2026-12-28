@@ -140,7 +140,7 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
     this.#showTimer = window.setTimeout(() => {
       if (this.matches(':popover-open') || !this.#anchor?.isConnected) return;
       // `source` makes the trigger the anchor for CSS anchor positioning.
-      try { (this.showPopover as (o?: { source: HTMLElement }) => void)({ source: this.#anchor }); } catch { try { this.showPopover(); } catch { return; } }
+      try { this.showPopover({ source: this.#anchor }); } catch { try { this.showPopover(); } catch { return; } }
       fallbackPosition(this, this.#anchor, this.#placement);
     }, e.type === 'focusin' ? 0 : 300);
   };

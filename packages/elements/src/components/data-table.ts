@@ -1,4 +1,5 @@
 import { endless } from '../attribute-properties';
+import type { On } from '../listener';
 import { say } from '../announce';
 import { composing, held } from '../composing';
 import { controlOf } from '../control-of';
@@ -274,14 +275,14 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #remote = new RemoteRequest<DataTableQuery, { rows: R[]; total?: number | undefined; totals: ReadonlyMap<string, unknown> | undefined }>(this, {
     debounce: () => this.debounce,
     run: async (query, ctx) => {
-      const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, queryParams(query), true), ctx.signal);
+      const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src ?? '', queryParams(query), true), ctx.signal);
       const array = Array.isArray(data);
       const list = this.rowsPath ? pick(data, this.rowsPath) : array ? data : pick(data, 'rows') ?? pick(data, 'data') ?? pick(data, 'items');
       if (!Array.isArray(list)) throw new Error(`Expected rows${this.rowsPath ? ` at "${this.rowsPath}"` : ''} in the server response`);
       const total = Number(this.totalPath ? pick(data, this.totalPath) : array ? undefined : pick(data, 'total') ?? pick(data, 'count'));
       const sent = array ? undefined : pick(data, 'aggregates');
       return {
-        rows: list.map((item) => (this.mapRow ? this.mapRow(item) : item as R)), total: Number.isFinite(total) ? total : undefined,
+        rows: list.map((item) => (this.mapRow ? this.mapRow(item) : item)), total: Number.isFinite(total) ? total : undefined,
         totals: sent && typeof sent === 'object' ? new Map(Object.entries(sent)) : undefined,
       };
     },
@@ -498,7 +499,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     try {
       const raw = localStorage.getItem(this.#storageKey);
       if (!raw) return;
-      const saved = JSON.parse(raw) as Partial<DataTableState> & { plain?: boolean };
+      const read: unknown = JSON.parse(raw);
+      if (!(read instanceof Object)) return;
+      const saved: Partial<DataTableState> & { plain?: boolean } = read;
       const locale = elementLocale(this, this.locale);
       this.#unread = !saved.plain && !this.columns.length;
       this.state = saved.plain || !saved.filters ? saved : {
@@ -700,15 +703,14 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   get #direction() { return getComputedStyle(this).direction === 'rtl' ? -1 : 1; }
 
-  #startResize(e: PointerEvent, c: DataTableColumn<R>) {
+  #startResize(e: On<HTMLElement, PointerEvent>, c: DataTableColumn<R>) {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
-    const handle = e.currentTarget as HTMLElement;
-    const th = handle.closest('th')!;
+    const handle = e.currentTarget;
     this.#freezeWidths();
     const startX = e.clientX;
-    const startW = this.#widths.get(c.key) ?? th.getBoundingClientRect().width;
+    const startW = this.#widths.get(c.key) ?? 120;
     const rtl = this.#direction;
     this.#resizing = true;
     handle.setPointerCapture(e.pointerId);
@@ -762,8 +764,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     // Only the columns without a width yet: one restored by `persist` or set before keeps its own, and the others keep
     // what they have now instead of falling back to the default.
     for (const th of this.renderRoot.querySelectorAll<HTMLElement>('thead th[data-col]')) {
-      const k = th.dataset['col']!;
-      if (!k.startsWith('__') && !this.#widths.has(k)) this.#widths.set(k, Math.ceil(th.getBoundingClientRect().width));
+      const k = th.dataset['col'];
+      if (k && !k.startsWith('__') && !this.#widths.has(k)) this.#widths.set(k, Math.ceil(th.getBoundingClientRect().width));
     }
   }
 
@@ -777,20 +779,21 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     this.#menuDir = this.#direction;
     this.requestUpdate();
     await this.updateComplete;
-    const pop = this.renderRoot.querySelector<HTMLElement>('#col-menu')!;
-    try { (pop.showPopover as (this: HTMLElement, o?: unknown) => void).call(pop, { source: btn }); } catch { pop.showPopover(); }
+    const pop = this.renderRoot.querySelector<HTMLElement>('#col-menu');
+    if (!pop) return;
+    try { pop.showPopover({ source: btn }); } catch { pop.showPopover(); }
     this.#place(pop, btn);
     pop.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus();
   }
-  #menuKey(e: KeyboardEvent) {
-    const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')];
-    const i = items.indexOf(e.target as HTMLElement);
+  #menuKey(e: On<HTMLElement, KeyboardEvent>) {
+    const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')];
+    const i = items.findIndex((it) => it === e.target);
     const go = (j: number) => { e.preventDefault(); items[(j + items.length) % items.length]?.focus(); };
     if (e.key === 'ArrowDown') go(i + 1);
     else if (e.key === 'ArrowUp') go(i - 1);
     else if (e.key === 'Home') go(0);
     else if (e.key === 'End') go(items.length - 1);
-    else if (e.key === 'Tab') (e.currentTarget as HTMLElement).hidePopover();
+    else if (e.key === 'Tab') e.currentTarget.hidePopover();
   }
   #menuAction(fn: () => void) {
     const pop = this.renderRoot.querySelector<HTMLElement>('#col-menu');
@@ -805,13 +808,14 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #navRows() { return [...this.renderRoot.querySelectorAll<HTMLTableRowElement>('tr[data-nav]')]; }
   #cellsOf(tr: Element) { return [...tr.querySelectorAll<HTMLElement>(':scope > td[data-c]:not([data-merged])')]; }
   #cellAt(rows: HTMLTableRowElement[], ri: number, c: number): HTMLElement | null {
-    if (ri < 0 || ri >= rows.length) return null;
     for (let j = ri; j >= 0; j--) {
-      const td = rows[j]!.querySelector<HTMLElement>(`:scope > td[data-c="${c}"]`);
+      const tr = rows[j];
+      if (!tr) return null;
+      const td = tr.querySelector<HTMLElement>(`:scope > td[data-c="${c}"]`);
       if (td && !td.hasAttribute('data-merged')) return td;
       if (!td) {
         // Covered by a colspan to the left.
-        const cell = this.#cellsOf(rows[j]!).reverse().find((x) => Number(x.dataset['c']) <= c);
+        const cell = this.#cellsOf(tr).reverse().find((x) => Number(x.dataset['c']) <= c);
         if (cell) return cell;
       }
     }
@@ -819,7 +823,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   }
   /** The cell in the tab order is the one that had the focus last, by key or by mouse (roving tabindex). */
   #onFocusIn(e: FocusEvent) {
-    const td = (e.target as Element).closest<HTMLElement>('tbody td[data-c]');
+    const td = e.target instanceof Element && e.target.closest<HTMLElement>('tbody td[data-c]');
     if (!td) return;
     // An edit that waited while the table was hidden or inert has no focus to lose: going to another cell leaves its field.
     const field = this.#editing?.el;
@@ -841,7 +845,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   }
   #onGridKey(e: KeyboardEvent) {
     const path = e.composedPath();
-    const td = path.find((n): n is HTMLElement => n instanceof HTMLElement && n.matches('tbody td[data-c]'));
+    const td = path.find((n): n is HTMLTableCellElement => n instanceof HTMLTableCellElement && n.matches('tbody td[data-c]'));
     // Enter goes into the cell's control, or edits the cell: held, it would go on to press or commit there.
     if (!td || this.#editing || held(e)) return;
     if (path[0] !== td) {
@@ -849,22 +853,25 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       if (!e.defaultPrevented && (e.key === 'F2' || (e.key === 'Escape' && !escapeTaken(e, td)))) { e.preventDefault(); td.focus(); }
       return;
     }
-    const tr = td.parentElement as HTMLTableRowElement;
+    const tr = td.closest('tr');
+    if (!tr) return;
     const rows = this.#navRows();
     const ri = rows.indexOf(tr);
     const c = Number(td.dataset['c']);
     const cells = this.#cellsOf(tr);
     const ci = cells.indexOf(td);
+    /** The cells Home and End go to: of this row, or with Ctrl of the first or last one. */
+    const ends = (row = tr) => (e.ctrlKey || e.metaKey ? this.#cellsOf(row) : cells);
     let target: HTMLElement | null | undefined;
     switch (e.key) {
       case 'ArrowRight': target = cells[ci + this.#direction]; break;
       case 'ArrowLeft': target = cells[ci - this.#direction]; break;
-      case 'ArrowDown': target = this.#cellAt(rows, ri + (td as HTMLTableCellElement).rowSpan, c); break;
+      case 'ArrowDown': target = this.#cellAt(rows, ri + td.rowSpan, c); break;
       case 'ArrowUp': target = this.#cellAt(rows, ri - 1, c); break;
       case 'PageDown': target = this.#cellAt(rows, Math.min(rows.length - 1, ri + 10), c); break;
       case 'PageUp': target = this.#cellAt(rows, Math.max(0, ri - 10), c); break;
-      case 'Home': target = e.ctrlKey || e.metaKey ? this.#cellsOf(rows[0]!)[0] : cells[0]; break;
-      case 'End': target = (e.ctrlKey || e.metaKey ? this.#cellsOf(rows.at(-1)!) : cells).at(-1); break;
+      case 'Home': target = ends(rows[0])[0]; break;
+      case 'End': target = ends(rows.at(-1)).at(-1); break;
       case 'Enter':
       case 'F2': {
         e.preventDefault();
@@ -1111,8 +1118,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     this.#refocus();
   }
 
-  #onScroll(e: Event) {
-    const el = e.currentTarget as HTMLElement;
+  #onScroll(e: On<HTMLElement>) {
+    const el = e.currentTarget;
     // Read the geometry before marking the area (marking restyles every row, and a read after it waits for that).
     const { scrollTop, clientHeight, scrollHeight } = el;
     markScrolling(e);
@@ -1151,8 +1158,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     text ??= options.find((o) => o.value === value)?.label ?? value;
     return html`<button type="button" class="pm-dt-input pm-dt-select ${cls}" role="combobox" aria-haspopup="listbox" aria-label=${label}
       aria-expanded=${a.expanded} aria-controls=${a.controls} aria-activedescendant=${a.active ?? nothing}
-      @click=${(e: Event) => p.toggle(e.currentTarget as HTMLElement)}
-      @keydown=${(e: KeyboardEvent) => { e.stopPropagation(); p.onKey(e, e.currentTarget as HTMLElement); }}><span class="pm-dt-select-text">${text}</span></button>${p.render()}`;
+      @click=${(e: On<HTMLElement>) => p.toggle(e.currentTarget)}
+      @keydown=${(e: On<HTMLElement, KeyboardEvent>) => { e.stopPropagation(); p.onKey(e, e.currentTarget); }}><span class="pm-dt-select-text">${text}</span></button>${p.render()}`;
   }
 
   #filterControl(c: DataTableColumn<R>) {
@@ -1174,7 +1181,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     };
     return html`<input class="pm-dt-input" type="search" aria-label=${label} placeholder=${numeric ? '>, <, a..b' : '…'}
       inputmode=${numeric ? 'text' : nothing} .value=${typed?.query === v ? typed.text : plain ? queryText(v, this.#displayLocale) : v}
-      @input=${(e: Event) => change((e.target as HTMLInputElement).value)} />`;
+      @input=${(e: On<HTMLInputElement>) => change(e.currentTarget.value)} />`;
   }
 
   #headerCell(c: DataTableColumn<R>, rowspan: number) {
@@ -1193,19 +1200,19 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       rowspan=${rowspan > 1 ? rowspan : nothing} style=${style || nothing} draggable=${this.columnMenu ? 'true' : 'false'}
       aria-sort=${dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : c.sortable ? 'none' : nothing}
       @dragstart=${(e: DragEvent) => {
-        if (this.#resizing || (e.composedPath()[0] as Element).closest?.('.pm-dt-resizer')) { e.preventDefault(); return; }
+        if (this.#resizing) { e.preventDefault(); return; }
         this.#dragCol = c.key; e.dataTransfer?.setData('text/plain', c.key); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
       }}
-      @dragover=${(e: DragEvent) => {
+      @dragover=${(e: On<HTMLElement, DragEvent>) => {
         if (!this.#dragCol || this.#dragCol === c.key) return;
         e.preventDefault();
-        const th = e.currentTarget as HTMLElement; const r = th.getBoundingClientRect();
+        const th = e.currentTarget; const r = th.getBoundingClientRect();
         th.dataset['drop'] = (e.clientX - r.left > r.width / 2) !== (this.#direction < 0) ? 'after' : 'before';
       }}
-      @dragleave=${(e: DragEvent) => { delete (e.currentTarget as HTMLElement).dataset['drop']; }}
-      @drop=${(e: DragEvent) => {
+      @dragleave=${(e: On<HTMLElement, DragEvent>) => { delete e.currentTarget.dataset['drop']; }}
+      @drop=${(e: On<HTMLElement, DragEvent>) => {
         e.preventDefault();
-        const th = e.currentTarget as HTMLElement; const after = th.dataset['drop'] === 'after'; delete th.dataset['drop'];
+        const th = e.currentTarget; const after = th.dataset['drop'] === 'after'; delete th.dataset['drop'];
         if (this.#dragCol) this.moveColumn(this.#dragCol, c.key, after);
         this.#dragCol = undefined;
       }}
@@ -1216,11 +1223,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
           : html`<span class="pm-dt-label">${head}</span>`}
         ${p.pin ? html`<span class="pm-dt-pinmark" title=${p.pin === 'start' ? this.#t('pinStart') : this.#t('pinEnd')}>${ICON.pin}</span>` : nothing}
         ${this.columnMenu ? html`<button type="button" class="pm-dt-icon pm-dt-colmenu" aria-haspopup="menu" aria-label=${this.#t('columnActions', { label: c.label })}
-          @click=${(e: Event) => void this.#openMenu(c, e.currentTarget as HTMLElement)}>${ICON.dots}</button>` : nothing}
+          @click=${(e: On<HTMLElement>) => void this.#openMenu(c, e.currentTarget)}>${ICON.dots}</button>` : nothing}
       </div>
       ${resizable ? html`<span class="pm-dt-resizer" role="separator" aria-orientation="vertical" tabindex=${this.columnMenu ? -1 : 0} aria-label=${this.#t('resize', { label: c.label })}
         aria-valuemin=${c.minWidth ?? 56} aria-valuemax="2000"
-        @pointerdown=${(e: PointerEvent) => this.#startResize(e, c)} @keydown=${(e: KeyboardEvent) => this.#resizeKey(e, c)}
+        @pointerdown=${(e: On<HTMLElement, PointerEvent>) => this.#startResize(e, c)} @keydown=${(e: KeyboardEvent) => this.#resizeKey(e, c)}
         @dblclick=${() => this.#autosize(c)} @click=${(e: Event) => e.stopPropagation()}></span>` : nothing}
     </th>`;
   }
@@ -1262,11 +1269,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   #picker(columns: DataTableColumn<R>[], visible: number) {
     return html`<div id="col-picker" popover="auto" class="pm-dt-pop" role="dialog" aria-label=${this.#t('columns')} @beforetoggle=${focusGoesBack}
-      @toggle=${(e: ToggleEvent) => { if (e.newState === 'open') this.#place(e.currentTarget as HTMLElement, this.renderRoot.querySelector('[popovertarget="col-picker"]')!); }}>
+      @toggle=${(e: On<HTMLElement, ToggleEvent>) => { const button = this.renderRoot.querySelector('[popovertarget="col-picker"]'); if (button && e.newState === 'open') this.#place(e.currentTarget, button); }}>
       <fieldset class="pm-dt-picker"><legend class="pm-visually-hidden">${this.#t('columns')}</legend>
         ${columns.map((c) => html`<label class="pm-dt-check">
           <input type="checkbox" class="pm-checkbox" .checked=${live(this.#visible(c))} ?disabled=${c.hideable === false || (visible <= 1 && this.#visible(c))}
-            @change=${(e: Event) => this.setColumnVisible(c.key, (e.target as HTMLInputElement).checked)} />${c.label}</label>`)}
+            @change=${(e: On<HTMLInputElement>) => this.setColumnVisible(c.key, e.currentTarget.checked)} />${c.label}</label>`)}
       </fieldset>
       <button type="button" class="pm-dt-btn" @click=${() => this.resetColumns()}>${this.#t('resetColumns')}</button>
     </div>`;
@@ -1324,10 +1331,10 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   }
 
   #editor(c: DataTableColumn<R>, r: R) {
-    const keydown = (e: KeyboardEvent) => {
+    const keydown = (e: On<HTMLInputElement, KeyboardEvent>) => {
       if (composing(e) || held(e)) return;
       e.stopPropagation();
-      const field = e.currentTarget as HTMLInputElement;
+      const field = e.currentTarget;
       if (e.key === 'Enter') {
         e.preventDefault();
         // Half a number or half a date stays to be put right, and the browser says what is wrong with it.
@@ -1336,10 +1343,10 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       }
       else if (e.key === 'Escape') { e.preventDefault(); this.#commit(null); }
     };
-    const blur = (e: FocusEvent) => {
+    const blur = (e: On<HTMLInputElement, FocusEvent>) => {
       if (this.#drawing) return;
       const ed = this.#editing;
-      const field = e.target as HTMLInputElement;
+      const field = e.currentTarget;
       // A field that the app hides, makes inert or takes out of the page loses the focus too, and nobody left it. Whether
       // it can still be used, and is still being edited, shows when the app's code has run.
       queueMicrotask(() => {
@@ -1354,9 +1361,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     // The value the edit began with: one that somebody else saves meanwhile does not replace what is typed.
     const v = this.#editing?.value;
     const type = isNumeric(c) ? 'number' : c.type === 'date' ? 'date' : 'text';
-    const val = c.type === 'date' && v ? localDay(v as string | number | Date) : String(v ?? '');
+    const val = c.type === 'date' && v ? localDay(typeof v === 'number' || v instanceof Date ? v : String(v)) : String(v ?? '');
     return html`<input class="pm-dt-input pm-dt-editor" type=${type} step=${type === 'number' ? 'any' : nothing} aria-label=${c.label} .value=${val}
-      @input=${(e: Event) => (e.currentTarget as Element).removeAttribute('aria-invalid')} @keydown=${keydown} @blur=${blur} />`;
+      @input=${(e: On<Element>) => e.currentTarget.removeAttribute('aria-invalid')} @keydown=${keydown} @blur=${blur} />`;
   }
 
   /** A column's summary of `rows` as text, or of `sent`: the totals of a server, which knows every row. */
@@ -1479,11 +1486,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     // Header group row (merged header cells).
     const groupRow = () => {
       const cells: unknown[] = util.map(utilHead);
-      for (let i = 0; i < cols.length;) {
-        const c = cols[i]!;
+      let c: DataTableColumn<R> | undefined;
+      for (let i = 0; (c = cols[i]);) {
         if (!c.group) { cells.push(this.#headerCell(c, 2)); i++; continue; }
         let j = i + 1;
-        while (j < cols.length && cols[j]!.group === c.group) j++;
+        while (cols[j]?.group === c.group) j++;
         const allPinned = cols.slice(i, j).every((x) => this.#pinOf(x) === 'start');
         const p = allPinned ? this.#pinAttrs(c.key) : UNPINNED;
         cells.push(html`<th scope="colgroup" colspan=${j - i} class="pm-dt-group-head" data-pin=${p.pin ?? nothing} style=${p.style || nothing}>${c.group}</th>`);
@@ -1530,7 +1537,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       ${toolbar ? html`<div class="pm-data-table-bar" part="toolbar" ?data-actions=${actions.value} ?data-cards=${!always}>
         <div class="pm-dt-bar-start">
           ${this.searchable ? html`<label class="pm-dt-search">${ICON.search}<input class="pm-dt-input" type="search" placeholder=${this.#t('search')} aria-label=${this.#t('search')}
-            .value=${live(this.filter ?? '')} @input=${(e: Event) => this.#setFilter(null, (e.target as HTMLInputElement).value)} /></label>` : nothing}
+            .value=${live(this.filter ?? '')} @input=${(e: On<HTMLInputElement>) => this.#setFilter(null, e.currentTarget.value)} /></label>` : nothing}
           <slot name="toolbar" @slotchange=${actions.changed}></slot>
         </div>
         <div class="pm-dt-bar-end">

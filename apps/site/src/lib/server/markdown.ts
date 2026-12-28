@@ -24,6 +24,59 @@ export function inline(text: string): string {
     });
 }
 
+/** Paragraphs and lists as HTML, read line by line. */
+export class Prose {
+  #html: string[] = [];
+  #paragraph: string[] = [];
+  #item: string[] | undefined;
+  #inList = false;
+
+  #flush() {
+    if (this.#item) this.#html.push(`<li>${inline(this.#item.join(' '))}</li>`);
+    if (this.#paragraph.length) this.#html.push(`<p>${inline(this.#paragraph.join(' '))}</p>`);
+    this.#item = undefined;
+    this.#paragraph = [];
+  }
+
+  #end() {
+    this.#flush();
+    if (this.#inList) this.#html.push('</ul>');
+    this.#inList = false;
+  }
+
+  /** A line of a list or of a paragraph. An empty line ends the item or the paragraph before it. */
+  line(line: string) {
+    if (line.startsWith('- ')) {
+      this.#flush();
+      if (!this.#inList) this.#html.push('<ul>');
+      this.#inList = true;
+      this.#item = [line.slice(2)];
+    } else if (line.trim() === '') {
+      if (this.#item) this.#flush();
+      else this.#end();
+    } else if (this.#item && /^\s+/.test(line)) {
+      this.#item.push(line.trim());
+    } else {
+      this.#end();
+      this.#paragraph.push(line.trim());
+    }
+  }
+
+  /** Markup that is no prose, such as a heading. */
+  add(html: string) {
+    this.#end();
+    this.#html.push(html);
+  }
+
+  /** What was read since the last time. */
+  take(): string {
+    this.#end();
+    const html = this.#html.join('\n');
+    this.#html = [];
+    return html;
+  }
+}
+
 /**
  * A part of a page: markup, a code block (drawn by the site's code block, with Copy), or a table (drawn in a region that
  * scrolls sideways on a narrow screen, named by its columns).
@@ -49,64 +102,47 @@ function cells(row: string): string[] {
 /** The blocks of a Markdown file, in order. Headings get the ids the page's table of contents links to. */
 export function markdownBlocks(markdown: string): Block[] {
   const blocks: Block[] = [];
-  let html: string[] = [];
-  let paragraph: string[] = [];
-  let item: string[] | undefined;
-  let inList = false;
+  const prose = new Prose();
   let table: string[] = [];
   let fence: { lang: Lang | undefined; lines: string[] } | undefined;
   const used = new Set<string>();
-  const flush = () => {
-    if (item) { html.push(`<li>${inline(item.join(' '))}</li>`); item = undefined; }
-    if (paragraph.length) { html.push(`<p>${inline(paragraph.join(' '))}</p>`); paragraph = []; }
-    if (table.length) {
-      const [head = '', , ...body] = table;
-      const columns = cells(head);
-      table = [];
-      endHtml();
-      blocks.push({ kind: 'table', label: `Table: ${columns.map((c) => c.replace(/[`*]/g, '')).join(', ')}`, html: `<table class="pm-table"><thead><tr>${columns.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` });
-    }
+  const endHtml = () => { const html = prose.take(); if (html) blocks.push({ kind: 'html', html }); };
+  const endTable = () => {
+    if (!table.length) return;
+    const [head = '', , ...body] = table;
+    const columns = cells(head);
+    table = [];
+    blocks.push({ kind: 'table', label: `Table: ${columns.map((c) => c.replace(/[`*]/g, '')).join(', ')}`, html: `<table class="pm-table"><thead><tr>${columns.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` });
   };
-  const endList = () => { flush(); if (inList) { html.push('</ul>'); inList = false; } };
-  const endHtml = () => { endList(); if (html.length) blocks.push({ kind: 'html', html: html.join('\n') }); html = []; };
 
   for (const line of markdown.split('\n')) {
     if (fence) {
       if (line.startsWith('```')) { blocks.push({ kind: 'code', code: fence.lines.join('\n'), lang: fence.lang }); fence = undefined; } else fence.lines.push(line);
       continue;
     }
+    if (line.startsWith('|')) {
+      if (!table.length) endHtml();
+      table.push(line);
+      continue;
+    }
+    endTable();
     const open = /^```(\w*)/.exec(line);
     const heading = /^(#{1,4}) (.+)$/.exec(line);
     if (open) {
       endHtml();
       fence = { lang: LANGS[open[1] ?? ''], lines: [] };
     } else if (heading) {
-      endList();
       const level = heading[1]?.length ?? 1;
       const text = heading[2] ?? '';
-      if (level === 1) { html.push(`<h1>${inline(text)}</h1>`); continue; }
+      if (level === 1) { prose.add(`<h1>${inline(text)}</h1>`); continue; }
       const base = slugify(text);
       let id = base;
       for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
       used.add(id);
-      html.push(`<h${level} id="${id}">${inline(text)}</h${level}>`);
-    } else if (line.startsWith('|')) {
-      if (!table.length) endList();
-      table.push(line);
-    } else if (line.startsWith('- ')) {
-      flush();
-      if (!inList) { html.push('<ul>'); inList = true; }
-      item = [line.slice(2)];
-    } else if (line.trim() === '') {
-      if (!item) endList();
-      else flush();
-    } else if (item && /^\s+/.test(line)) {
-      item.push(line.trim());
-    } else {
-      endList();
-      paragraph.push(line.trim());
-    }
+      prose.add(`<h${level} id="${id}">${inline(text)}</h${level}>`);
+    } else prose.line(line);
   }
+  endTable();
   endHtml();
   return blocks;
 }

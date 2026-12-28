@@ -14,7 +14,9 @@ import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type 
 import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations, currentWidthDeclarations } from './current';
 import { commentText, themeAttribute } from './names';
 import { type Surface, shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
-import { isNumber, parseThemeConfig } from './validate';
+import { entryOf, keysOf } from '../tables';
+import { isRecord } from '../utils/validate';
+import { colorOf, isNumber, parseThemeConfig } from './validate';
 import { toneColorDeclarations } from './tone';
 export { TONE_KEYS, toneColorDeclarations } from './tone';
 
@@ -29,23 +31,15 @@ const css = (c: Oklch) => toOklchString(c, 'srgb');
 
 function paletteFor(base: PaletteOptions, mode: Mode, overrides?: PaletteOptions): Palette {
   const merged: PaletteOptions = { ...base, ...overrides };
-  return generatePalette({
-    seed: merged.seed ?? DEFAULT_THEME.seed,
-    mode,
-    ...(merged.secondary !== undefined && { secondary: merged.secondary }),
-    ...(merged.harmony !== undefined && { harmony: merged.harmony }),
-    ...(merged.neutralChroma !== undefined && { neutralChroma: merged.neutralChroma }),
-    ...(merged.contrast !== undefined && { contrast: merged.contrast }),
-    ...(merged.status !== undefined && { status: merged.status }),
-    ...(merged.pins !== undefined && { pins: merged.pins }),
-  });
+  return generatePalette({ ...pickPalette(merged), seed: merged.seed ?? DEFAULT_THEME.seed, mode });
 }
 
 const paletteKeys = ['seed', 'secondary', 'harmony', 'neutralChroma', 'contrast', 'status', 'pins'] as const;
 function pickPalette(o: PaletteOptions): PaletteOptions {
-  const out: Record<string, unknown> = {};
-  for (const k of paletteKeys) if (o[k] !== undefined) out[k] = o[k];
-  return out as PaletteOptions;
+  const out: PaletteOptions = {};
+  const take = <K extends keyof PaletteOptions>(k: K) => { if (o[k] !== undefined) out[k] = o[k]; };
+  paletteKeys.forEach(take);
+  return out;
 }
 
 /**
@@ -71,11 +65,11 @@ export function toneDerivedDeclarations(written = false): string[] {
   ];
 }
 
-/** Resolve the root theme and every named theme into light & dark palettes. */
-export function resolveThemes(input: ThemeConfig): ResolvedTheme[] {
+/** Resolve the root theme and every named theme into light & dark palettes: the root one comes first. */
+export function resolveThemes(input: ThemeConfig): [root: ResolvedTheme, ...named: ResolvedTheme[]] {
   const config = parseThemeConfig(input);
   const root = pickPalette(config);
-  const out: ResolvedTheme[] = [
+  const out: [ResolvedTheme, ...ResolvedTheme[]] = [
     {
       name: 'default',
       scheme: 'both',
@@ -83,7 +77,7 @@ export function resolveThemes(input: ThemeConfig): ResolvedTheme[] {
       dark: paletteFor(root, 'dark', config.dark),
     },
   ];
-  for (const [name, t] of Object.entries(config.themes ?? {}) as [string, NamedTheme][]) {
+  for (const [name, t] of Object.entries(config.themes ?? {})) {
     // A named brand has its own palette. Shared contrast and harmony preferences still apply.
     const independent = t.seed !== undefined;
     const base = { ...(independent ? { harmony: root.harmony, contrast: root.contrast, neutralChroma: root.neutralChroma } : root), ...pickPalette(t) };
@@ -102,11 +96,13 @@ function colorPairs(t: ResolvedTheme): [string, string, string][] {
   const rows: [string, string, string][] = [];
   for (const role of ROLES) {
     t.light.scales[role].forEach((c, i) => {
-      rows.push([`--pm-${role}-${i + 1}`, css(c), css(t.dark.scales[role][i] as Oklch)]);
+      const dark = t.dark.scales[role][i];
+      if (dark) rows.push([`--pm-${role}-${i + 1}`, css(c), css(dark)]);
     });
   }
   for (const [k, v] of Object.entries(t.light.semantic)) {
-    rows.push([`--pm-color-${k}`, css(v), css(t.dark.semantic[k] as Oklch)]);
+    const dark = t.dark.semantic[k];
+    if (dark) rows.push([`--pm-color-${k}`, css(v), css(dark)]);
   }
   return rows;
 }
@@ -124,15 +120,17 @@ function colorDeclarations(t: ResolvedTheme): string[] {
 /** The declarations a config's style options stand for. Nothing for what is not set, or is not a number or a colour. */
 export function styleDeclarations(options: StyleOptions & TuningOptions | StyleOptions & { [K in keyof TuningOptions]?: unknown }): string[] {
   const out: string[] = [];
-  const read = (group: StyleGroup, key: string) => (options[group] as Record<string, unknown> | undefined)?.[key];
+  const read = (group: StyleGroup, key: string): unknown => {
+    const set: unknown = options[group];
+    return isRecord(set) ? set[key] : undefined;
+  };
   for (const c of STYLE_CONTROLS) {
     const value = controlValue(c, read(c.group, c.key));
     if (value !== undefined) out.push(`${c.token}: ${value};`);
   }
   for (const c of STYLE_COLORS) {
-    const value = read(c.group, c.key);
-    if (value === undefined || value === null || value === '') continue;
-    try { out.push(`${c.token}: ${css(parseColor(value as Parameters<typeof parseColor>[0]))};`); } catch { /* not a colour: left out */ }
+    const value = colorOf(read(c.group, c.key));
+    if (value) out.push(`${c.token}: ${css(value)};`);
   }
   return out;
 }
@@ -152,7 +150,7 @@ export const MOTION_SCALE = { none: 0, reduced: 0.5, full: 1 } as const satisfie
  * Every motion level, for option lists.
  * @deprecated Since 0.10, removed in 1.0: motion is a number.
  */
-export const MOTION_LEVELS = Object.keys(MOTION_SCALE) as MotionLevel[];
+export const MOTION_LEVELS = keysOf(MOTION_SCALE);
 
 export interface BuildOptions {
   /** Wrap output in `@layer pm.themes` (default true). */
@@ -169,7 +167,7 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
   const config: ThemeConfig = { ...DEFAULT_THEME, ...input, typography: { ...DEFAULT_THEME.typography, ...input.typography } };
   const { layer = true, includeSurfaces = true, selector = ':root' } = opts;
   const themes = resolveThemes(config);
-  const [root, ...named] = themes as [ResolvedTheme, ...ResolvedTheme[]];
+  const [root, ...named] = themes;
   const typo = config.typography ?? {};
 
   const rootDecls = [
@@ -321,9 +319,9 @@ export const TUNED_SCOPES = '[data-theme], [data-surface], [data-tune], [data-ra
  */
 export function tuningOptions(config: Pick<ThemeConfig, 'radius' | 'density' | 'motion' | 'space' | 'typography' | 'icon'>): TuningOptions {
   const { radius, density, motion } = config;
-  const r = isNumber(radius) ? { base: radius } : typeof radius === 'string' ? (RADIUS_ALIASES as Record<string, TuningOptions['radius']>)[radius] : radius;
-  const dens = isNumber(density) ? density : typeof density === 'string' ? (DENSITY_PRESETS as Record<string, number>)[density] : undefined;
-  const speed = isNumber(motion) ? motion : typeof motion === 'string' ? (MOTION_SCALE as Record<string, number>)[motion] : motion?.speed;
+  const r = isNumber(radius) ? { base: radius } : typeof radius === 'string' ? entryOf<TuningOptions['radius']>(RADIUS_ALIASES, radius) : radius;
+  const dens = isNumber(density) ? density : typeof density === 'string' ? entryOf(DENSITY_PRESETS, density) : undefined;
+  const speed = isNumber(motion) ? motion : typeof motion === 'string' ? entryOf(MOTION_SCALE, motion) : motion?.speed;
   const spring = typeof motion === 'object' ? motion.spring : undefined;
   const { scale, base, headingWeight, bodyLeading, headingLeading, tracking, headingTracking, code } = config.typography ?? {};
   const out: TuningOptions = {
@@ -346,7 +344,7 @@ function presetAttributesCss(): string {
   // data-motion is the visitor's own setting: reduced and none also stop movement (only fades remain, or nothing).
   const m = Object.entries(MOTION_SCALE).map(([k, v]) => `${attrSelector(`[data-motion="${k}"]`)} { ${paramDecls({ motion: { speed: v } })} --pm-motion-moves: ${k === 'full' ? 1 : 0}; }`);
   // Font pairings: data-font on any element switches every family below it (and its own text).
-  const f = Object.keys(FONT_PAIRINGS).map((k) => `${attrSelector(`[data-font="${k}"]`)} { ${pairingDeclarations(k as FontPairingId).join(' ')} }`);
+  const f = keysOf(FONT_PAIRINGS).map((k) => `${attrSelector(`[data-font="${k}"]`)} { ${pairingDeclarations(k).join(' ')} }`);
   // data-current-mark on any element: how the navigation in it marks where you are (see theme/current.ts).
   const c = [
     ...CURRENT_MARK_NAMES.map((k) => `${attrSelector(`[data-current-mark="${k}"]`)} { ${currentSwitchDeclarations(k).join(' ')} }`),

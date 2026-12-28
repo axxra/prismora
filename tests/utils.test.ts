@@ -76,6 +76,7 @@ test('hotkey: modifier shortcuts, sequences, symbols; plain keys wait while typi
       u.hotkey('?', () => w.log.push('help')),
       u.hotkey('n, shift+n', (e) => w.log.push(e.shiftKey ? 'new window' : 'new')),
       u.hotkey('escape', () => w.log.push('escape')),
+      u.hotkey('mod++', () => w.log.push('larger')),
     ];
   });
   await page.keyboard.press('Control+k');
@@ -92,10 +93,14 @@ test('hotkey: modifier shortcuts, sequences, symbols; plain keys wait while typi
   await page.keyboard.press('Control+k');
   await page.keyboard.press('Escape');
   expect((await log()).slice(5)).toEqual(['palette', 'escape']);
+  // The plus key itself.
+  await page.keyboard.press('Control++');
+  expect((await log()).splice(7)).toEqual(['larger']);
   await page.evaluate(() => { (document.activeElement as HTMLElement).blur(); for (const off of (window as unknown as { offs: (() => void)[] }).offs) off(); });
   await page.keyboard.press('Control+k');
-  expect(await log()).toHaveLength(7);
-  expect(await page.evaluate(() => [u.hotkeyLabel('mod+k'), u.hotkeyLabel('g o'), u.hotkeyLabel('shift+enter')])).toEqual(['Ctrl+K', 'G O', 'Shift+Enter']);
+  await page.keyboard.press('Control++');
+  expect(await log()).toHaveLength(8);
+  expect(await page.evaluate(() => [u.hotkeyLabel('mod+k'), u.hotkeyLabel('g o'), u.hotkeyLabel('shift+enter'), u.hotkeyLabel('mod++'), u.hotkeyLabel('+')])).toEqual(['Ctrl+K', 'G O', 'Shift+Enter', 'Ctrl++', '+']);
 });
 
 test('copyText writes to the clipboard', async () => {

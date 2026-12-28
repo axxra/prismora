@@ -31,9 +31,9 @@
   }
 
   let { ref = $bindable(), children, onPmMove, onPmSelect, onPmAdd, ...rest }: Props = $props();
-  const handlePmMove = (e: Event) => { if (!ownEvent(e)) return; onPmMove?.(e as CustomEvent); };
-  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
-  const handlePmAdd = (e: Event) => { if (!ownEvent(e)) return; onPmAdd?.(e as CustomEvent); };
+  const handlePmMove = (e: CustomEvent<EventDetail<PmKanban, 'pm-move'>>) => { if (!ownEvent(e)) return; onPmMove?.(e); };
+  const handlePmSelect = (e: CustomEvent<EventDetail<PmKanban, 'pm-select'>>) => { if (!ownEvent(e)) return; onPmSelect?.(e); };
+  const handlePmAdd = (e: CustomEvent<EventDetail<PmKanban, 'pm-add'>>) => { if (!ownEvent(e)) return; onPmAdd?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { addable: 'addable', disabled: 'disabled', emptyText: 'empty-text', headingLevel: 'heading-level' };
   const out = $derived(split(rest, ATTR));

@@ -8993,7 +8993,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "MouseEvent"
+                    "text": "On<HTMLElement, MouseEvent>"
                   }
                 }
               ]
@@ -9040,7 +9040,7 @@
                 {
                   "name": "source",
                   "type": {
-                    "text": "EventTarget | null"
+                    "text": "HTMLElement"
                   }
                 }
               ],
@@ -9261,7 +9261,7 @@
               "type": {
                 "text": "string"
               },
-              "description": "`id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog.",
+              "description": "`id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog. An attribute alone: no property sets it.",
               "name": "form"
             },
             {
@@ -11403,7 +11403,7 @@
               "name": "#slide",
               "privacy": "private",
               "type": {
-                "text": "HTMLElement | undefined | undefined"
+                "text": "Element | undefined | undefined"
               }
             },
             {
@@ -11999,15 +11999,6 @@
             },
             {
               "kind": "field",
-              "name": "shadowRootOptions",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ ...PmFieldElement.shadowRootOptions, delegatesFocus: true }"
-            },
-            {
-              "kind": "field",
               "name": "transition",
               "privacy": "public",
               "type": {
@@ -12031,13 +12022,17 @@
             {
               "kind": "field",
               "name": "value",
-              "privacy": "public",
               "type": {
                 "text": "string"
               },
+              "privacy": "public",
               "description": "Value of the chosen option.",
               "default": "''",
-              "attribute": "value"
+              "attribute": "value",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
@@ -12064,56 +12059,76 @@
             {
               "kind": "field",
               "name": "placeholder",
-              "privacy": "public",
               "type": {
                 "text": "string"
               },
+              "privacy": "public",
               "description": "Shown while nothing is chosen.",
               "default": "'Select…'",
-              "attribute": "placeholder"
+              "attribute": "placeholder",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
               "name": "hint",
-              "privacy": "public",
               "type": {
                 "text": "string | undefined | undefined"
               },
+              "privacy": "public",
               "description": "Help text under the field.",
-              "attribute": "hint"
+              "attribute": "hint",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
               "name": "error",
-              "privacy": "public",
               "type": {
                 "text": "string | undefined | undefined"
               },
+              "privacy": "public",
               "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back.",
-              "attribute": "error"
+              "attribute": "error",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
               "name": "size",
-              "privacy": "public",
               "type": {
                 "text": "Size | undefined | undefined"
               },
+              "privacy": "public",
               "description": "Field size.",
               "attribute": "size",
-              "reflects": true
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
               "name": "required",
-              "privacy": "public",
               "type": {
                 "text": "boolean"
               },
+              "privacy": "public",
               "description": "The form cannot be submitted until a value is chosen.",
               "default": "false",
               "attribute": "required",
-              "reflects": true
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
@@ -12130,13 +12145,17 @@
             {
               "kind": "field",
               "name": "hideLabel",
-              "privacy": "public",
               "type": {
                 "text": "boolean"
               },
+              "privacy": "public",
               "description": "Hide the label visually; it stays the accessible name.",
               "default": "false",
-              "attribute": "hide-label"
+              "attribute": "hide-label",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
@@ -12162,16 +12181,6 @@
             },
             {
               "kind": "field",
-              "name": "_open",
-              "privacy": "public",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "attribute": "_open"
-            },
-            {
-              "kind": "field",
               "name": "_trail",
               "privacy": "public",
               "type": {
@@ -12190,42 +12199,6 @@
               },
               "description": "The option under the mouse: the highlighted one, and the columns stay as they are on the way to it.",
               "attribute": "_point"
-            },
-            {
-              "kind": "field",
-              "name": "field",
-              "type": {
-                "text": "FieldValidity"
-              },
-              "privacy": "protected",
-              "readonly": true,
-              "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.path.length && !this.off && !this.readonly, missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('button'), })",
-              "inheritedFrom": {
-                "name": "PmFieldElement",
-                "module": "src/components/field-element.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#default",
-              "privacy": "private",
-              "type": {
-                "text": "string | undefined | undefined"
-              },
-              "description": "The value when first connected (a move in the page is not a new default)."
-            },
-            {
-              "kind": "field",
-              "name": "#detach",
-              "privacy": "private",
-              "type": {
-                "text": "(() => void) | undefined | undefined"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "formResetCallback"
             },
             {
               "kind": "method",
@@ -12269,25 +12242,54 @@
               "readonly": true
             },
             {
-              "kind": "field",
-              "name": "#onFocusOut",
-              "privacy": "private"
+              "kind": "method",
+              "name": "answered",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Whether an option has the value.",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "method",
-              "name": "#open",
-              "privacy": "private"
+              "name": "begin",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "The list is about to open: where it starts.",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "method",
-              "name": "#close",
-              "privacy": "private",
+              "name": "closeList",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
               "parameters": [
                 {
                   "name": "focus",
                   "default": "false"
                 }
-              ]
+              ],
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "method",
@@ -12350,8 +12352,15 @@
             },
             {
               "kind": "field",
-              "name": "#onKey",
-              "privacy": "private"
+              "name": "onKey",
+              "type": {
+                "text": "(e: KeyboardEvent) => void"
+              },
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "method",
@@ -12385,6 +12394,187 @@
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "object"
+              },
+              "static": true,
+              "default": "{ ...PmFieldElement.shadowRootOptions, delegatesFocus: true }",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "_open",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_open",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "field",
+              "type": {
+                "text": "FieldValidity"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.answered(), missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.#button, })",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#default",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "The value when first connected (a move in the page is not a new default).",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#detach",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | undefined | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formResetCallback",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#button",
+              "privacy": "private",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#release",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#onFocusOut",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "openList",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "placeList",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "matchWidth",
+                  "default": "true"
+                }
+              ],
+              "description": "After a draw: the popup is under the button, or a sheet on a phone. Whether it is open.",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "trigger",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "[label, own]",
+                  "type": {
+                    "text": "[name: string, shown: boolean]"
+                  }
+                },
+                {
+                  "name": "list",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "active",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                },
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                },
+                {
+                  "name": "count",
+                  "default": "nothing",
+                  "type": {
+                    "text": "unknown"
+                  }
+                }
+              ],
+              "description": "The label, and the button with the choice. `list` is the id of what it opens, `active` that of the option the keys are at.",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
               }
             },
             {
@@ -13077,14 +13267,6 @@
               "fieldName": "hideLabel"
             },
             {
-              "name": "_open",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_open"
-            },
-            {
               "name": "_trail",
               "type": {
                 "text": "string[]"
@@ -13100,6 +13282,18 @@
               },
               "description": "The option under the mouse: the highlighted one, and the columns stay as they are on the way to it.",
               "fieldName": "_point"
+            },
+            {
+              "name": "_open",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_open",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "name": "readonly",
@@ -13188,8 +13382,8 @@
             }
           ],
           "superclass": {
-            "name": "PmFieldElement",
-            "module": "/src/components/field-element"
+            "name": "PmNestedPicker",
+            "module": "/src/nested-picker"
           },
           "tagName": "pm-cascader",
           "customElement": true
@@ -21831,7 +22025,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "PointerEvent"
+                    "text": "On<HTMLElement, PointerEvent>"
                   }
                 }
               ]
@@ -23483,7 +23677,7 @@
               "kind": "field",
               "name": "#remote",
               "privacy": "private",
-              "default": "new RemoteRequest<string, ComboboxOption[]>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, { query, q: query }), ctx.signal); const list = pick(data, this.optionsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at \"${this.optionsPath}\"` : ''} in the search response`); return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item))); }, done: (options, query) => { this.#loadedFor = query; this.options = options; this.emit('pm-load', { query, options }); }, failed: (error, query) => { this.#entered = ''; this.emit('pm-load-error', { query, error }); }, })"
+              "default": "new RemoteRequest<string, ComboboxOption[]>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src ?? '', { query, q: query }), ctx.signal); const list = pick(data, this.optionsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at \"${this.optionsPath}\"` : ''} in the search response`); return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item))); }, done: (options, query) => { this.#loadedFor = query; this.options = options; this.emit('pm-load', { query, options }); }, failed: (error, query) => { this.#entered = ''; this.emit('pm-load-error', { query, error }); }, })"
             },
             {
               "kind": "field",
@@ -23845,7 +24039,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLInputElement>"
                   }
                 }
               ]
@@ -25640,7 +25834,7 @@
               "name": "#returnFocus",
               "privacy": "private",
               "type": {
-                "text": "HTMLElement | null | undefined | undefined"
+                "text": "(Element & Partial<HTMLOrSVGElement>) | null | undefined | undefined"
               }
             },
             {
@@ -25661,7 +25855,7 @@
               "kind": "field",
               "name": "#search",
               "privacy": "private",
-              "default": "new RemoteRequest<string, CommandItem[]>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, { query, q: query }), ctx.signal); const list = pick(data, this.itemsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.itemsPath ? ` at \"${this.itemsPath}\"` : ''} in the search response`); return list.map((item) => this.mapItem?.(item) ?? this.#toItem(item)); }, done: (items, query) => { this._remote = items; this.emit('pm-load', { query, items }); }, // What is there answers another text. failed: (error, query) => { this._remote = []; this.emit('pm-load-error', { query, error }); }, })"
+              "default": "new RemoteRequest<string, CommandItem[]>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src ?? '', { query, q: query }), ctx.signal); const list = pick(data, this.itemsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.itemsPath ? ` at \"${this.itemsPath}\"` : ''} in the search response`); return list.map((item) => this.mapItem?.(item) ?? this.#toItem(item)); }, done: (items, query) => { this._remote = items; this.emit('pm-load', { query, items }); }, // What is there answers another text. failed: (error, query) => { this._remote = []; this.emit('pm-load-error', { query, error }); }, })"
             },
             {
               "kind": "method",
@@ -26723,7 +26917,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLInputElement>"
                   }
                 },
                 {
@@ -29634,7 +29828,7 @@
               "kind": "field",
               "name": "#remote",
               "privacy": "private",
-              "default": "new RemoteRequest<DataTableQuery, { rows: R[]; total?: number | undefined; totals: ReadonlyMap<string, unknown> | undefined }>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, queryParams(query), true), ctx.signal); const array = Array.isArray(data); const list = this.rowsPath ? pick(data, this.rowsPath) : array ? data : pick(data, 'rows') ?? pick(data, 'data') ?? pick(data, 'items'); if (!Array.isArray(list)) throw new Error(`Expected rows${this.rowsPath ? ` at \"${this.rowsPath}\"` : ''} in the server response`); const total = Number(this.totalPath ? pick(data, this.totalPath) : array ? undefined : pick(data, 'total') ?? pick(data, 'count')); const sent = array ? undefined : pick(data, 'aggregates'); return { rows: list.map((item) => (this.mapRow ? this.mapRow(item) : item as R)), total: Number.isFinite(total) ? total : undefined, totals: sent && typeof sent === 'object' ? new Map(Object.entries(sent)) : undefined, }; }, done: ({ rows, total, totals }, query) => { this.rows = rows; this.total = total; this.#totals = totals; this.emit('pm-load', { query, rows, total }); }, failed: (error, query) => this.emit('pm-load-error', { query, error }), })"
+              "default": "new RemoteRequest<DataTableQuery, { rows: R[]; total?: number | undefined; totals: ReadonlyMap<string, unknown> | undefined }>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src ?? '', queryParams(query), true), ctx.signal); const array = Array.isArray(data); const list = this.rowsPath ? pick(data, this.rowsPath) : array ? data : pick(data, 'rows') ?? pick(data, 'data') ?? pick(data, 'items'); if (!Array.isArray(list)) throw new Error(`Expected rows${this.rowsPath ? ` at \"${this.rowsPath}\"` : ''} in the server response`); const total = Number(this.totalPath ? pick(data, this.totalPath) : array ? undefined : pick(data, 'total') ?? pick(data, 'count')); const sent = array ? undefined : pick(data, 'aggregates'); return { rows: list.map((item) => (this.mapRow ? this.mapRow(item) : item)), total: Number.isFinite(total) ? total : undefined, totals: sent && typeof sent === 'object' ? new Map(Object.entries(sent)) : undefined, }; }, done: ({ rows, total, totals }, query) => { this.rows = rows; this.total = total; this.#totals = totals; this.emit('pm-load', { query, rows, total }); }, failed: (error, query) => this.emit('pm-load-error', { query, error }), })"
             },
             {
               "kind": "field",
@@ -30486,7 +30680,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "PointerEvent"
+                    "text": "On<HTMLElement, PointerEvent>"
                   }
                 },
                 {
@@ -30615,7 +30809,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "KeyboardEvent"
+                    "text": "On<HTMLElement, KeyboardEvent>"
                   }
                 }
               ]
@@ -30996,7 +31190,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLElement>"
                   }
                 }
               ]
@@ -37099,59 +37293,18 @@
             },
             {
               "kind": "field",
+              "name": "#ui",
+              "privacy": "private",
+              "type": {
+                "text": "Parts | undefined"
+              },
+              "description": "What it is made of, from the moment it is in the page."
+            },
+            {
+              "kind": "field",
               "name": "#area",
               "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#box",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#bar",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#linkRow",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#label",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#hint",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#error",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLElement | undefined | undefined"
-              }
+              "readonly": true
             },
             {
               "kind": "field",
@@ -37551,6 +37704,12 @@
               "privacy": "private",
               "parameters": [
                 {
+                  "name": "area",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
                   "name": "html",
                   "type": {
                     "text": "string"
@@ -37652,7 +37811,7 @@
                 {
                   "name": "tool",
                   "type": {
-                    "text": "Tool"
+                    "text": "Tool | undefined"
                   }
                 }
               ]
@@ -40156,7 +40315,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "PointerEvent"
+                    "text": "On<HTMLElement, PointerEvent>"
                   }
                 }
               ]
@@ -40169,7 +40328,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "PointerEvent"
+                    "text": "On<HTMLElement, PointerEvent>"
                   }
                 }
               ]
@@ -40194,7 +40353,7 @@
               "type": {
                 "text": "object"
               },
-              "default": "{ handleEvent: (e: WheelEvent) => { const c = this._crop; if (!c) return; e.preventDefault(); const box = (e.currentTarget as HTMLElement).getBoundingClientRect(); this.#setView(zoomTo(c.view, c.view.scale * Math.exp(-e.deltaY / 500), c.img, c.frame, { x: e.clientX - box.left, y: e.clientY - box.top })); }, passive: false, }"
+              "default": "{ handleEvent: (e: On<HTMLElement, WheelEvent>) => { const c = this._crop; if (!c) return; e.preventDefault(); const box = e.currentTarget.getBoundingClientRect(); this.#setView(zoomTo(c.view, c.view.scale * Math.exp(-e.deltaY / 500), c.img, c.frame, { x: e.clientX - box.left, y: e.clientY - box.top })); }, passive: false, }"
             },
             {
               "kind": "method",
@@ -40273,7 +40432,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLInputElement>"
                   }
                 }
               ]
@@ -41332,7 +41491,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLInputElement>"
                   }
                 }
               ]
@@ -46397,7 +46556,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<HTMLInputElement>"
                   }
                 }
               ],
@@ -48293,7 +48452,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "Event"
+                    "text": "On<Element>"
                   }
                 },
                 {
@@ -48778,8 +48937,7 @@
         },
         {
           "kind": "variable",
-          "name": "column",
-          "default": "best.dataset['column']!"
+          "name": "column"
         },
         {
           "kind": "variable",
@@ -49846,7 +50004,7 @@
               "type": {
                 "text": "object"
               },
-              "default": "{ handleEvent: (e: Event) => { if (this.#swiped) { this.#swiped = false; e.preventDefault(); e.stopPropagation(); return; } if ((e.target as Element).closest?.('.pm-list-more')) { e.stopPropagation(); // The row under it does nothing with this click. const sides = (['end', 'start'] as const).filter((side) => this.#width(side)); this.open = sides[this.open ? sides.indexOf(this.open) + 1 : 0] ?? null; } else if ((e.target as Element).closest?.('[slot^=\"swipe-\"]')) queueMicrotask(() => this.close()); // A tap on an open row closes it instead of activating it. else if (this.open) { e.preventDefault(); e.stopPropagation(); this.close(); } }, capture: true, }"
+              "default": "{ handleEvent: (e: Event) => { if (this.#swiped) { this.#swiped = false; e.preventDefault(); e.stopPropagation(); return; } if (closestTarget(e, '.pm-list-more')) { e.stopPropagation(); // The row under it does nothing with this click. const sides = (['end', 'start'] as const).filter((side) => this.#width(side)); this.open = sides[this.open ? sides.indexOf(this.open) + 1 : 0] ?? null; } else if (closestTarget(e, '[slot^=\"swipe-\"]')) queueMicrotask(() => this.close()); // A tap on an open row closes it instead of activating it. else if (this.open) { e.preventDefault(); e.stopPropagation(); this.close(); } }, capture: true, }"
             },
             {
               "kind": "method",
@@ -51100,7 +51258,7 @@
                 {
                   "name": "item",
                   "type": {
-                    "text": "Element | null"
+                    "text": "Element"
                   }
                 }
               ],
@@ -52902,7 +53060,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "MouseEvent"
+                    "text": "On<HTMLElement, MouseEvent>"
                   }
                 },
                 {
@@ -58970,7 +59128,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "InputEvent"
+                    "text": "On<HTMLInputElement>"
                   }
                 }
               ]
@@ -59027,7 +59185,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "FocusEvent"
+                    "text": "On<HTMLInputElement, FocusEvent>"
                   }
                 }
               ],
@@ -66986,7 +67144,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "MouseEvent"
+                    "text": "On<HTMLElement, MouseEvent>"
                   }
                 }
               ]
@@ -69789,7 +69947,7 @@
               "kind": "field",
               "name": "#remote",
               "privacy": "private",
-              "default": "new RemoteRequest<null, (SelectOption & { group?: string | undefined })[]>(this, { run: async (_q, ctx) => { const data = this.loader ? await this.loader(ctx) : await fetchJson(this.src!, ctx.signal); const list = pick(data, this.optionsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at \"${this.optionsPath}\"` : ''} of options`); return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item))); }, done: (opts) => { const groups = new Map<string | undefined, SelectOption[]>(); for (const o of opts) { if (!groups.has(o.group)) groups.set(o.group, []); groups.get(o.group)!.push(o); } this.options = [...groups].flatMap(([g, list]): NonNullable<PmSelect['options']> => (g ? [{ group: g, options: list }] : list)); this.emit('pm-load', { options: opts }); }, failed: (error) => this.emit('pm-load-error', { error }), })"
+              "default": "new RemoteRequest<null, (SelectOption & { group?: string | undefined })[]>(this, { run: async (_q, ctx) => { const data = this.loader ? await this.loader(ctx) : await fetchJson(this.src ?? '', ctx.signal); const list = pick(data, this.optionsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at \"${this.optionsPath}\"` : ''} of options`); return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item))); }, done: (opts) => { const groups = new Map<string | undefined, SelectOption[]>(); for (const o of opts) { const group = groups.get(o.group); if (group) group.push(o); else groups.set(o.group, [o]); } this.options = [...groups].flatMap(([g, list]): NonNullable<PmSelect['options']> => (g ? [{ group: g, options: list }] : list)); this.emit('pm-load', { options: opts }); }, failed: (error) => this.emit('pm-load-error', { error }), })"
             },
             {
               "kind": "method",
@@ -69882,7 +70040,7 @@
               "kind": "field",
               "name": "#picker",
               "privacy": "private",
-              "default": "new ListPicker(this as never, { options: () => this.#options.map((o) => ({ ...o, hint: o.group })), value: () => this.#shown?.value, choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); }, label: () => this.label ?? this.placeholder ?? msg(this, 'Options'), searchable: () => this.#options.length > 12, })"
+              "default": "new ListPicker(this, { options: () => this.#options.map((o) => ({ ...o, hint: o.group })), value: () => this.#shown?.value, choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); }, label: () => this.label ?? this.placeholder ?? msg(this, 'Options'), searchable: () => this.#options.length > 12, })"
             },
             {
               "kind": "method",
@@ -72123,7 +72281,7 @@
                 {
                   "name": "ctx",
                   "type": {
-                    "text": "CanvasRenderingContext2D"
+                    "text": "CanvasRenderingContext2D | null"
                   }
                 },
                 {
@@ -72160,6 +72318,12 @@
                 }
               },
               "parameters": [
+                {
+                  "name": "pad",
+                  "type": {
+                    "text": "Element"
+                  }
+                },
                 {
                   "name": "e",
                   "type": {
@@ -76099,7 +76263,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "PointerEvent"
+                    "text": "On<HTMLElement, PointerEvent>"
                   }
                 }
               ]
@@ -84843,7 +85007,7 @@
                 {
                   "name": "e",
                   "type": {
-                    "text": "KeyboardEvent"
+                    "text": "On<HTMLElement, KeyboardEvent>"
                   }
                 }
               ]
@@ -89417,7 +89581,7 @@
               "name": "#trigger",
               "privacy": "private",
               "type": {
-                "text": "HTMLElement | null"
+                "text": "Element | null"
               },
               "default": "null"
             },
@@ -89474,7 +89638,7 @@
                 {
                   "name": "t",
                   "type": {
-                    "text": "HTMLElement"
+                    "text": "Element"
                   }
                 }
               ],
@@ -91108,15 +91272,6 @@
             },
             {
               "kind": "field",
-              "name": "shadowRootOptions",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ ...PmFieldElement.shadowRootOptions, delegatesFocus: true }"
-            },
-            {
-              "kind": "field",
               "name": "transition",
               "privacy": "public",
               "type": {
@@ -91140,13 +91295,17 @@
             {
               "kind": "field",
               "name": "value",
-              "privacy": "public",
               "type": {
                 "text": "string"
               },
+              "privacy": "public",
               "description": "The chosen value; with `multiple`, the ticked items (the ones without children) joined with commas.",
               "default": "''",
-              "attribute": "value"
+              "attribute": "value",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
@@ -91185,56 +91344,76 @@
             {
               "kind": "field",
               "name": "placeholder",
-              "privacy": "public",
               "type": {
                 "text": "string"
               },
+              "privacy": "public",
               "description": "Shown while nothing is chosen.",
               "default": "'Select…'",
-              "attribute": "placeholder"
+              "attribute": "placeholder",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
               "name": "hint",
-              "privacy": "public",
               "type": {
                 "text": "string | undefined | undefined"
               },
+              "privacy": "public",
               "description": "Help text under the field.",
-              "attribute": "hint"
+              "attribute": "hint",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
               "name": "error",
-              "privacy": "public",
               "type": {
                 "text": "string | undefined | undefined"
               },
+              "privacy": "public",
               "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back.",
-              "attribute": "error"
+              "attribute": "error",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
               "name": "size",
-              "privacy": "public",
               "type": {
                 "text": "Size | undefined | undefined"
               },
+              "privacy": "public",
               "description": "Field size.",
               "attribute": "size",
-              "reflects": true
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
               "name": "required",
-              "privacy": "public",
               "type": {
                 "text": "boolean"
               },
+              "privacy": "public",
               "description": "The form cannot be submitted until something is chosen.",
               "default": "false",
               "attribute": "required",
-              "reflects": true
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
@@ -91251,13 +91430,17 @@
             {
               "kind": "field",
               "name": "hideLabel",
-              "privacy": "public",
               "type": {
                 "text": "boolean"
               },
+              "privacy": "public",
               "description": "Hide the label visually; it stays the accessible name.",
               "default": "false",
-              "attribute": "hide-label"
+              "attribute": "hide-label",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "field",
@@ -91280,16 +91463,6 @@
               "description": "Start with every branch open.",
               "default": "false",
               "attribute": "expand-all"
-            },
-            {
-              "kind": "field",
-              "name": "_open",
-              "privacy": "public",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "attribute": "_open"
             },
             {
               "kind": "field",
@@ -91323,38 +91496,6 @@
             },
             {
               "kind": "field",
-              "name": "field",
-              "type": {
-                "text": "FieldValidity"
-              },
-              "privacy": "protected",
-              "readonly": true,
-              "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.#shown().length, missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('button'), })",
-              "inheritedFrom": {
-                "name": "PmFieldElement",
-                "module": "src/components/field-element.ts"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#default",
-              "privacy": "private",
-              "type": {
-                "text": "string | undefined | undefined"
-              },
-              "description": "The value when first connected (a move in the page is not a new default)."
-            },
-            {
-              "kind": "field",
-              "name": "#detach",
-              "privacy": "private",
-              "type": {
-                "text": "(() => void) | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
               "name": "values",
               "privacy": "public",
               "type": {
@@ -91368,10 +91509,6 @@
               "privacy": "private",
               "default": "new ValueList()",
               "description": "The ticked items behind `value`: kept as a list, so a value that holds a comma stays one."
-            },
-            {
-              "kind": "method",
-              "name": "formResetCallback"
             },
             {
               "kind": "method",
@@ -91395,11 +91532,6 @@
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
               }
-            },
-            {
-              "kind": "field",
-              "name": "#onFocusOut",
-              "privacy": "private"
             },
             {
               "kind": "field",
@@ -91480,8 +91612,33 @@
             },
             {
               "kind": "method",
-              "name": "#open",
-              "privacy": "private"
+              "name": "answered",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Whether an option has the value.",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "begin",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "The list is about to open: where it starts.",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "method",
@@ -91509,14 +91666,23 @@
             },
             {
               "kind": "method",
-              "name": "#close",
-              "privacy": "private",
+              "name": "closeList",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
               "parameters": [
                 {
                   "name": "focus",
                   "default": "false"
                 }
-              ]
+              ],
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "method",
@@ -91572,8 +91738,15 @@
             },
             {
               "kind": "field",
-              "name": "#onKey",
-              "privacy": "private"
+              "name": "onKey",
+              "type": {
+                "text": "(e: KeyboardEvent) => void"
+              },
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "kind": "method",
@@ -91588,6 +91761,187 @@
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "object"
+              },
+              "static": true,
+              "default": "{ ...PmFieldElement.shadowRootOptions, delegatesFocus: true }",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "_open",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_open",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "field",
+              "type": {
+                "text": "FieldValidity"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.answered(), missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.#button, })",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#default",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "The value when first connected (a move in the page is not a new default).",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#detach",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | undefined | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formResetCallback",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#button",
+              "privacy": "private",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#release",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#onFocusOut",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "openList",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "placeList",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "matchWidth",
+                  "default": "true"
+                }
+              ],
+              "description": "After a draw: the popup is under the button, or a sheet on a phone. Whether it is open.",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "trigger",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "[label, own]",
+                  "type": {
+                    "text": "[name: string, shown: boolean]"
+                  }
+                },
+                {
+                  "name": "list",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "active",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                },
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                },
+                {
+                  "name": "count",
+                  "default": "nothing",
+                  "type": {
+                    "text": "unknown"
+                  }
+                }
+              ],
+              "description": "The label, and the button with the choice. `list` is the id of what it opens, `active` that of the option the keys are at.",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
               }
             },
             {
@@ -92292,14 +92646,6 @@
               "fieldName": "hideLabel"
             },
             {
-              "name": "_open",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_open"
-            },
-            {
               "name": "_expanded",
               "type": {
                 "text": "string[]"
@@ -92322,6 +92668,18 @@
               },
               "default": "''",
               "fieldName": "_query"
+            },
+            {
+              "name": "_open",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_open",
+              "inheritedFrom": {
+                "name": "PmNestedPicker",
+                "module": "src/nested-picker.ts"
+              }
             },
             {
               "name": "readonly",
@@ -92410,8 +92768,8 @@
             }
           ],
           "superclass": {
-            "name": "PmFieldElement",
-            "module": "/src/components/field-element"
+            "name": "PmNestedPicker",
+            "module": "/src/nested-picker"
           },
           "tagName": "pm-tree-select",
           "customElement": true
@@ -97378,7 +97736,7 @@
             {
               "name": "key",
               "type": {
-                "text": "ContextAttr"
+                "text": "string"
               }
             },
             {
@@ -97402,7 +97760,7 @@
             {
               "name": "ctor",
               "type": {
-                "text": "typeof SafeHTMLElement"
+                "text": "typeof SafeHTMLElement & { observedAttributes?: readonly string[] }"
               }
             },
             {
@@ -97471,6 +97829,970 @@
           "declaration": {
             "name": "contextAttributes",
             "module": "src/light-element.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/nested-picker.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A field whose button opens a list of nested options (cascader, tree select): its label, the button with the choice,\nand the popup that opens and closes. What is in the list, and the keys that move in it, are the element's own.",
+          "name": "PmNestedPicker",
+          "members": [
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "object"
+              },
+              "static": true,
+              "default": "{ ...PmFieldElement.shadowRootOptions, delegatesFocus: true }"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "hint",
+              "type": {
+                "text": "string | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "string | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "Size | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "hideLabel",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "_open",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_open"
+            },
+            {
+              "kind": "field",
+              "name": "field",
+              "type": {
+                "text": "FieldValidity"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.answered(), missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.#button, })",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#default",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "The value when first connected (a move in the page is not a new default)."
+            },
+            {
+              "kind": "field",
+              "name": "#detach",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | undefined | undefined"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "answered",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Whether an option has the value."
+            },
+            {
+              "kind": "method",
+              "name": "begin",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "The list is about to open: where it starts."
+            },
+            {
+              "kind": "field",
+              "name": "onKey",
+              "type": {
+                "text": "(e: KeyboardEvent) => void"
+              },
+              "privacy": "protected"
+            },
+            {
+              "kind": "method",
+              "name": "formResetCallback"
+            },
+            {
+              "kind": "field",
+              "name": "#button",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#release",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onFocusOut",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "openList",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "closeList",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "focus",
+                  "default": "false"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "placeList",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "matchWidth",
+                  "default": "true"
+                }
+              ],
+              "description": "After a draw: the popup is under the button, or a sheet on a phone. Whether it is open."
+            },
+            {
+              "kind": "method",
+              "name": "trigger",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "[label, own]",
+                  "type": {
+                    "text": "[name: string, shown: boolean]"
+                  }
+                },
+                {
+                  "name": "list",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "active",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                },
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                },
+                {
+                  "name": "count",
+                  "default": "nothing",
+                  "type": {
+                    "text": "unknown"
+                  }
+                }
+              ],
+              "description": "The label, and the button with the choice. `list` is the id of what it opens, `active` that of the option the keys are at."
+            },
+            {
+              "kind": "field",
+              "name": "formAssociated",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "readonly",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Focusable and submitted, but the user cannot change the value.",
+              "default": "false",
+              "attribute": "readonly",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "internals",
+              "type": {
+                "text": "ElementInternals"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#kept",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "labels",
+              "type": {
+                "text": "NodeList"
+              },
+              "description": "The page's own `<label>` elements for the field, as on a native one.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "named",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "[name: string, shown: boolean]"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "label",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                },
+                {
+                  "name": "start",
+                  "optional": true,
+                  "type": {
+                    "text": "MessageKey"
+                  }
+                }
+              ],
+              "description": "What the field is called, and whether it shows that itself: its `label`, else what the page calls it (which stands in\nthe page), else the word it starts with.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "syncFormValue",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Write what the form sends now. It is read before the draw too, when a script has set the value.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formStateRestoreCallback",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "state",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "reason",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Back or a reload: the browser gives back what it kept of the field.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "restore",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "_text",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Take the text that `setFormValue` gave the browser to keep. A control whose value is no text has nothing to take.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "setFormValue",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string | FormData | null"
+                  }
+                },
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "What the form sends, and the text that stands for it in the tab's history.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "form",
+              "type": {
+                "text": "HTMLFormElement | null"
+              },
+              "description": "The form this control belongs to.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "validity",
+              "type": {
+                "text": "ValidityState"
+              },
+              "description": "Validity of the current value (`valueMissing` when required and empty, `customError` with `error`).",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "validationMessage",
+              "type": {
+                "text": "string"
+              },
+              "description": "The message the browser would show for the current problem (empty when valid).",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "willValidate",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "False when the control is not checked on submit (disabled, or outside a form that validates).",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "checkValidity",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "True when the value is valid. Does not show a message.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "reportValidity",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Check the value, show the error state and let the browser report the problem.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "validate",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Check the value and show the error state now (as after an interaction), without the browser's popup.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "''",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "themed",
+              "type": {
+                "text": "readonly string[]"
+              },
+              "static": true,
+              "default": "[]",
+              "description": "The props besides the context ones that a theme may give a default (`components: { tabs: { variant: 'pills' } }`).\nEach is mirrored, as written or from the theme, to `data-<prop>` on the host, and every style (the element's own\nand the page's) keys on that and never on the written attribute: a default from the theme draws exactly as the\nsame value written on the element.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "themedValue",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "What a themed prop is: as written on the element, else the theme's default for it (see `themed`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "_open",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_open"
+            },
+            {
+              "name": "readonly",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Focusable and submitted, but the user cannot change the value.",
+              "default": "false",
+              "fieldName": "readonly",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmFieldElement",
+            "module": "/src/components/field-element"
+          },
+          "events": [
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmNestedPicker",
+          "declaration": {
+            "name": "PmNestedPicker",
+            "module": "src/nested-picker.ts"
           }
         }
       ]

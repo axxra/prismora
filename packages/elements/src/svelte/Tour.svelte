@@ -26,9 +26,9 @@
   }
 
   let { ref = $bindable(), children, onPmStep, onPmFinish, onPmSkip, ...rest }: Props = $props();
-  const handlePmStep = (e: Event) => { if (!ownEvent(e)) return; onPmStep?.(e as CustomEvent); };
-  const handlePmFinish = (e: Event) => { if (!ownEvent(e)) return; onPmFinish?.(e as CustomEvent); };
-  const handlePmSkip = (e: Event) => { if (!ownEvent(e)) return; onPmSkip?.(e as CustomEvent); };
+  const handlePmStep = (e: CustomEvent<EventDetail<PmTour, 'pm-step'>>) => { if (!ownEvent(e)) return; onPmStep?.(e); };
+  const handlePmFinish = (e: CustomEvent<EventDetail<PmTour, 'pm-finish'>>) => { if (!ownEvent(e)) return; onPmFinish?.(e); };
+  const handlePmSkip = (e: CustomEvent<EventDetail<PmTour, 'pm-skip'>>) => { if (!ownEvent(e)) return; onPmSkip?.(e); };
   let element: PmTour | undefined = $state();
   $effect(() => { ref = element; return () => { ref = undefined; }; });
   let shown: Given = { props: {}, all: {} };

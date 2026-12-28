@@ -1,26 +1,27 @@
 /** The project's theme config and prismora.json, as the commands read them. */
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import * as nodeModule from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type ThemeConfig, parseThemeConfig } from '@prismora/elements/theme';
 import { configWarnings } from '@prismora/mcp/tools';
 import { CliError, flags } from './command';
 import { plain } from './files';
-import { CONFIG_FILES, type Settings, savedSettings, settingsOf } from './init';
+import { CONFIG_FILES, type Settings, canReadTs, savedSettings, settingsOf } from './init';
 
 /** TypeScript → JavaScript for config files: Bun's transpiler, else Node's built-in type stripping (22.13+). */
-async function stripTypes(code: string, file: string): Promise<string> {
-  const bun = (globalThis as { Bun?: { Transpiler: new (o: { loader: 'ts' }) => { transformSync(c: string): string } } }).Bun;
-  if (bun) return new bun.Transpiler({ loader: 'ts' }).transformSync(code);
-  const mod = (await import('node:module')) as { stripTypeScriptTypes?: (c: string) => string };
-  if (mod.stripTypeScriptTypes) {
+function stripTypes(code: string, file: string): string {
+  if (typeof Bun !== 'undefined') return new Bun.Transpiler({ loader: 'ts' }).transformSync(code);
+  if (canReadTs()) {
     // Node marks stripTypeScriptTypes experimental and prints a warning on first use; it is not actionable for users.
     const emit = process.emitWarning;
-    process.emitWarning = ((w: string | Error, ...rest: unknown[]) => {
-      if (String((w as Error)?.message ?? w).includes('stripTypeScriptTypes')) return;
-      (emit as (...a: unknown[]) => void).call(process, w, ...rest);
-    }) as typeof process.emitWarning;
-    try { return mod.stripTypeScriptTypes(code); } finally { process.emitWarning = emit; }
+    process.emitWarning = new Proxy(emit, {
+      apply(target, self, args: unknown[]) {
+        const [w] = args;
+        if (!String(w instanceof Error ? w.message : w).includes('stripTypeScriptTypes')) Reflect.apply(target, self, args);
+      },
+    });
+    try { return nodeModule.stripTypeScriptTypes(code); } finally { process.emitWarning = emit; }
   }
   throw new CliError(`Reading ${file} needs Node 22.13+ (or Bun). Use prismora.theme.mjs or .json on older Node.`);
 }
@@ -36,7 +37,7 @@ async function importConfig(path: string, file: string): Promise<ThemeConfig | u
   let code = readFileSync(path, 'utf8')
     .replace(/import\s+type\s[^;]+from\s*(['"])@prismora\/(?:elements\/)?theme\1;?/g, '')
     .replace(/import\s*\{\s*defineTheme\s*(,\s*type\s+\w+\s*)*\}\s*from\s*(['"])@prismora\/(?:elements\/)?theme\2;?/, 'const defineTheme = (c) => c;');
-  if (/\.[cm]?tsx?$/.test(path)) code = await stripTypes(code, file);
+  if (/\.[cm]?tsx?$/.test(path)) code = stripTypes(code, file);
   const temp = join(dirname(path), `.prismora-config-${process.pid}-${Date.now()}.mjs`);
   writeFileSync(temp, code);
   try {

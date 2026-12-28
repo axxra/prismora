@@ -3,16 +3,17 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTable } from '@prismora/elements/table';
+  import type { AnyRow, RowOf } from '../own';
   import '#element/table';
   import { give, ownEvent, split, type Given } from './props';
 
   let { ref = $bindable(), children, onPmSort, onPmRowClick, empty, ...rest }: {
     /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
-    ref?: PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }> | undefined;
-    columns?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>;
-    rows?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>;
+    ref?: PmTable<RowOf<R>> | undefined;
+    columns?: NonNullable<PmTable<RowOf<R>>['columns']>;
+    rows?: NonNullable<PmTable<RowOf<R>>['rows']>;
     label?: string;
-    sort?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sort']>;
+    sort?: NonNullable<PmTable<RowOf<R>>['sort']>;
     striped?: boolean;
     loading?: boolean;
     emptyText?: string;
@@ -27,20 +28,20 @@
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-    onPmSort?: (event: CustomEvent<EventDetail<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-sort'>>) => void;
-    onPmRowClick?: (event: CustomEvent<EventDetail<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => void;
+    onPmSort?: (event: CustomEvent<EventDetail<PmTable<RowOf<R>>, 'pm-sort'>>) => void;
+    onPmRowClick?: (event: CustomEvent<EventDetail<PmTable<RowOf<R>>, 'pm-row-click'>>) => void;
     /** Snippet for the `empty` slot — Content when there are no rows. */
     empty?: Snippet;
     children?: Snippet;
     [key: string]: unknown;
   } = $props();
-  const handlePmSort = (e: Event) => { if (!ownEvent(e)) return; onPmSort?.(e as CustomEvent); };
-  const handlePmRowClick = (e: Event) => { if (!ownEvent(e)) return; onPmRowClick?.(e as CustomEvent); };
+  const handlePmSort = (e: CustomEvent<EventDetail<PmTable<RowOf<R>>, 'pm-sort'>>) => { if (!ownEvent(e)) return; onPmSort?.(e); };
+  const handlePmRowClick = (e: CustomEvent<EventDetail<PmTable<RowOf<R>>, 'pm-row-click'>>) => { if (!ownEvent(e)) return; onPmRowClick?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { striped: 'striped', loading: 'loading', emptyText: 'empty-text', maxHeight: 'max-height', rowClickable: 'row-clickable', manual: 'manual' };
   const out = $derived(split(rest, ATTR));
-  let element: HTMLElement | undefined = $state();
-  $effect(() => { ref = element as typeof ref; return () => { ref = undefined; }; });
+  let element: PmTable<AnyRow> | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
   let shown: Given = { props: {}, all: {} };
   $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>

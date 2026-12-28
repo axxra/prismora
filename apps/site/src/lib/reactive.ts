@@ -18,6 +18,8 @@ import { effect, onMount as mount, onCleanup, signal } from 'fyrqo'
 const RAW = Symbol('raw')
 const proxies = new WeakMap<object, object>()
 
+const isObject = (v: unknown): v is object => typeof v === 'object' && v !== null
+
 const plain = (v: object) => {
   const proto = Object.getPrototypeOf(v)
   return proto === Object.prototype || proto === Array.prototype || proto === null
@@ -25,14 +27,15 @@ const plain = (v: object) => {
 
 /** An object or array whose reads are tracked and whose writes update what read it (one version per object). */
 export function deep<T>(value: T): T {
-  if (value === null || typeof value !== 'object' || !plain(value) || (value as { [RAW]?: object })[RAW]) return value
+  if (!isObject(value) || !plain(value) || rawOf(value)) return value
   const known = proxies.get(value)
-  if (known) return known as T
+  // `proxies` holds an object's own proxy, which a WeakMap cannot say in types.
+  if (known) return known as typeof value
   const version = signal(0)
   const bump = () => {
     version.value = version.peek() + 1
   }
-  const proxy = new Proxy(value as object, {
+  const proxy = new Proxy(value, {
     get(target, key, receiver) {
       if (key === RAW) return target
       version.value
@@ -60,12 +63,14 @@ export function deep<T>(value: T): T {
     },
   })
   proxies.set(value, proxy)
-  return proxy as T
+  return proxy
 }
 
-/** The object behind a `deep` proxy. */
+const rawOf = (value: object): unknown => Reflect.get(value, RAW)
+
+/** The object behind a `deep` proxy, which is one of the same type. */
 function unwrap<T>(value: T): T {
-  return value !== null && typeof value === 'object' ? ((value as { [RAW]?: T })[RAW] ?? value) : value
+  return isObject(value) ? ((rawOf(value) ?? value) as typeof value) : value
 }
 
 /**
@@ -73,10 +78,12 @@ function unwrap<T>(value: T): T {
  * a snapshot taken in an effect or `computed` follows changes at every level, as Svelte's `$state.snapshot` does.
  */
 export function snapshot<T>(value: T): T {
-  if (value === null || typeof value !== 'object') return value
-  if (!plain(unwrap(value) as object)) return unwrap(value)
-  if (Array.isArray(value)) return Array.from(value as unknown[], (x) => snapshot(x)) as T
-  return Object.fromEntries(Object.entries(value).map(([k, x]) => [k, snapshot(x)])) as T
+  if (!isObject(value)) return value
+  const raw = unwrap(value)
+  if (!plain(raw)) return raw
+  // Each entry copied under its own key or index: the shape stays, which a copy made in steps cannot say in types.
+  const copy: unknown = Array.isArray(value) ? Array.from(value, (x: unknown) => snapshot(x)) : Object.fromEntries(Object.entries(value).map(([k, x]) => [k, snapshot(x)]))
+  return copy as T
 }
 
 export interface Value<T> {
@@ -130,13 +137,16 @@ export function bindTo<T>(source: Value<T>): T {
 }
 
 /** A `ref` that keeps the element in a state value: `ref={refTo(frame)}` for `const frame = state<HTMLIFrameElement>()`. */
-export function refTo<E extends Element>(target: { value: E | undefined }): (el: Element) => void {
+export function refTo<E extends Element>(target: { value: E | undefined }): (el: E) => void
+/** The same for one of Prismora's elements, whose tag says what it is: `ref={refTo(dialog, 'pm-dialog')}`. */
+export function refTo<K extends keyof HTMLElementTagNameMap>(target: { value: HTMLElementTagNameMap[K] | undefined }, tag: K): (el: Element) => void
+export function refTo(target: { value: Element | undefined }, tag?: string): (el: Element) => void {
   return (el) => {
-    target.value = el as E
+    if (!tag || el.localName === tag) target.value = el
   }
 }
 
-const isLens = (v: unknown): v is Lens<unknown> => typeof v === 'object' && v !== null && LENS in v
+const isLens = <T>(v: T): v is T & Lens<T> => isObject(v) && LENS in v
 
 /**
  * A prop the parent may bind: written through to the parent when it handed a `lens`, otherwise held here (starting
@@ -158,7 +168,7 @@ export function bindable<T>(prop: () => T, fallback?: NonNullable<T>): Value<T> 
     },
     peek: () => {
       const p = prop()
-      return (isLens(p) ? p.peek() : own.peek()) as T
+      return isLens(p) ? p.peek() : own.peek()
     },
   }
 }
@@ -177,12 +187,12 @@ export function watch(fn: () => void | (() => void)): void {
  * Behaviour for an element once it is on the page, as a `ref`: `ref={attach(scrollable)}` (Svelte's `{@attach}`).
  * It runs again when state it read changes, after the cleanup it returned.
  */
-export function attach<E extends Element>(...fns: ((el: E) => void | (() => void))[]): (el: Element) => void {
+export function attach<E extends Element>(...fns: ((el: E) => void | (() => void))[]): (el: E) => void {
   return (el) => {
     onMount(() =>
       effect(() => {
         for (const fn of fns) {
-          const cleanup = fn(el as E)
+          const cleanup = fn(el)
           if (typeof cleanup === 'function') onCleanup(cleanup)
         }
       }),
@@ -211,9 +221,9 @@ export function started(): () => boolean {
 export const tick = (): Promise<void> => Promise.resolve()
 
 /** Listens for `type` on `target`; returns the function that stops listening (Svelte's `on`). */
-export function on<E extends Event = Event>(target: EventTarget, type: string, fn: (event: E) => void, options?: AddEventListenerOptions): () => void {
-  target.addEventListener(type, fn as EventListener, options);
-  return () => target.removeEventListener(type, fn as EventListener, options);
+export function on<K extends keyof HTMLElementEventMap>(target: HTMLElement, type: K, fn: (event: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions): () => void {
+  target.addEventListener(type, fn, options);
+  return () => target.removeEventListener(type, fn, options);
 }
 
 /** Load panel code on demand. Reopening shares the import and retries a failed download. */
@@ -233,6 +243,9 @@ export function lazyPanel<T>(load: () => Promise<T>) {
   return { panel, open }
 }
 
+/** A word with a capital letter first, as a label shows it: `ocean` → `Ocean`. */
+export const capitalized = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
 /** Each item of a list (an array, any iterable, an array-like, or nothing) drawn by `fn` (Svelte's `{#each}`). */
 export function each<T, R>(list: Iterable<T> | ArrayLike<T> | null | undefined, fn: (item: T, index: number) => R): R[] {
   return Array.from(list ?? [], fn);
@@ -245,7 +258,7 @@ export function each<T, R>(list: Iterable<T> | ArrayLike<T> | null | undefined, 
 export function onMount(fn: () => unknown): void {
   mount(() => {
     const result = fn()
-    return typeof result === 'function' ? (result as () => void) : undefined
+    return typeof result === 'function' ? () => { result() } : undefined
   })
 }
 
@@ -256,9 +269,9 @@ export function onMount(fn: () => unknown): void {
 export function boxSize(
   key: 'clientWidth' | 'clientHeight' | 'offsetWidth' | 'offsetHeight',
   set: (value: number) => void,
-): (el: Element) => () => void {
+): (el: HTMLElement) => () => void {
   return (el) => {
-    const read = () => set((el as HTMLElement)[key])
+    const read = () => set(el[key])
     const seen = new ResizeObserver(read)
     seen.observe(el)
     read()

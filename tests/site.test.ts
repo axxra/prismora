@@ -1563,7 +1563,9 @@ describe('site', () => {
     const whole = readdirSync(join(SITE_BUILD, '_pm')).find((file) => /^prismora\.[a-f0-9]+\.css$/.test(file));
     expect(whole).toBeDefined();
     for (const phone of [false, true]) {
-      const { page, errors, close } = await open(path, { phone, reducedMotion: 'reduce' });
+      // The previews in frames get no answer: one that came between the two looks would be a change of its own.
+      const before = (p: Page) => p.route('**/examples/*/preview*', () => {});
+      const { page, errors, close } = await open(path, { phone, reducedMotion: 'reduce', before });
       try {
         // Further down, more islands start.
         await page.evaluate(async () => {

@@ -25,9 +25,9 @@ export function themeParamFromUrl(url: string): string | null {
   return fromHash ?? u.searchParams.get('t');
 }
 
-async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+async function pipe(bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | DecompressionStream): Promise<Uint8Array<ArrayBuffer>> {
   let size = 0;
-  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream).pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+  const out = new Blob([bytes]).stream().pipeThrough(stream).pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
       size += chunk.byteLength;
       if (size > 1024 * 1024) throw new Error('Theme is too large');
@@ -43,7 +43,7 @@ function toBase64Url(bytes: Uint8Array): string {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function fromBase64Url(s: string): Uint8Array {
+function fromBase64Url(s: string): Uint8Array<ArrayBuffer> {
   const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
   const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));

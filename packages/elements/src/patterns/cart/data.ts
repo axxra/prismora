@@ -12,8 +12,9 @@ export const lines: Line[] = [
   { id: 'tag', name: 'Leather luggage tag', variant: 'Teal', price: 14, quantity: 1, max: 4, icon: 'tag', tone: 'info' },
 ];
 
+const standard = { value: 'standard', label: 'Standard', description: '3 to 5 working days', price: 6 };
 export const deliveries = [
-  { value: 'standard', label: 'Standard', description: '3 to 5 working days', price: 6 },
+  standard,
   { value: 'express', label: 'Express', description: 'Next working day', price: 12 },
   { value: 'collect', label: 'Collect in store', description: 'Ready in 2 hours', price: 0 },
 ];
@@ -29,8 +30,8 @@ export function totals(list: Pick<Line, 'price' | 'quantity'>[], delivery: strin
   const subtotal = list.reduce((sum, line) => sum + line.price * line.quantity, 0);
   const discount = Math.round(subtotal * (codes[code] ?? 0) * 100) / 100;
   const after = subtotal - discount;
-  const option = deliveries.find((d) => d.value === delivery) ?? deliveries[0]!;
-  const shipping = !list.length || (option.value === 'standard' && after >= FREE_FROM) ? 0 : option.price;
+  const option = deliveries.find((d) => d.value === delivery) ?? standard;
+  const shipping = !list.length || (option === standard && after >= FREE_FROM) ? 0 : option.price;
   const items = list.reduce((sum, line) => sum + line.quantity, 0);
   return {
     items,
@@ -45,13 +46,13 @@ export function totals(list: Pick<Line, 'price' | 'quantity'>[], delivery: strin
   };
 }
 
-const start = totals(lines, 'standard', '');
+const start = totals(lines, standard.value, '');
 
 export const data = {
   lines: lines.map((line) => ({ ...line, each: `${money(line.price)} each`, total: money(line.price * line.quantity), value: `${line.quantity}` })),
   deliveries: deliveries.map((d) => ({ ...d, description: `${d.description}, ${d.price ? money(d.price) : 'free'}` })),
   /** The delivery chosen at the start. */
-  choice: 'standard',
+  choice: standard.value,
   ...start,
 };
 export type CartData = typeof data;

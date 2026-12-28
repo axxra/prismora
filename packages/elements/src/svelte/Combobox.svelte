@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCombobox } from '@prismora/elements/combobox';
+  import type { EventOn } from '../own';
   import '#element/combobox';
   import { followReset, give, ownEvent, split, type Given } from './props';
 
@@ -66,16 +67,15 @@ value that no option has now. */
   }
 
   let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, onPmSearch, onPmCreate, onPmLoad, onPmLoadError, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
-  const handlePmSearch = (e: Event) => { if (!ownEvent(e)) return; onPmSearch?.(e as CustomEvent); };
-  const handlePmCreate = (e: Event) => { if (!ownEvent(e)) return; onPmCreate?.(e as CustomEvent); };
-  const handlePmLoad = (e: Event) => { if (!ownEvent(e)) return; onPmLoad?.(e as CustomEvent); };
-  const handlePmLoadError = (e: Event) => { if (!ownEvent(e)) return; onPmLoadError?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
+  const handlePmChange = (e: EventOn<PmCombobox, 'pm-change'>) => { if (!ownEvent(e)) return; value = e.currentTarget.value; onPmChange?.(e); };
+  const handlePmSearch = (e: CustomEvent<EventDetail<PmCombobox, 'pm-search'>>) => { if (!ownEvent(e)) return; onPmSearch?.(e); };
+  const handlePmCreate = (e: CustomEvent<EventDetail<PmCombobox, 'pm-create'>>) => { if (!ownEvent(e)) return; onPmCreate?.(e); };
+  const handlePmLoad = (e: CustomEvent<EventDetail<PmCombobox, 'pm-load'>>) => { if (!ownEvent(e)) return; onPmLoad?.(e); };
+  const handlePmLoadError = (e: CustomEvent<EventDetail<PmCombobox, 'pm-load-error'>>) => { if (!ownEvent(e)) return; onPmLoadError?.(e); };
+  const handlePmOpenStart = (e: CustomEvent<EventDetail<PmCombobox, 'pm-open-start'>>) => { if (!ownEvent(e)) return; onPmOpenStart?.(e); };
+  const handlePmOpenEnd = (e: CustomEvent<EventDetail<PmCombobox, 'pm-open-end'>>) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e); };
+  const handlePmCloseStart = (e: CustomEvent<EventDetail<PmCombobox, 'pm-close-start'>>) => { if (!ownEvent(e)) return; onPmCloseStart?.(e); };
+  const handlePmCloseEnd = (e: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { multiple: 'multiple', creatable: 'creatable', clearable: 'clearable', loading: 'loading', emptyText: 'empty-text', optionsPath: 'options-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', minChars: 'min-chars', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   const out = $derived(split(rest, ATTR));

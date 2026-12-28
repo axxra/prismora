@@ -3,6 +3,8 @@
  * Matrices from CSS Color 4 (https://www.w3.org/TR/css-color-4/#color-conversion-code).
  */
 
+import { channels } from './tuples';
+
 export interface Oklch {
   /** Lightness 0..1 */
   l: number;
@@ -61,12 +63,12 @@ const LP3_TO_LSRGB: M3 = [
 ];
 
 export function oklabToLinearSrgb(lab: Rgb): Rgb {
-  const lms = mul(LAB_TO_LMS, lab).map((v) => v ** 3) as Rgb;
+  const lms = channels(mul(LAB_TO_LMS, lab), (v) => v ** 3);
   return mul(LMS_TO_LRGB, lms);
 }
 
 export function linearSrgbToOklab(rgb: Rgb): Rgb {
-  const lms = mul(LRGB_TO_LMS, rgb).map((v) => Math.cbrt(v)) as Rgb;
+  const lms = channels(mul(LRGB_TO_LMS, rgb), Math.cbrt);
   return mul(LMS_TO_LAB, lms);
 }
 
@@ -86,18 +88,18 @@ export function oklabToOklch([l, a, b]: Rgb, alpha?: number): Oklch {
 export function oklchToRgb(color: Oklch, gamut: Gamut = 'srgb'): Rgb {
   const lin = oklabToLinearSrgb(oklchToOklab(color));
   const target = gamut === 'p3' ? mul(LSRGB_TO_LP3, lin) : lin;
-  return target.map(fromLinear) as Rgb;
+  return channels(target, fromLinear);
 }
 
 /** Gamma-encoded RGB (0..1) -> OKLCH. */
 export function rgbToOklch(rgb: Rgb, gamut: Gamut = 'srgb', alpha?: number): Oklch {
-  const lin = rgb.map(toLinear) as Rgb;
+  const lin = channels(rgb, toLinear);
   const srgbLin = gamut === 'p3' ? mul(LP3_TO_LSRGB, lin) : lin;
   return oklabToOklch(linearSrgbToOklab(srgbLin), alpha);
 }
 
 export function linearSrgbFromRgb(rgb: Rgb): Rgb {
-  return rgb.map(toLinear) as Rgb;
+  return channels(rgb, toLinear);
 }
 
 const EPS = 1e-4;
@@ -126,7 +128,7 @@ export function gamutMap(color: Oklch, gamut: Gamut = 'srgb'): Oklch {
 
   const JND = 0.02;
   const clip = (c: Oklch) =>
-    rgbToOklch(oklchToRgb(c, gamut).map((v) => Math.min(1, Math.max(0, v))) as Rgb, gamut);
+    rgbToOklch(channels(oklchToRgb(c, gamut), (v) => Math.min(1, Math.max(0, v))), gamut);
 
   let lo = 0;
   let hi = base.c;

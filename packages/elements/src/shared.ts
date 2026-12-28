@@ -6,5 +6,5 @@
  */
 const store = ((globalThis as unknown as Record<symbol, Record<string, unknown>>)[Symbol.for('prismora')] ??= {});
 
-/** The page-wide value for `key`, created by `init` the first time any copy asks for it. */
+/** The page-wide value for `key`, created by `init` the first time any copy asks for it. Its type is what every copy agrees on: one that changes needs a new key. */
 export const shared = <T>(key: string, init: () => T): T => (store[key] ??= init()) as T;
