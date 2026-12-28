@@ -299,8 +299,8 @@ test('two pictures of another shape fill a comparison alike', async () => {
 // is measured twice in the same place, without the class and with it. The space between the parts of a text is the text's.
 
 /** The markup of the page that shows every class on plain HTML. */
-const PLAIN = await Bun.file(join(import.meta.dir, '../playgrounds/html/index.html')).text()
-  .then((page) => page.replace(/^[\s\S]*?<body[^>]*>|<script[\s\S]*?<\/script>|<\/body>[\s\S]*$/g, ''));
+const PLAIN = new HTMLRewriter().on('head, script', { element: (part) => { part.remove(); } })
+  .transform(await Bun.file(join(import.meta.dir, '../playgrounds/html/index.html')).text());
 
 test.each([['the demos', TEXT_DEMOS], ['the plain classes', PLAIN]])('in a text, %s look as they do beside it', async (_, html) => {
   const { page } = await openLooks(browser, server.port, `<div id="text">${html}</div>`);
