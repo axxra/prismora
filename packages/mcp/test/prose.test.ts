@@ -9,6 +9,7 @@ import { COMPONENTS } from '../../elements/src/manifest';
 import { PARAMS } from '../../elements/src/theme/params';
 import SUPPORT from '../../../frameworks.json';
 import { ar } from '../../elements/src/utils/ar';
+import { SURFACES } from '../../elements/src/theme/surfaces';
 import { isRecord } from '../../elements/src/utils/validate';
 import { utilityClasses } from '../../../tools/utilities-css';
 
@@ -93,6 +94,15 @@ describe('ranges in the docs', () => {
     expect(said.length).toBeGreaterThan(1);
     for (const { file, token, range } of said) expect(range, `Edit ${file}: the range of ${token} (packages/elements/src/theme/params.ts)`).toEqual(rangeOf(token));
   });
+});
+
+test('the number of surfaces, in words, is the number of SURFACES', () => {
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  const said = [...DOCS, ...['packages/brand/src/index.ts', 'packages/elements/src/catalog.ts'].map((file) => ({ file, text: read(file) }))]
+    .flatMap(({ file, text }) => [...text.matchAll(new RegExp(`\\b(${words.join('|')}) surfaces?(?: styles)?\\b`, 'gi'))].map(([, word = '']) => ({ file, word: word.toLowerCase() })));
+  expect(said.length).toBeGreaterThan(5);
+  // One surface, in a sentence about one, is no count.
+  expect(said.filter(({ word }) => word !== 'one' && word !== words[SURFACES.length]).map(({ file, word }) => `${file}: ${word}`)).toEqual([]);
 });
 
 describe('versions in the texts', () => {
