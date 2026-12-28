@@ -97,9 +97,15 @@ export function knownOnMain(): Map<string, number> | undefined {
   if (!slug || !Bun.which('gh')) return undefined;
   const known = new Map<string, number>();
   for (const state of ['open', 'dismissed']) {
-    const asked = run(['gh', 'api', '--paginate', `repos/${slug}/code-scanning/alerts?tool_name=CodeQL&ref=refs/heads/main&state=${state}&per_page=100`,
+    const ask = () => run(['gh', 'api', '--paginate', `repos/${slug}/code-scanning/alerts?tool_name=CodeQL&ref=refs/heads/main&state=${state}&per_page=100`,
       '--jq', '.[] | [.rule.id, .most_recent_instance.location.path] | @tsv']);
-    if (asked.exitCode !== 0) return undefined;
+    let asked = ask();
+    // Once more: a connection that broke off says nothing.
+    if (asked.exitCode !== 0) asked = ask();
+    if (asked.exitCode !== 0) {
+      console.error(asked.stderr.toString().trim());
+      return undefined;
+    }
     for (const key of asked.stdout.toString().split('\n').filter(Boolean)) known.set(key, (known.get(key) ?? 0) + 1);
   }
   return known;

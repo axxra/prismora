@@ -257,7 +257,7 @@ export function applyMask(raw: string, mask: string): string {
     out += c; i++;
   }
   // Drop literals left hanging at the end, so Backspace keeps working.
-  return out.replace(/[^\p{L}\d]+$/u, '');
+  return /^.*[\p{L}\d]/su.exec(out)?.[0] ?? '';
 }
 
 /** Rough password strength, 0 (too short) to 4 (strong), from length and character variety. */

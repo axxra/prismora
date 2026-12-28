@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
+import { scriptTags } from './script-tags';
 
 const ROOT = join(import.meta.dir, '..');
 
@@ -83,10 +84,9 @@ export function sources(root = ROOT): Map<Area, string[]> {
 function script(source: string): string {
   let out = '';
   let from = 0;
-  for (const m of source.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script>/g)) {
-    const start = m.index + (m[1] ?? '').length;
-    out += source.slice(from, start).replace(/[^\n]/g, ' ') + (m[2] ?? '');
-    from = start + (m[2] ?? '').length;
+  for (const { start, end } of scriptTags(source)) {
+    out += source.slice(from, start).replace(/[^\n]/g, ' ') + source.slice(start, end);
+    from = end;
   }
   return out;
 }

@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { scriptTags } from './script-tags';
 
 const ROOT = join(import.meta.dir, '..');
 export interface Sample {
@@ -84,6 +85,9 @@ const OTHER = new Set(['shell', 'sh', 'bash', 'text', 'txt', 'css', 'json', 'tom
 /** What a statement has, and what a command prints has not. */
 const STATEMENT = /^\s*(?:import|export|const|let|await|type|interface|function|return)\b|=>|[\w$)\]]\(.*\)|[\w$.]+ = /m;
 
+/** Whether a line is a comment and nothing else. */
+const isComment = (line: string) => line.startsWith('//') || (line.startsWith('/*') && line.endsWith('*/')) || (line.startsWith('<!--') && line.endsWith('-->'));
+
 /** A sample as its script and its markup: a block (up to an empty line) is what its first line is, unless the script before it is still open. */
 export function partsOf({ code, lang }: Pick<Sample, 'code' | 'lang'>): Parts {
   if (lang && OTHER.has(lang)) return { script: '', markup: [] };
@@ -92,12 +96,21 @@ export function partsOf({ code, lang }: Pick<Sample, 'code' | 'lang'>): Parts {
   // The scripts of a page or of a component; the rest of it is markup.
   if (/<script\b/.test(code) && /^\s*(?:<|---)/.test(code)) {
     const scripts: string[] = [];
-    const rest = code.replace(/^---\n([\s\S]*?)\n---/, (_, inner: string) => { scripts.push(inner); return ''; }).replace(/<script\b(?![^>]*\b(?:src|application\/json))[^>]*>([\s\S]*?)<\/script>/g, (_, inner: string) => { scripts.push(inner); return ''; });
+    const page = code.replace(/^---\n([\s\S]*?)\n---/, (_, inner: string) => { scripts.push(inner); return ''; });
+    let rest = '';
+    let from = 0;
+    for (const tag of scriptTags(page)) {
+      if (/\b(?:src|application\/json)/.test(tag.attributes)) continue;
+      scripts.push(page.slice(tag.start, tag.end));
+      rest += page.slice(from, tag.from);
+      from = tag.to;
+    }
+    rest += page.slice(from);
     return { script: scripts.join('\n'), markup: [rest] };
   }
   let open = 0;
   for (const block of code.split(/(\n\s*\n)/)) {
-    const first = block.split('\n').find((line) => line.trim() && !/^\s*(?:\/\/|\/\*.*\*\/\s*$|<!--.*-->\s*$)/.test(line)) ?? '';
+    const first = block.split('\n').find((line) => line.trim() && !isComment(line.trim())) ?? '';
     const isScript = open > 0 || !(/^\s*</.test(first) || SHELL.test(first) || CSS.test(first));
     if (isScript) {
       // Markup right under a script, without an empty line between them.
