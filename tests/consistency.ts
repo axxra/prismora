@@ -180,6 +180,8 @@ export function collect(roles: Record<Role, string>): { parts: Part[]; tokens: T
       const allowed = role === 'inner' ? [] : [radiusAt(el, role)];
       // A box that cuts what passes its edge ends its corner before the text in it: at three times its padding.
       if (role === 'surface') allowed.push(...['--pm-space-12', '--pm-space-10'].map((space) => Math.min(allowed[0]!, size(space))));
+      // No rounder than its last bar ("Show all") can follow.
+      if (el.matches('.pm-code')) allowed.push(Math.min(radiusAt(el, role), size('--pm-space-8')));
       if (role === 'chip' && el.matches('.pm-scheduler-event')) allowed.push(Math.min(allowed[0]!, size('--pm-space-4')));
       const part: Part = { role, where: name(el), value: corner(cs), allowed };
       if (role === 'inner') {
