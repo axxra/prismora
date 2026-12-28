@@ -380,9 +380,9 @@ function answerCss(): string {
   // A gap is of the box it is set on: layout.css registers it so, and here each box starts without one.
   const settings = [...pageLayout.matchAll(/@property (--pm-[\w-]+)/g)].flatMap(([, name = '']) => (rules.some(({ sets }) => reads(sets, name)) ? [name] : []));
   const boxes = new Set(rules.flatMap(({ name, sets }) => (settings.some((setting) => reads(sets, setting)) ? [`.${name}`] : [])));
-  const own = { 'pm.components': '', 'pm.utilities': `${[...boxes].join(',')}{${settings.map((name) => `${name}:initial`).join(';')}}` };
+  const own: Record<string, string> = { 'pm.prose': '', 'pm.components': '', 'pm.utilities': `${[...boxes].join(',')}{${settings.map((name) => `${name}:initial`).join(';')}}` };
   for (const { selector, at, layer, sets } of rules) {
-    if (layer !== 'pm.components' && layer !== 'pm.utilities') throw new Error(`build-css: ${selector} is in the layer '${layer}'`);
+    if (own[layer] === undefined) throw new Error(`build-css: ${selector} is in the layer '${layer}'`);
     own[layer] += at.reduceRight((inner, head) => `${head}{${inner}}`, `${selector}{${sets}}`);
   }
   return Object.entries(own).map(([layer, css]) => `@layer ${layer}{:where(pm-ai-response,.pm-ai-response){${css}}}`).join('\n');

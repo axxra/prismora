@@ -1,8 +1,9 @@
 /* Typography: long-form prose and text utilities. Families, sizes, weights, leading, tracking and measure are
    tokens (--pm-font-*, --pm-font-size-*, --pm-font-weight-*, --pm-line-height-*, --pm-tracking-*, --pm-measure-*);
    switch every family at once with data-font="<pairing>" on any element. */
-@layer pm.components {
-  /* ---------- Prose: <article class="pm-prose"> for Markdown/CMS output ---------- */
+/* ---------- Prose: <article class="pm-prose"> for Markdown/CMS output ----------
+   A layer before the components': what stands in a text (a button, a card, a table of its own) keeps its look. */
+@layer pm.prose {
   :where(.pm-prose) {
     max-inline-size: var(--pm-prose-measure, var(--pm-measure-normal));
     font-family: var(--pm-font-body);
@@ -14,8 +15,6 @@
 
     /* Code is never hyphenated: `revalidate` is one identifier, not revali-date. It still wraps where it must. */
     & :where(code, kbd, pre) { hyphens: manual; }
-    /* The same rhythm inside a <section> (CMS output often wraps each part in one). */
-    & > :where(* + *), & > :where(section) > :where(* + *) { margin-block-start: 1.1em; }
     & :where(h1, h2, h3, h4, h5, h6) {
       font-family: var(--pm-font-display);
       font-weight: var(--pm-font-weight-heading);
@@ -110,6 +109,15 @@
     &:where([data-measure="none"]) { --pm-prose-measure: none; }
     /* Narrow screens: tables scroll inside the text column instead of widening the page. */
     @media (width < 40rem) { & :where(table) { display: block; overflow-x: auto; } }
+  }
+}
+
+/* The space between the parts of a text is the text's, whatever a part says about its own. The same rhythm inside a
+   <section> (CMS output often wraps each part in one). */
+@layer pm.components {
+  :where(.pm-prose, .pm-prose > section) {
+    & > :where(* + :not(h1, h2, h3, h4, h5, h6, hr)) { margin-block-start: 1.1em; }
+    & > :where(h1, h2, h3, h4, h5, h6) + :where(*) { margin-block-start: 0.6em; }
   }
 }
 
