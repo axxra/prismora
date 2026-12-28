@@ -607,6 +607,8 @@ function install(): void {
         if (Math.max(hover.fill, pressed.fill) > 110) say('answer', label, is('hover'), 'its ground gives way to another colour');
         if (acts(el) && !pressed.seen) say('answer', label, is('pressed'), 'pressed it looks as under the mouse');
       }
+      // In forced colours a fill is what says that a part is on, so no state may take it away.
+      if (ask.forced && el.matches(CHOSEN)) for (const [state, got] of [['hover', hover], ['pressed', pressed]] as const) if (got.all.some((c) => c.at.el === el && c.key === 'backgroundColor' && strongest([c]) >= 4)) say('answer', label, is(state), 'the fill that says it is on gives way');
       answers.push({ part: label, chosen, role: roleOf(el), state: is('hover'), looks: ATTRIBUTES.filter((a) => a.startsWith('data-') && el.hasAttribute(a)).map((a) => `${a.slice(5)}=${el.getAttribute(a)}`).join(' '), does: hover.does, step: hover.step }, { part: label, chosen, role: roleOf(el), state: is('pressed'), looks: '', does: pressed.does, step: pressed.step });
     };
 
