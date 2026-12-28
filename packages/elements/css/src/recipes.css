@@ -902,10 +902,13 @@
     .pm-announce, .pm-checkbox, .pm-kanban-card:not([data-static]), .pm-radio, .pm-rating-star, .pm-select,
     .pm-sortable-item:not(:has([data-handle])), .pm-switch
   ):active:where(:not(:disabled, :is([aria-disabled="true"], [data-disabled], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [data-readonly]) *)) { background-color: var(--_active, var(--pm-sf-active)); }
-  /* On, and a press turns it off again. A radio that is chosen has nothing more to say. */
-  :where(.pm-checkbox, .pm-switch):is(:checked, [type="checkbox"]:indeterminate):where(:not(:disabled, :is([aria-disabled="true"], [data-disabled], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [data-readonly]) *)) {
-    @media (hover: hover) { &:hover { background-color: var(--_hover); } }
-    &:active { background-color: var(--_active); }
+  /* On, and a press turns it off again. A radio that is chosen has nothing more to say. In forced colours the system's
+     highlight is what says that it is on, and stays. */
+  @media not (forced-colors: active) {
+    :where(.pm-checkbox, .pm-switch):is(:checked, [type="checkbox"]:indeterminate):where(:not(:disabled, :is([aria-disabled="true"], [data-disabled], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [data-readonly]) *)) {
+      @media (hover: hover) { &:hover { background-color: var(--_hover); } }
+      &:active { background-color: var(--_active); }
+    }
   }
   /* A card that is pressed, or holds the link that opens it, lifts under the mouse. Its shadow is the step above the highest
      that a surface has at rest (glass: the third); in a box that clips, which has room for the shadow it has at rest, that
