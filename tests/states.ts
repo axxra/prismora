@@ -161,6 +161,8 @@ function install(): void {
       const layer = rgb(backgroundColor);
       layers.push(layer);
       if (layer[3] === 255) break;
+      // Over a page that a dialog darkens.
+      if (e.matches(':modal')) layers.push(rgb(getComputedStyle(e, '::backdrop').backgroundColor));
     }
     layers.push(rgb(getComputedStyle(document.documentElement).backgroundColor));
     return layers.reverse().reduce((under, over) => over.slice(0, 3).map((v, i) => (v * over[3]! + (under[i] ?? 255) * (255 - over[3]!)) / 255), [255, 255, 255]);
@@ -419,39 +421,84 @@ function install(): void {
       return running;
     };
 
-    /** The ring: there, whole, and as round as what it is around. */
-    const ring = (el: Element, now: Drawn[], rest: Drawn[], state: string) => {
-      const drawn = now.filter((d) => d.is.outlineStyle !== 'none' && parseFloat(d.is.outlineWidth ?? '0') > 0 && alpha(d.is.outlineColor ?? '') > 0.05);
-      const shows = drawn.length > 0 || changes(rest, now).some((c) => ['fill', 'line', 'shadow', 'ring'].includes(DRAWN[c.key] ?? ''));
+    /** A box of the page, as it lies in what scrolls it: everything in there can come into view, but nothing outside. */
+    const room = (box: Element, s: CSSStyleDeclaration): Shape => {
+      const b = inset(outer(box), s);
+      const more = [box.scrollWidth - box.clientWidth, box.scrollHeight - box.clientHeight].map((v) => (v > 1 ? v : 0)) as [number, number];
+      if (!more[0] && !more[1]) return b;
+      // From right to left it scrolls to the left of where it begins.
+      const x = s.direction === 'rtl' ? -box.scrollLeft : box.scrollLeft;
+      const [before, after] = s.direction === 'rtl' ? [more[0] - x, x] : [x, more[0] - x];
+      return { left: b.left - before, right: b.right + after, top: b.top - box.scrollTop, bottom: b.bottom + more[1] - box.scrollTop, corners: more[1] ? [0, 0, 0, 0] : b.corners };
+    };
+    /** The ring: there, whole on its four sides and corners after all that cuts it, and in the shape of what lights up under the mouse. */
+    const ring = (el: Element, now: Drawn[], rest: Drawn[], state: string, lit: Lit | undefined) => {
+      const rings = now.filter((d) => d.is.outlineStyle !== 'none' && parseFloat(d.is.outlineWidth ?? '0') > 0 && alpha(d.is.outlineColor ?? '') > 0.05);
+      // A ring that was there before is that of the part that has the focus itself.
+      const drawn = rings.filter((d) => d.el === el || rest.find((r) => r.el === d.el && r.pseudo === d.pseudo)?.is.outlineStyle === 'none');
+      const shows = rings.length > 0 || changes(rest, now).some((c) => ['fill', 'line', 'shadow', 'ring'].includes(DRAWN[c.key] ?? ''));
       // The thumb of a slider has a ring that a script cannot read.
       if (el.matches('[type="range"]')) return;
       if (!shows) { say('ring', name(el), state, 'nothing shows the focus'); return; }
       for (const d of drawn) {
-        if (d.pseudo) continue;
         const reach = parseFloat(d.is.outlineOffset ?? '0') + parseFloat(d.is.outlineWidth ?? '0');
-        const p = outer(d.el);
+        let p = outer(d.el);
+        if (d.pseudo) {
+          const s = getComputedStyle(d.el, d.pseudo);
+          if (s.position !== 'absolute' || [s.top, s.left, s.right, s.bottom].some((v) => parseFloat(v) !== 0) || getComputedStyle(d.el).position === 'static') continue;
+          const box = inset(p, getComputedStyle(d.el));
+          p = { ...box, corners: radii(s, box.right - box.left, box.bottom - box.top) };
+        }
         if (d.el.getClientRects().length > 1 || topLayer(d.el)) continue;
-        const shape = { left: p.left - reach, top: p.top - reach, right: p.right + reach, bottom: p.bottom + reach, corners: p.corners.map((r) => (r ? Math.max(0, r + reach) : 0)) };
-        for (let box = up(d.el); box && box !== document.body; box = up(box)) {
+        let shape: Shape = { left: p.left - reach, top: p.top - reach, right: p.right + reach, bottom: p.bottom + reach, corners: p.corners.map((r) => (r ? Math.max(0, r + reach) : 0)) };
+        let scrolled = false;
+        for (let box = d.pseudo ? d.el : up(d.el); box && box !== document.body; box = up(box)) {
           const s = getComputedStyle(box);
           if (s.display === 'contents' || s.display === 'inline') continue;
-          // What is scrolled away comes into view with the focus.
-          if (/auto|scroll/.test(`${s.overflowX} ${s.overflowY}`) && (box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1)) break;
           if (clips(s)) {
+            const b = room(box, s);
+            const gone = { left: b.left - shape.left, right: shape.right - b.right, top: b.top - shape.top, bottom: shape.bottom - b.bottom };
+            const sides = Object.entries(gone).filter(([, v]) => v > 1);
+            if (sides.length) say('cut', name(d.el, d.pseudo), state, `${name(box)} cuts its ring: ${sides.map(([side, v]) => `${side} ${px(v)} px`).join(', ')}`);
+            else if (!scrolled) for (let i = 0; i < 4; i++) { const over = out(shape, b, i); if (over > 1) say('cut', name(d.el, d.pseudo), state, `${name(box)} cuts the ${CORNER[i]} of its ring (${px(over)} px)`); }
+          }
+          // Scrolled into view, it lies in the box that scrolls it.
+          if (/auto|scroll/.test(`${s.overflowX} ${s.overflowY}`)) {
             const b = inset(outer(box), s);
-            const gone = [b.left - shape.left, shape.right - b.right, b.top - shape.top, shape.bottom - b.bottom];
-            if (Math.max(0, ...gone) > 1) say('cut', name(d.el), state, `${name(box)} cuts ${px(Math.max(...gone))} px of its ring`);
-            else for (let i = 0; i < 4; i++) { const over = out(shape, b, i); if (over > 1) say('cut', name(d.el), state, `${name(box)} cuts the ${CORNER[i]} of its ring (${px(over)} px)`); }
+            const [x, y] = [Math.max(0, b.left - shape.left) || Math.min(0, b.right - shape.right), Math.max(0, b.top - shape.top) || Math.min(0, b.bottom - shape.bottom)];
+            scrolled ||= !!x || !!y;
+            shape = { ...shape, left: shape.left + x, right: shape.right + x, top: shape.top + y, bottom: shape.bottom + y };
           }
           if (topLayer(box)) break;
         }
+        // A ring round the whole of what lights up, and as round at each corner as that is.
+        if (!lit || !(lit.el === d.el || lit.el.contains(d.el) || d.el.contains(lit.el) || around(d.el).includes(lit.el))) continue;
+        const off = [lit.shape.left - p.left, lit.shape.top - p.top, p.right - lit.shape.right, p.bottom - lit.shape.bottom];
+        if (off.some((v) => Math.abs(v) > 2.01)) say('ring', name(d.el, d.pseudo), state, `its ring is round ${px(p.right - p.left)} × ${px(p.bottom - p.top)} px, but ${name(lit.el)} lights up: ${px(lit.shape.right - lit.shape.left)} × ${px(lit.shape.bottom - lit.shape.top)} px`);
+        // In a box that scrolls, its corners cut what stands at the end of it only once it is scrolled there.
+        else if (!scrolled) for (let i = 0; i < 4; i++) if (Math.abs(p.corners[i]! - lit.shape.corners[i]!) > 3) say('ring', name(d.el, d.pseudo), state, `the ${CORNER[i]} of its ring is ${px(p.corners[i]!)} px round, that of its fill ${px(lit.shape.corners[i]!)} px`);
       }
+    };
+    /** What takes a fill under the mouse, as it is seen: with the corners of the box that cuts it. */
+    interface Lit { el: Element; shape: Shape }
+    const litBy = (el: Element, all: Change[]): Lit[] => {
+      const fills = all.filter(({ at, key, to }) => !at.pseudo && key === 'backgroundColor' && alpha(to) > 0.01 && window.looks.visible(at.el) && around(el).includes(at.el));
+      return (fills.some((c) => c.at.el === el) ? fills.filter((c) => c.at.el === el) : fills).map(({ at }) => {
+        const shape = outer(at.el);
+        for (const box of boxesOf(at.el)) {
+          const s = getComputedStyle(box);
+          if (!clips(s)) continue;
+          const b = inset(outer(box), s);
+          shape.corners = shape.corners.map((r, i) => ((i === 0 || i === 3 ? near(shape.left, b.left) : near(shape.right, b.right)) && (i < 2 ? near(shape.top, b.top) : near(shape.bottom, b.bottom)) ? Math.max(r, b.corners[i]!) : r));
+        }
+        return { el: at.el, shape };
+      }).filter(({ shape }) => shape.right - shape.left >= 4);
     };
 
     const strongest = (all: Change[]) => {
       let step = 0;
       for (const { at, key, from, to } of all) {
-        if (!['backgroundColor', 'color', 'borderTopColor'].includes(key)) continue;
+        if (!['backgroundColor', 'color', 'fill', 'stroke', 'borderTopColor', 'borderBottomColor', 'borderInlineStartColor', 'borderInlineEndColor'].includes(key)) continue;
         const under = ground(at.pseudo ? at.el : up(at.el));
         const seenAs = (colour: string) => { const c = rgb(colour); return [0, 1, 2].map((i) => (c[i]! * c[3]! + under[i]! * (255 - c[3]!)) / 255); };
         const [a, b] = [seenAs(from), seenAs(to)];
@@ -459,6 +506,28 @@ function install(): void {
       }
       return Math.round(step);
     };
+
+    /**
+     * Whether a person sees the change, on a picture that stands still: a colour that goes a step on, a line under the
+     * words, a shadow that comes or goes or turns inwards, or a size that is clearly another. A little less of the size, a
+     * lift of 2 px and a shadow that is only larger are extras: in the dark, in outlines or without motion nobody sees them.
+     */
+    const told = (all: Change[]) => all.some((c) => {
+      const { at, key, from, to } = c;
+      const kind = DRAWN[key] ?? key;
+      if (key === 'color' && !at.pseudo && ![...at.el.childNodes].some((n) => (n instanceof Text && n.data.trim()) || n instanceof SVGElement || n instanceof HTMLSlotElement)) return false;
+      if (['backgroundColor', 'color', 'fill', 'stroke'].includes(key) || kind === 'line') return strongest([c]) >= 4;
+      if (key === 'boxShadow') return (from === 'none') !== (to === 'none') || from.includes('inset') !== to.includes('inset');
+      if (key === 'scale' || key === 'grow') return Math.abs((parseFloat(from) || 1) - (parseFloat(to) || 1)) > 0.05;
+      if (key === 'opacity') return Math.abs(Number(from) - Number(to)) > 0.1;
+      return !['place', 'corner', 'ring'].includes(kind);
+    });
+    /** What does not have to look pressed, by its role, and why. All else that has a role to be pressed, or a hand, does. */
+    const UNPRESSED: Record<string, string> = {
+      field: 'the ring says that it takes what is typed', combobox: 'as a field', textbox: 'as a field', spinbutton: 'as a field',
+      range: 'its thumb grows', slider: 'as a range', label: 'the control it is of looks pressed', tr: 'a row that opens nothing only says where the mouse is',
+    };
+    const acts = (el: Element) => !(roleOf(el) in UNPRESSED && !(el.matches('tr') && getComputedStyle(el).cursor === 'pointer')) && !el.matches('[contenteditable="true"]') && (/^(?:button|link|summary|tab|menuitem|treeitem|checkbox|radio|switch|option)$/.test(roleOf(el)) || /^(?:pointer|grab|move)$/.test(getComputedStyle(el).cursor));
 
     const look = (el: Element, variant: string) => {
       if (!window.looks.visible(el)) return;
@@ -478,7 +547,8 @@ function install(): void {
       corners(rest, is('rest'), el);
       if (!off && !ask.motion) texts(els, is('rest'));
       states++;
-      const run = (state: string, forced: string[]) => {
+      let lit: Lit[] = [];
+      const run = (state: string, forced: string[], before?: Drawn[]) => {
         for (const f of forced) force(el, f, true);
         const running = ask.motion ? arrive([...els, ...frames]) : [];
         const now = snap([...els, ...frames]);
@@ -493,7 +563,12 @@ function install(): void {
         if (pushed) say('jump', name(pushed.el), is(state), `its box changes from ${rest.find((r) => r.el === pushed.el && !r.pseudo)?.box} to ${pushed.box}`);
         else if (!all.some((c) => ['size', 'place'].includes(DRAWN[c.key] ?? '')) && places() !== standing) say('jump', label, is(state), 'what is beside it moves');
         if (ask.motion && !state.startsWith('focus')) motion(all, running, is(state));
-        if (state.startsWith('focus') && !off) ring(el, now, rest, is(state));
+        if (state.startsWith('focus') && !off) ring(el, now, rest, is(state), lit.at(-1));
+        const since = before ? changes(before, now) : all;
+        if (state === 'hover') lit = litBy(el, all);
+        // The row around it is what is pressed where a press fills it too; else it only says where the mouse is.
+        if (before) lit = lit.filter((l) => l.el === el || since.some((c) => c.at.el === l.el && c.key === 'backgroundColor'));
+        const seen = told(since);
         const step = strongest(all);
         const fill = strongest(all.filter((c) => c.at.el === el && !c.at.pseudo && c.key === 'backgroundColor'));
         // A fill that is the one of the row around it, which has the mouse too, is not seen.
@@ -501,29 +576,30 @@ function install(): void {
         for (const f of forced) force(el, f, false);
         if (ask.motion) arrive([...els, ...frames]);
         const kindsOf = [...new Set(all.map((c) => (c.key === 'content' ? 'content' : DRAWN[c.key] ?? 'size')))].sort();
-        return { all, own: all.filter((c) => !frames.includes(c.at.el)), does: kindsOf.join('+') || 'nothing', step, fill, lost };
+        return { all, own: all.filter((c) => !frames.includes(c.at.el)), does: kindsOf.join('+') || 'nothing', step, fill, lost, now, seen };
       };
       const hover = run('hover', ['hover']);
       if (ask.mode === 'still') {
         if (hover.all.length) say('touch', label, is('hover'), `a finger leaves it with: ${hover.does}`);
         return;
       }
-      const pressed = run('pressed', ['hover', 'active']);
+      const pressed = run('pressed', ['hover', 'active'], hover.now);
       if (off) {
         for (const [state, got] of [['hover', hover], ['pressed', pressed]] as const) if (got.own.length) say('off', label, is(state), `off, and changes its ${got.does}: ${got.own.slice(0, 2).map((c) => `${c.key} ${c.from} → ${c.to}`).join(', ')}`);
         return;
       }
       const focusable = el.matches('a[href], button, summary, select, textarea, input, [tabindex], [contenteditable="true"]');
       if (focusable) { run('focus', ['focus']); run('focus and hover', ['focus', 'hover']); }
-      const chosen = el.matches(CHOSEN);
+      const host = el.getRootNode();
+      const chosen = el.matches(CHOSEN) || (host instanceof ShadowRoot && host.host.matches(CHOSEN) && host.host.localName === [...el.classList][0]);
       // What has nothing more to say: it is chosen, has the focus or an error already, or lets the mouse through. The row that
       // a list of choices marks is set by a script (`data-active`).
       if (!ask.forced && !chosen && !through(el) && !el.matches('.pm-option, :focus, :user-invalid, [aria-invalid="true"], [readonly]') && !el.closest('[data-readonly], [aria-readonly="true"]') && !el.querySelector(':user-invalid')) {
-        if (/^(?:button|link|summary|tab|menuitem|treeitem|field|combobox|checkbox|radio|switch|range)$/.test(roleOf(el)) && hover.does === 'nothing') say('answer', label, is('hover'), 'nothing changes under the mouse');
+        if ((acts(el) || /^(?:field|combobox|range)$/.test(roleOf(el))) && !hover.seen) say('answer', label, is('hover'), hover.does === 'nothing' ? 'nothing changes under the mouse' : `under the mouse only its ${hover.does} changes, which is not seen`);
         if (hover.lost || pressed.lost) say('answer', label, is('hover'), 'its fill is the one around it');
         // A fill is a step on the ground the part has, not another colour in its place.
         if (Math.max(hover.fill, pressed.fill) > 110) say('answer', label, is('hover'), 'its ground gives way to another colour');
-        if (/^(?:button|link|summary|tab|menuitem|treeitem)$/.test(roleOf(el)) && !pressed.all.some((c) => !hover.all.some((h) => h.at.el === c.at.el && h.at.pseudo === c.at.pseudo && h.key === c.key && h.to === c.to))) say('answer', label, is('pressed'), 'a press changes nothing that the mouse did not');
+        if (acts(el) && !pressed.seen) say('answer', label, is('pressed'), 'pressed it looks as under the mouse');
       }
       answers.push({ part: label, chosen, role: roleOf(el), state: is('hover'), looks: ATTRIBUTES.filter((a) => a.startsWith('data-') && el.hasAttribute(a)).map((a) => `${a.slice(5)}=${el.getAttribute(a)}`).join(' '), does: hover.does, step: hover.step }, { part: label, chosen, role: roleOf(el), state: is('pressed'), looks: '', does: pressed.does, step: pressed.step });
     };
@@ -604,6 +680,9 @@ export const PLAIN: Record<string, string> = {
     <nav class="pm-toc" aria-label="Here"><a href="#a" aria-current="true">One</a><a href="#b" data-level="3">Two</a></nav><nav class="pm-breadcrumb" aria-label="Path"><ol><li><a class="pm-breadcrumb-link" href="#a">Home</a></li><li aria-current="page">Here</li></ol></nav>
     <nav class="pm-pagination" aria-label="Pages"><a class="pm-page" href="#1" aria-current="page">1</a><a class="pm-page" href="#2">2</a></nav><ul class="pm-site-points"><li><a href="#a">A point</a></li></ul><footer class="pm-site-footer"><nav><a href="#a">Terms</a></nav></footer>`,
   table: '<div class="pm-table-wrap"><div class="pm-table-scroll"><table class="pm-table" data-hover><thead><tr><th>Name</th><th>Role</th></tr></thead><tbody><tr><td>Ada</td><td>Owner</td></tr><tr aria-selected="true"><td>Ben</td><td>Guest</td></tr><tr><td>Cy</td><td>Guest</td></tr></tbody></table></div></div>',
+  // A page's own table whose rows have the focus: as rows, and as the cards of a narrow place.
+  tables: ['', 'inline-size: 18rem'].map((room) => `<div style="${room}"><div class="pm-table-wrap" data-stack="auto"><div class="pm-table-scroll"><table class="pm-table" data-hover><thead><tr><th><button class="pm-sort">Name</button></th><th>Role</th></tr></thead><tbody>${['Ada', 'Ben', 'Cy'].map((name) => `<tr tabindex="0"><td data-label="Name">${name}</td><td data-label="Role">Guest</td></tr>`).join('')}</tbody></table></div></div>
+    ${(CATALOG.find((c) => c.tag === 'pm-table')?.demo ?? '').replace('<pm-table', '<pm-table row-clickable')}</div>`).join(''),
   closed: `<pm-code-block max-lines="2" label="a.ts"><pre><code>${'const a = 1;\n'.repeat(9)}</code></pre></pm-code-block><pm-carousel autoplay="5" label="Pictures"><p>One</p><p>Two</p></pm-carousel><pm-typewriter words='["one","two"]' label="Words"></pm-typewriter>
     <pm-breadcrumb max="2">${[1, 2, 3, 4].map((n) => `<pm-breadcrumb-item href="#${n}">Level ${n}</pm-breadcrumb-item>`).join('')}</pm-breadcrumb><pm-tabs selected="0"><pm-tab closable>One</pm-tab><pm-tab closable>Two</pm-tab><pm-tab-panel>One</pm-tab-panel><pm-tab-panel>Two</pm-tab-panel></pm-tabs>
     <pm-color-picker alpha inline label="Colour" value="#3355ff80"></pm-color-picker>`,
@@ -625,6 +704,8 @@ export interface Setting extends Omit<StatesAsk, 'root' | 'seen'> {
   surface?: string; dark?: boolean; dir?: 'rtl'; style?: Record<string, string>; context?: BrowserContextOptions;
   /** Every value of every attribute too. */
   values?: boolean;
+  /** On the whole width of the page, as a template stands. */
+  wide?: boolean;
   /** Press each part and measure what that brings (a menu, a panel, the next page). */
   press?: boolean;
 }
@@ -666,7 +747,7 @@ export async function add(page: Page, to: Swept, seen: string[], where: string, 
 export async function sweep(browser: Browser, port: number | undefined, pieces: Record<string, string>, setting: Setting = {}): Promise<Swept> {
   const html = Object.entries(pieces).map(([name, markup]) => `<section data-demo="${name}">${markup}</section>`).join('');
   const { page, errors } = await openLooks(browser, port, html, { reducedMotion: 'no-preference', ...setting.context });
-  await page.addStyleTag({ content: '#stage { display: block; } [data-demo] { padding: 24px; } [data-demo]:not([data-here]) { display: none; }' });
+  await page.addStyleTag({ content: `#stage { display: block; ${setting.wide ? 'max-inline-size: none; ' : ''}} [data-demo] { padding: 24px; } [data-demo]:not([data-here]) { display: none; }` });
   await dress(page, setting);
   await addStates(page);
   if (setting.mode === 'off') { await page.evaluate(() => { for (const el of window.looks.all()) if (el.localName.startsWith('pm-') && 'disabled' in el) el.setAttribute('disabled', ''); else if (el.matches('button, input, select, textarea')) el.setAttribute('disabled', ''); else if (el.getRootNode() === document && el.matches('a, summary, [role="option"], [role="tab"], [role^="menuitem"], [role="treeitem"]')) el.setAttribute('aria-disabled', 'true'); }); await updated(page); }
@@ -738,14 +819,13 @@ export const MEANT: { check: Check; part: RegExp; what?: RegExp; why: string; /*
   { check: 'answer', part: /a\.pm-skip-link$/, why: 'it is there for the keyboard only' },
   { check: 'answer', part: /button\.pm-image-zoom$/, why: 'a picture keeps its colours, and the cursor says that it opens' },
   { check: 'answer', part: /button\.pm-step-hit$/, why: 'the words beside it answer' },
-  { check: 'answer', part: /^pm-code-block: button\.pm-button$/, what: /the one around it$/, why: 'the neutral tone is written on it, and is that of the bar: a press still shows' },
+  { check: 'answer', part: /^pm-code-block: button\.pm-button$/, what: /(?:the one around it|not seen)$/, why: 'the neutral tone is written on it, and is that of the bar: a press still shows' },
   { check: 'answer', part: /input#ctl\.pm-checkbox$/, what: /mouse$/, at: /^site/, why: 'one in the neutral tone: its strong line is the line it has at rest' },
   { check: 'answer', part: /a\.pm-brand/, what: /mouse$/, why: 'a mark keeps its look, and gives under a press' },
   { check: 'jump', part: /button\.pm-dt-icon\.pm-dt-colmenu$/, at: /^off/, why: 'the same room, for a menu that is off' },
+  { check: 'ring', part: /pm-data-table >> td/, what: /tr lights up/, at: /^templates/, why: 'the arrow keys go from cell to cell, so the ring says which cell, and a press on a row opens the row' },
   { check: 'motion', part: /^pm-data-table: .*tr$/, at: /^motion/, why: 'a row with frozen cells changes with them, and their opaque ground cannot fade' },
-  { check: 'motion', part: /(?:pm-check-label|pm-scheduler-event|pm-scroll-arrow)$/, what: /box-shadow changes at once$/, at: /neumorphic/, why: 'raised to pressed in: between two kinds of shadow there is nothing to show' },
-  { check: 'cut', part: /(?:pm-code-btn|pm-code-more|pm-sort|pm-dt-btn|pm-page-btn|pm-be-type|pm-list-more|^pm-editor: button|^pm-(?:list|pull-refresh|notification-center): .*button\.pm-button)$/, what: /the (?:top|bottom) (?:left|right)/, at: /^round/, why: 'a button in the very corner of a box whose corner is 40 px and more: the corner takes a little of one corner of its ring' },
-  { check: 'corner', part: /(?:pm-kanban-move|pm-list-more|^pm-chat: .*span\.pm-tag|^pm-list: .*button\.pm-button)$/, at: /^round/, why: 'the same corner, and a part that stands in it by a few pixels' },
+  { check: 'motion', part: /(?:pm-card|pm-card-link|pm-check-label|pm-scheduler-event|pm-scroll-arrow)$/, what: /box-shadow changes at once$/, at: /neumorphic/, why: 'raised to pressed in: between two kinds of shadow there is nothing to show' },
 ];
 /** The faults of a sweep, one line for each part and kind, without what is meant so. */
 export function faultsOf(found: Swept, setting = ''): string[] {

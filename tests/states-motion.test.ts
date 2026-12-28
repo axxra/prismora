@@ -21,7 +21,7 @@ const SETTINGS: Record<string, Setting & { pieces?: Record<string, string> }> = 
   off: { mode: 'off' },
   'off, neumorphic': { mode: 'off', surface: 'neumorphic' },
   'forced colours': { forced: true, plain: true, context: { forcedColors: 'active' } },
-  templates: { pieces: TEMPLATES },
+  templates: { wide: true, pieces: TEMPLATES },
 };
 test('every part glides, nothing stays after a touch, and nothing answers while it is off', async () => {
   const found = await together(Object.entries(SETTINGS).map(([name, { pieces = PIECES, ...setting }]) => async () => ({ name, ...(await sweep(browser, repo.port, pieces, setting)) })), 4);
