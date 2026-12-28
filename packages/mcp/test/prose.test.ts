@@ -67,6 +67,18 @@ describe('defaults in the comments of the elements', () => {
     expect(said.filter(({ text }) => !Object.hasOwn(ar, text) && !OTHER.has(text)).map(({ text, where }) => `${where}: "${text}"`), 'Write the phrase that the element shows.').toEqual([]);
   });
 
+  test('a default that stands in the code is the one that the comment states', () => {
+    // Said in words: a switch that is on, a day of the week.
+    const WORDS = new Set(['pm-data-table column-menu', 'pm-scheduler week-start']);
+    const said = COMPONENTS.flatMap((c) => c.attributes.flatMap((a) => {
+      const text = a.description ?? '';
+      const value = (/\([Dd]efault:?\s+([`"]?)([^`"\s();,:]+)\1[);,:]/.exec(text) ?? /([`"]?)([\w-]+)\1 \((?:[^()]*, )?default[),;:]/.exec(text))?.[2];
+      return a.default === undefined || value === undefined || WORDS.has(`${c.tag} ${a.name}`) ? [] : [{ where: `${c.tag} ${a.name}`, value, real: a.default }];
+    }));
+    expect(said.length).toBeGreaterThan(30);
+    expect(said.filter(({ value, real }) => value !== real), 'Edit the comment of the attribute.').toEqual([]);
+  });
+
   test('a custom property says the value that the stylesheet falls back to', () => {
     const said = files('packages/elements/src/components', /\.ts$/).flatMap((file) => [...read(file).matchAll(/@cssprop (--pm-[\w-]+) - [^\n]*\(default ([\d.]+(?:[a-z]+|%))\)/g)].map(([, name = '', value = '']) => ({ file, name, value })));
     expect(said.length).toBeGreaterThan(5);

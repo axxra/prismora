@@ -9,6 +9,7 @@ import { type Browser, type Page } from 'playwright-core';
 import type { PmCard } from '@prismora/elements/card';
 import manifest from '../packages/elements/components.json';
 import { CATALOG } from '../packages/elements/src/catalog';
+import { type ApiAttribute, MANIFEST } from '../packages/elements/src/manifest';
 import { codeVariantScript } from '../packages/elements/src/utils/code-variants';
 import { partsOf, samples } from '../tools/samples';
 import { openLooks } from './looks';
@@ -49,6 +50,17 @@ const record = (id: string, name: string) => page.evaluate(([i, n]) => {
 const count = (id: string, name: string) => page.evaluate(([i, n]) => (window as unknown as Bag)[`n_${i}_${n}`], [id, name]) as Promise<number>;
 const detail = (id: string, name: string) => page.evaluate(([i, n]) => (window as unknown as Bag)[`d_${i}_${n}`], [id, name]);
 const dialogOpen = (id: string) => page.evaluate((i) => Boolean(document.getElementById(i)!.shadowRoot!.querySelector('dialog')!.open), id);
+
+/**
+ * The default that the comment of an attribute states: "(default 3)", or "`auto` (default)". Words that are no value
+ * of it are none, nor is "(default 240; 200 for a donut)", which depends on another attribute.
+ */
+const statedDefault = ({ name, type, values, description = '' }: ApiAttribute): string | undefined => {
+  if (name === 'popover') return undefined; // the element sets it itself when it comes to the page
+  const value = (/\([Dd]efault:? `?([\w.-]+)`?[),:]/.exec(description) ?? /`?\b([\w-]+)`? \(default[),;:]/.exec(description))?.[1];
+  if (value === undefined) return undefined;
+  return (values ? values.includes(value) : type === 'number' ? Number.isFinite(Number(value)) : /-key$|^height$/.test(name)) ? value : undefined;
+};
 
 describe('basics', () => {
   test('every element can be made with document.createElement (how React, Vue, Solid and Angular make them)', async () => {
@@ -92,6 +104,57 @@ describe('basics', () => {
     await tab.close();
     expect(wrong).toEqual([]);
     expect(drawn).toBeGreaterThan(40);
+  });
+  test('an attribute set to the default that its comment states looks as it does without it', async () => {
+    const wanted = MANIFEST.components.flatMap((c) => c.attributes.flatMap((a) => {
+      const value = a.default === undefined ? statedDefault(a) : undefined;
+      if (value === undefined) return [];
+      const entry = CATALOG.find((e) => e.tag === c.tag);
+      const top = entry?.childOf ? CATALOG.find((e) => e.tag === entry.childOf) : entry;
+      const others = a.values?.filter((v) => v !== value) ?? (a.type === 'number' ? [String(Number(value) + 1), '1'] : ['nothing']);
+      return top ? [{ tag: c.tag, name: a.name, value, others, demo: top.demo }] : [];
+    }));
+    const tab = await (await browser.newContext({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce' })).newPage();
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/basics.html`);
+    await tab.waitForFunction(() => Reflect.get(window, '__ready'));
+    await tab.evaluate(() => { document.documentElement.dataset['motion'] = 'none'; });
+    const wrong: string[] = [];
+    let told = 0;
+    for (const one of wanted) {
+      const { same, differs } = await tab.evaluate(async ({ tag, name, value, others, demo }) => {
+        const box = document.createElement('main');
+        box.innerHTML = demo;
+        document.body.replaceChildren(box);
+        const all = [...box.querySelectorAll(tag)];
+        const look = async () => {
+          await Promise.all([...box.querySelectorAll('*')].map((el) => Reflect.get(el, 'updateComplete')));
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const lines: string[] = [];
+          const walk = (el: Element) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            const css = getComputedStyle(el);
+            const text = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.nodeValue?.trim()).join('');
+            lines.push([el.localName, el.getAttribute('aria-level'), text, x, y, width, height, css.display, css.color, css.backgroundColor, css.borderWidth, css.boxShadow, css.position, css.objectFit, css.justifyContent].join('|'));
+            for (const child of [...el.shadowRoot?.children ?? [], ...el.children]) if (child.localName !== 'style') walk(child);
+          };
+          walk(box);
+          return lines.join('\n');
+        };
+        const set = async (to: string | null) => { for (const el of all) { if (to === null) el.removeAttribute(name); else el.setAttribute(name, to); } return look(); };
+        await look();
+        const without = await set(null);
+        const same = await set(value) === without;
+        let differs = false;
+        for (const other of others) differs ||= await set(other) !== without;
+        return { same, differs };
+      }, one);
+      if (!same) wrong.push(`${one.tag} ${one.name}: ${one.value}`);
+      if (differs) told++;
+    }
+    await tab.context().close();
+    expect(wrong, 'The comment of the attribute states another default than the element has.').toEqual([]);
+    // The others show on a phone, opened, or with data of their own: there the demo looks the same with any value.
+    expect(told).toBeGreaterThan(30);
   });
   test('checkbox: click and Space toggle, events, form value, required', async () => {
     await record('cb', 'pm-change');
