@@ -309,7 +309,8 @@ function shadowToneSource(): string {
   return `${HEAD}import { toneRule } from '../theme/tone';\nconst tones = () => ${JSON.stringify(ROLES)}.map(toneRule).join('');\nconst sheet = () => unsafeCSS(${JSON.stringify(start)} + tones() + ${JSON.stringify(end)});\nexport default /* @__PURE__ */ sheet();\n`;
 }
 output.set(join(stylesDir, 'tone.ts'), shadowToneSource());
-const baseSheet = minifyCss([layers, shadowBase, everywhere('host'), hidden].join('\n'), 'foundation.ts').trim();
+// No shadow root holds a text of `.pm-prose`.
+const baseSheet = minifyCss([layers.replace(/\s*pm\.prose,/, ''), shadowBase, everywhere('host'), hidden].join('\n'), 'foundation.ts').trim();
 output.set(join(stylesDir, 'foundation.ts'), `${HEAD}export default unsafeCSS(${JSON.stringify(baseSheet)});\n`);
 // An element's own sheets follow the foundation in its shadow root, which has set the order of the layers, so they do
 // not repeat it; a light-DOM element's sheets are adopted by the document after layers.ts (register.ts).
