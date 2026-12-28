@@ -8,8 +8,9 @@ import { inlineMd } from '#lib/md.ts'
 
 /** The states every element shows (the last part of recipes.css): what it does and the declaration for your own parts. */
 const STATES: [state: string, does: string, ...css: string[]][] = [
-  ['Under the mouse', 'A quiet part has a grey fill and its text comes forward. The line of a field takes the accent, a link is underlined, a small mark grows.', 'background: var(--pm-sf-hover)', 'box-shadow: var(--pm-sf-hover-shadow)'],
-  ['Pressed', 'The next grey, and the part gives a little.', 'background: var(--pm-sf-active)', 'scale: var(--pm-press-scale)'],
+  ['Under the mouse', 'A quiet part has a grey fill and its text comes forward. The line of a field, a box to tick or a card takes the accent, a link is underlined, a small mark grows.', 'background: var(--pm-sf-hover)', 'box-shadow: var(--pm-sf-hover-shadow)'],
+  ['Pressed', 'The next grey, and the part gives a little. A link has a thicker line, a solid colour goes a step on. A field shows its ring, a table row that opens nothing does not answer.', 'background: var(--pm-sf-active)', 'scale: var(--pm-press-scale)'],
+  ['With the focus', 'A ring in the shape of what the mouse lights up: a whole row, not the link in it.', 'outline: var(--pm-ring)', 'outline-offset: var(--pm-ring-offset)'],
   ['Open', 'The line of a field has the colour of the focus ring, and its arrow points up. What opens a menu keeps its grey fill.', 'border-color: var(--pm-color-ring)'],
   ['Chosen', 'Filled with the tone (a day, a page, an hour), or raised out of the well it stands in (a segment, a pill tab).', 'background: var(--pm-sf-solid-image), var(--pm-tone-solid)', 'color: var(--pm-tone-on-solid)'],
   ['Off', '55 % of its strength, the "not allowed" cursor and no answer to the mouse.', 'opacity: 0.55', 'cursor: not-allowed'],
