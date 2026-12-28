@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { generatedFiles } from './generated-files.ts';
 import { PATTERNS } from '@prismora/elements/patterns';
+import { scriptJson } from '@prismora/elements/theme';
 import { FONT_PAIRINGS, pairingFonts } from '@prismora/fonts';
 import type { IconData } from '@prismora/icons';
 import * as BRANDS from '@prismora/icons/brands';
@@ -183,16 +184,16 @@ const categories = CATEGORIES.map((category) => ({
 }));
 write(
   join(GENERATED, 'component-groups.ts'),
-  `// Written by scripts/assets.ts. Do not edit.\nexport const COMPONENT_GROUPS = ${JSON.stringify(categories)};\n`,
+  `// Written by scripts/assets.ts. Do not edit.\nexport const COMPONENT_GROUPS = ${scriptJson(categories)};\n`,
 );
 
 // Generated modules.
 write(
   join(GENERATED, 'element-loaders.ts'),
-  `// Written by scripts/assets.ts from @prismora/elements/components.json. Do not edit.\nconst LOADERS: Record<string, () => Promise<unknown>> = {\n${COMPONENTS.map((c) => `  ${JSON.stringify(c.tag)}: () => import(${JSON.stringify(c.module)}),`).join('\n')}\n};\nexport default LOADERS;\n`,
+  `// Written by scripts/assets.ts from @prismora/elements/components.json. Do not edit.\nconst LOADERS: Record<string, () => Promise<unknown>> = {\n${COMPONENTS.map((c) => `  ${scriptJson(c.tag)}: () => import(${scriptJson(c.module)}),`).join('\n')}\n};\nexport default LOADERS;\n`,
 );
 write(
   join(GENERATED, 'assets.ts'),
-  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${JSON.stringify(cssHref)};\nexport const PREVIEW_CSS_HREF = ${JSON.stringify(previewHref)};\nexport const FRONT_CSS_HREFS: Readonly<Record<string, readonly string[]>> = ${JSON.stringify(frontHrefs)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${JSON.stringify(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${JSON.stringify(SITE_THEMES_PATH)};\n`,
+  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${scriptJson(cssHref)};\nexport const PREVIEW_CSS_HREF = ${scriptJson(previewHref)};\nexport const FRONT_CSS_HREFS: Readonly<Record<string, readonly string[]>> = ${scriptJson(frontHrefs)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${scriptJson(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${scriptJson(SITE_THEMES_PATH)};\n`,
 );
 console.log(modulesOnly ? `assets: modules, in ${Math.round(performance.now() - started)} ms` : `assets: ${BRAND_ICONS.length} brand marks, ${indexablePages().length} preview images, in ${Math.round(performance.now() - started)} ms`);
