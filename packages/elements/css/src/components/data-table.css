@@ -1,7 +1,6 @@
 /* Data table — advanced layer on top of table.css: toolbar, frozen columns, pinned rows, resize, menus, filters,
    groups, detail rows, merged cells, editing, footer aggregates. */
 @layer pm.components {
-  :where(.pm-data-table) { --_cut: var(--pm-space-12); } /* the corner of the box: its bars are higher than a table's head */
   :where(.pm-data-table) :where(.pm-table) {
     & :where(th, td) { background-clip: padding-box; }
     /* Utility columns keep a fixed, comfortable width whether or not they are frozen. */

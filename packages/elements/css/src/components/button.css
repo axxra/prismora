@@ -6,6 +6,7 @@
     --_fs: var(--pm-font-size-sm);
     --_bg: var(--pm-tone-solid);
     --_bg-hover: var(--pm-tone-solid-hover);
+    --_bg-active: color-mix(in oklab, var(--pm-tone-solid-hover), #000 8%);
     --_fg: var(--pm-tone-on-solid);
     --_border: transparent;
     --_image: var(--pm-sf-solid-image);
@@ -42,7 +43,7 @@
     &:not(:disabled, [aria-disabled="true"]) {
       /* One that is drawn as a link has a thicker line, as a link in a text has (base.css). */
       @media (hover: hover) { &:hover { --_bg: var(--_bg-hover); text-decoration-thickness: 0.14em; } }
-      &:active { --_bg: var(--_bg-active, var(--_bg-hover)); --_shadow: var(--_shadow-active); }
+      &:active { --_bg: var(--_bg-active); --_shadow: var(--_shadow-active); text-decoration-thickness: 0.2em; }
       /* On (a toggle): it stays pressed, as while it is held, in its highlight fill. Off (aria-pressed="false") and a
          plain button are drawn as before; the current one of a set is the theme's current mark (theme/current.ts). */
       &[aria-pressed="true"] {
@@ -90,7 +91,7 @@
   }
   :where(.pm-button[data-variant="link"]) {
     --_bg: transparent;
-    --_bg-hover: transparent;
+    --_bg-hover: transparent; --_bg-active: transparent;
     --_fg: var(--_ink, var(--pm-tone-text));
     --_image: none;
     --_shadow: none;

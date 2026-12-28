@@ -116,9 +116,6 @@
  "card.css": {
   "font-size": {
    "own value": 1
-  },
-  "box-shadow": {
-   "own value": 1
   }
  },
  "carousel.css": {
@@ -365,12 +362,6 @@
   }
  },
  "list.css": {
-  "border-radius": {
-   "shared selector": 1
-  },
-  "box-shadow": {
-   "shared selector": 1
-  },
   "font-size": {
    "shared selector": 1
   },

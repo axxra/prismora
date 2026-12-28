@@ -20,7 +20,7 @@
     &::backdrop { background: rgb(0 0 0 / 0.85); }
     & :where(img) { max-inline-size: 100%; max-block-size: calc(100dvh - var(--pm-space-8)); object-fit: contain; }
     & :where(pm-zoom) { cursor: auto; --pm-zoom-radius: var(--pm-radius-surface); }
-    & :where(.pm-lightbox-close) { position: fixed; inset-block-start: var(--pm-space-3); inset-inline-end: max(var(--pm-space-3), var(--pm-safe-x, 0px)); color: #fff; --_ink: currentColor; --_hover: rgb(255 255 255 / 0.2); --pm-ring: var(--pm-ring-width, 2px) solid #fff; }
+    & :where(.pm-lightbox-close) { position: fixed; inset-block-start: var(--pm-space-3); inset-inline-end: max(var(--pm-space-3), var(--pm-safe-x, 0px)); color: #fff; --_ink: currentColor; --_hover: rgb(255 255 255 / 0.2); --_active: rgb(255 255 255 / 0.3); --pm-ring: var(--pm-ring-width, 2px) solid #fff; }
   }
   @keyframes pm-image-pulse { 50% { opacity: 0.55; } }
 }

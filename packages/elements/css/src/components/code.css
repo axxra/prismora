@@ -63,7 +63,8 @@
     &:where([data-compact]) {
       grid-template-columns: minmax(0, 1fr) auto; align-items: center;
       & :where(pre) { padding-block: var(--pm-space-3); scrollbar-width: none; }
-      & > :where(.pm-code-btn) { margin-inline-end: var(--pm-space-2); }
+      & > :where(.pm-code-btn:not(.pm-code-more)) { margin-inline-end: var(--pm-space-2); }
+      & > :where(.pm-code-more) { grid-column: 1 / -1; }
     }
     /* A prompt before each line of a command: drawn, so it is neither copied nor selected with the line. */
     & :where([data-prompt])::before { content: attr(data-prompt) " "; content: attr(data-prompt) " " / ""; color: var(--pm-color-accent-text); user-select: none; }

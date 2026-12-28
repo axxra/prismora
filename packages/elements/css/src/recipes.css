@@ -37,7 +37,7 @@
   :where(
     .pm-combobox > input, .pm-command-search > input, .pm-composer textarea, .pm-editor-area, .pm-be-doc,
     .pm-be-doc figcaption, .pm-be-menu .pm-listbox, .pm-color-swatch:has(> .pm-color-preview), .pm-signature canvas, .pm-chart-plot, .pm-range-input, .pm-slider,
-    .pm-splitter-bar, .pm-card-link, .pm-check-label[data-card] > input, .pm-dt-resizer,
+    .pm-splitter-bar, .pm-card-link, .pm-list-main, .pm-check-label[data-card] > input, .pm-dt-check > input, .pm-dt-resizer,
     .pm-app-detail, .pm-wizard-title, .pm-scroll-frame > .pm-scroll-area, .pm-carousel > .pm-carousel-track, .pm-table-wrap > .pm-table-scroll,
     .pm-scheduler-scroll
   ),
@@ -58,10 +58,11 @@
   /* ---------- Inside the box: rows, cells, tabs and buttons at the edge of a list, a bar, a well or a scroll area ---------- */
   :where(
     .pm-app-bar-btn, .pm-be-tool, .pm-be-toolbar, .pm-code .pm-code-btn, .pm-code-switch > button, .pm-dt-colmenu, .pm-editor-toolbar, .pm-editor-toolbar > button, .pm-image-zoom,
-    .pm-list-main, .pm-nav-link, .pm-notify-hit, .pm-row-arrow, .pm-scheduler-views button, .pm-scroll-area:not(.pm-scroll-frame > *), .pm-segment, .pm-table-open,
+    .pm-nav-link, .pm-notify-hit, .pm-row-arrow, .pm-scheduler-event, .pm-scheduler-views button, .pm-scroll-area:not(.pm-scroll-frame > *), .pm-segment, .pm-sort, .pm-table-open,
     .pm-tablist [role="tab"], .pm-tab, .pm-time-col [role="option"]
   ):focus-visible,
-  :where(.pm-segment):has(:focus-visible),
+  :where(.pm-segment, .pm-dt-check):has(:focus-visible),
+  :where(.pm-list-item):has(.pm-list-main:focus-visible),
   /* A panel at an edge of the screen, or as large as it: past it there is no room. */
   :where(.pm-drawer, .pm-dialog:is([data-size="full"], [data-sheet])):focus-visible,
   :where(
@@ -84,7 +85,7 @@
   /* ---------- Close: small targets in tight grids and toolbars, half the gap ---------- */
   :where(
     .pm-be-handle, .pm-day, .pm-calendar-cell, .pm-color-area-thumb, .pm-dt-btn, .pm-kanban-add, .pm-kanban-card, .pm-listbox-retry,
-    .pm-menubar > button, .pm-scheduler-add, .pm-scheduler-event, .pm-scheduler-date, .pm-scheduler-more, .pm-zoom-btn
+    .pm-menubar > button, .pm-scheduler-add, .pm-scheduler-date, .pm-scheduler-more, .pm-zoom-btn
   ):focus-visible { outline: var(--pm-ring); outline-offset: calc(var(--pm-ring-offset, 2px) / 2); }
 
   /* ---------- In a field: round what is seen of a button, whose box is larger in a small field ---------- */
@@ -174,13 +175,13 @@
     :where(.pm-popover.pm-mega) :where(.pm-mega-group a), .pm-breadcrumb-link, .pm-breadcrumb-more,
     .pm-carousel-dot, .pm-rating-star, .pm-file,
     .pm-listbox-retry, .pm-day, .pm-calendar-cell, .pm-dt-icon, .pm-dt-input, .pm-dt-group-toggle, .pm-dt-btn,
-    .pm-color-area, .pm-list-item, .pm-list-more, .pm-list-swipe, .pm-sortable-item, .pm-listbox-btn, .pm-calendar-btn, .pm-row-arrow,
+    .pm-color-area, .pm-list-more, .pm-sortable-item, .pm-listbox-btn, .pm-calendar-btn, .pm-row-arrow,
     .pm-app-bar-btn, .pm-fab, .pm-nav-link, .pm-tab-close, .pm-tree-row,
     :where(.pm-chart) :where(.pm-chart-plot), :where(.pm-chart) :where(.pm-chart-empty),
     :where(.pm-chart) :where(.pm-chart-loading), :where(.pm-code) :where(.pm-code-btn), .pm-signature,
     :where(.pm-tree-panel) :where(.pm-tree-twist),
     :where(.pm-scheduler) :where(.pm-scheduler-add), :where(.pm-scheduler) :where(.pm-scheduler-more),
-    .pm-editor-box, :where(.pm-editor-toolbar) > :where(button), .pm-be, .pm-be-tool, .pm-be-handle, .pm-composer,
+    :where(.pm-editor-toolbar) > :where(button), .pm-be-tool, .pm-be-handle,
     :where(.pm-marquee-view) :where(.pm-marquee-toggle), :where(.pm-typewriter) :where(.pm-typewriter-toggle), :where(.pm-collapsible) :where(.pm-collapsible-trigger),
     :where(.pm-consent) :where(.pm-consent-item), .pm-kanban-add,
     :where(.pm-site-nav) :where(a), :where(.pm-toc) :where(a), .pm-shell-command, .pm-skip-link, .pm-wizard-title,
@@ -267,18 +268,19 @@
      whole in a corner of three times p, a little more where it stands lower: 3rem for a padding of 1rem, 2.5rem for the
      0.75rem of a table. A bar of code is lower where all is closer together. */
   :where(.pm-accordion, .pm-details, .pm-splitter, .pm-scheduler, :where(.pm-kanban) :where(.pm-kanban-column), .pm-tour-card, .pm-nav-flyout, .pm-command, :where(.pm-dialog), :where(.pm-popover)) { border-radius: min(var(--pm-radius-surface), var(--pm-space-12)); }
-  /* Around rows: no rounder than the first row and the last can follow, so neither they nor their rings are cut. */
-  :where(.pm-listbox-popup, .pm-dt-pop, .pm-vlist, :where(.pm-menu)) { border-radius: min(var(--pm-radius-surface), var(--pm-space-6)); }
-  :where(.pm-code) { border-radius: min(var(--pm-radius-surface), var(--pm-space-12) * min(1, var(--pm-density, 1))); }
-  :where(.pm-table-wrap) { border-radius: min(var(--pm-radius-surface), var(--_cut, var(--pm-space-10))); }
-  :where(:where(.pm-transfer) :where(.pm-transfer-pane)) { border-radius: min(var(--pm-radius-surface), var(--pm-space-10)); }
+  /* Around rows and bars: no rounder than the first and the last can follow, so neither they nor their rings are cut. */
+  :where(.pm-listbox-popup, .pm-dt-pop, .pm-vlist, :where(.pm-list[data-bordered]), .pm-notify, :where(.pm-menu)) { border-radius: min(var(--pm-radius-surface), var(--pm-space-6)); }
+  :where(.pm-code) { border-radius: min(var(--pm-radius-surface), var(--pm-space-8)); }
+  :where(.pm-table-wrap, :where(.pm-transfer) :where(.pm-transfer-pane)) { border-radius: min(var(--pm-radius-surface), var(--pm-space-10)); }
+  /* The same for a row and a field, whose corner is that of a control. */
+  :where(.pm-be, .pm-composer, .pm-editor-box, .pm-list-item, .pm-list-swipe) { border-radius: min(var(--pm-radius-control), var(--pm-space-6)); }
   :where(:where(.pm-scheduler) :where(.pm-scheduler-event)) { border-radius: min(var(--pm-radius-chip), var(--pm-space-4)); }
   /* From one side of the screen to the other a banner is a straight bar. In a narrower place it is a box like the others:
      what is left of the screen's width beside it (less a scrollbar) decides. */
   :where(.pm-banner) { border-radius: var(--_straight, clamp(0px, (100vw - 100% - var(--pm-space-6)) * 999, var(--pm-radius-surface))); }
-  :where(:where(.pm-kanban) :where(.pm-kanban-drop), .pm-kanban-card) { border-radius: max(var(--pm-radius-chip), min(var(--pm-radius-surface), var(--pm-space-12)) - var(--pm-space-2)); }
+  :where(:where(.pm-kanban) :where(.pm-kanban-drop), .pm-kanban-card) { border-radius: max(var(--pm-radius-chip), min(var(--pm-radius-surface) - var(--pm-space-2), var(--pm-space-8))); }
   @supports (appearance: base-select) { :where(.pm-select)::picker(select) { border-radius: var(--pm-radius-surface); corner-shape: var(--pm-corner-shape, round); } }
-  :where(.pm-alert, .pm-table-wrap, .pm-accordion, .pm-menubar, .pm-file, .pm-splitter, .pm-banner, .pm-vlist,
+  :where(.pm-alert, :where(.pm-list[data-bordered]), .pm-table-wrap, .pm-accordion, .pm-menubar, .pm-file, .pm-splitter, .pm-banner, .pm-vlist,
     :where(.pm-transfer) :where(.pm-transfer-pane), .pm-scheduler, .pm-details, :where(.pm-check-label[data-card]),
     .pm-app-side, .pm-app-detail, .pm-app-bar,
     :where(.pm-consent) :where(.pm-consent-item)) { box-shadow: var(--pm-sf-region-shadow); }
@@ -740,40 +742,41 @@
     --_hover: color-mix(in oklab, currentColor 8%, transparent); --_active: color-mix(in oklab, currentColor 12%, transparent); --_hover-fg: currentColor;
   }
   :where(.pm-alert[data-variant="solid"], .pm-banner[data-variant="solid"], .pm-message[data-from="me"]:not([data-variant="plain"]) .pm-message-bubble) {
-    --_hover: var(--pm-tone-solid-hover); --_active: var(--pm-tone-solid-hover); --_hover-fg: currentColor;
+    --_hover: var(--pm-tone-solid-hover); --_active: color-mix(in oklab, var(--pm-tone-solid-hover), #000 8%); --_hover-fg: currentColor;
   }
   /* What brings a ground of the page into such a box has the page's fills, and no share of the box's colour in its place. */
   :where(.pm-toggle:not([data-variant="soft"]), .pm-toc-toggle, .pm-dt-btn) { --_hover: initial; --_active: initial; --_hover-fg: initial; }
   /* What stands on a grey bar, or in a row that has the mouse too, goes a step on from that fill, or it is not seen. A
      button in a tone has the fills of its tone. */
-  :where(.pm-code-bar > *, .pm-list-item[data-interactive] > *, .pm-table tbody td, .pm-tree-row > *) {
+  :where(.pm-check-label[data-card] > *, .pm-code-bar > *, .pm-kanban-card > *, .pm-list-item[data-interactive] > *, .pm-table tbody td, .pm-tree-row > *) {
     --pm-tone-quiet-hover: color-mix(in oklab, var(--pm-sf-hover), var(--pm-color-fg) 4%); --pm-tone-quiet-active: color-mix(in oklab, var(--pm-sf-active), var(--pm-color-fg) 4%);
   }
-  :where(.pm-code-btn, .pm-dt-expand, .pm-list-more) { --_hover: var(--pm-tone-quiet-hover); --_active: var(--pm-tone-quiet-active); }
+  :where(.pm-checkbox, .pm-code-btn, .pm-dt-expand, .pm-kanban-add, .pm-list-more, .pm-radio) { --_hover: var(--pm-tone-quiet-hover); --_active: var(--pm-tone-quiet-active); }
   /* What floats over other content stays opaque where the surface's fills are see-through. */
   :where(.pm-carousel-nav, .pm-carousel-pause, .pm-marquee-toggle, .pm-typewriter-toggle, .pm-row-arrow, .pm-scroll-arrow) {
     --_hover: color-mix(in oklab, var(--pm-sf-raise-bg), var(--pm-color-fg) 6%); --_active: color-mix(in oklab, var(--pm-sf-raise-bg), var(--pm-color-fg) 12%);
   }
   /* On a neutral ground a step towards the text, as a neutral tone has it: a row's fill can be weaker than the ground. */
-  :where(.pm-toggle[data-variant="soft"], .pm-phone-country) {
+  :where(.pm-toggle[data-variant="soft"], .pm-phone-country, .pm-switch) {
     --_hover: color-mix(in oklab, var(--_ground, var(--pm-sf-neutral)), var(--pm-color-fg) 5%); --_active: color-mix(in oklab, var(--_ground, var(--pm-sf-neutral)), var(--pm-color-fg) 9%);
   }
   :where(.pm-phone-country) { --_ground: var(--pm-sf-subtle); }
+  :where(.pm-switch) { --_ground: var(--pm-sf-active); }
   /* A chip in a tone goes on in its tone. */
   :where(a.pm-badge, a.pm-tag, button.pm-tag, .pm-day[data-in-range], .pm-scheduler-event) {
     --_hover: var(--pm-tone-soft-hover); --_active: var(--pm-tone-soft-active); --_hover-fg: var(--pm-tone-text);
   }
   :where(a.pm-badge, a.pm-tag, button.pm-tag) {
     &:where([data-variant="outline"]) { --_hover: var(--pm-tone-soft); --_active: var(--pm-tone-soft-hover); }
-    &:where([data-variant="solid"], [aria-pressed="true"]) { --_hover: var(--pm-tone-solid-hover); --_active: var(--pm-tone-solid-hover); --_hover-fg: var(--pm-tone-on-solid); }
+    &:where([data-variant="solid"], [aria-pressed="true"]) { --_hover: var(--pm-tone-solid-hover); --_active: color-mix(in oklab, var(--pm-tone-solid-hover), #000 8%); --_hover-fg: var(--pm-tone-on-solid); }
     &:where([aria-pressed="true"]) { --_rise: var(--pm-sf-solid-press); }
   }
 
   /* ---------- Drawn by its line: fields and boxes ----------
-     The line takes the accent under the mouse, and the ring's colour with the focus and while the field is open; a wrong
-     value has a red line, and one that can only be read a grey ground. */
+     And a card that is a link or holds one. The line takes the accent under the mouse, and the ring's colour with the
+     focus and while the field is open; a wrong value has a red line, and one that can only be read a grey ground. */
   :where(
-    .pm-announce, .pm-be, .pm-checkbox, .pm-composer, .pm-dropzone, .pm-dt-input, .pm-editor-box, .pm-input,
+    .pm-announce, .pm-be, .pm-card:is([data-interactive], a, :has(.pm-card-link)), .pm-checkbox, .pm-composer, .pm-dropzone, .pm-dt-input, .pm-editor-box, .pm-input,
     .pm-kanban-card:not([data-static]), .pm-radio, .pm-search-trigger, .pm-select, .pm-signature,
     .pm-sortable-item:not(:has([data-handle])), .pm-switch
   ) {
@@ -810,19 +813,23 @@
      the box, straight where it meets a neighbour. A mask that fades an edge would fade the ring too, so it gives way. */
   :where(
     .pm-accordion-item > summary, .pm-chat, .pm-code pre, .pm-code .pm-code-more, .pm-command .pm-listbox, .pm-details > summary,
-    .pm-marquee-view, .pm-transfer .pm-listbox, .pm-vlist-row
+    .pm-marquee-view, .pm-table tbody tr, .pm-transfer .pm-listbox, .pm-vlist-row
   ):focus-visible,
   :where(:root) :where(pm-code-block > pre, pm-pull-refresh):focus-visible {
     border-radius: min(var(--pm-radius-surface), var(--pm-space-12)); outline: var(--pm-ring); outline-offset: calc(var(--pm-ring-inset) - var(--pm-ring-offset, 2px));
   }
+  :where(.pm-table tbody tr, .pm-transfer .pm-listbox):focus-visible { border-radius: min(var(--pm-radius-surface), var(--pm-space-10)); }
+  :where(.pm-vlist-row):focus-visible { border-radius: min(var(--pm-radius-surface), var(--pm-space-6)); }
+  :where(.pm-code pre, .pm-code .pm-code-more):focus-visible,
+  :where(:root) :where(pm-code-block > pre):focus-visible { border-radius: min(var(--pm-radius-surface), var(--pm-space-8)); }
   :where(
     .pm-accordion-item:not(:first-child) > summary, .pm-code .pm-code-bar ~ pre, .pm-code .pm-code-more, .pm-command .pm-listbox,
-    .pm-transfer .pm-listbox, .pm-vlist-row:not(:first-child)
+    .pm-table :is(thead ~ tbody tr, tr:not(:first-child)), .pm-transfer .pm-listbox, .pm-vlist-row:not(:first-child)
   ):focus-visible,
   :where(:root) :where(pm-code-block:not([compact]) > pre):focus-visible { border-start-start-radius: 0; border-start-end-radius: 0; }
   :where(
     .pm-accordion-item:is([open], :not(:last-child)) > summary, .pm-code pre:has(~ .pm-code-more), .pm-details[open] > summary,
-    .pm-vlist-row:not(:last-child)
+    .pm-table tr:not(:last-child), .pm-vlist-row:not(:last-child)
   ):focus-visible { border-end-start-radius: 0; border-end-end-radius: 0; }
   :where(.pm-code pre, .pm-marquee-view, .pm-scroll-area:not(.pm-scroll-frame > *)):focus-visible,
   :where(.pm-marquee-view):has(.pm-marquee-toggle:focus-visible),
@@ -869,24 +876,47 @@
     @media (hover: hover) { &:hover { background-color: var(--_hover, var(--pm-sf-hover)); color: var(--_hover-fg, var(--pm-color-fg)); } }
     &:active { background-color: var(--_active, var(--pm-sf-active)); &:where(:not(summary)) { box-shadow: var(--pm-sf-line-press); } }
   }
-  /* In a well, a row or a line of text: the words alone come forward, and a link is underlined. */
+  /* In a well, a row or a line of text: the words alone come forward, and a link is underlined. Pressed, the next grey is
+     behind them, and the line of a link is a thicker one. */
+  :where(
+    .pm-carousel-dot, .pm-code-switch > button, .pm-nav-link:is([data-bar], [data-rail]), .pm-scheduler-views button, .pm-search-trigger,
+    .pm-segment, .pm-slider-mark, .pm-tab, .pm-tab-scroll, .pm-tablist [role="tab"], .pm-toc a, .pm-tree-twist
+  ):where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)) {
+    @media (hover: hover) { &:hover { color: var(--_hover-fg, var(--pm-color-fg)); } }
+    &:active { background-color: var(--_active, var(--pm-sf-active)); }
+  }
+  :where(.pm-breadcrumb-link:is(a), .pm-collapsible-trigger, .pm-site-footer nav a, .pm-site-points > li > a):where(:not(:disabled, [aria-disabled="true"])) {
+    @media (hover: hover) { &:hover { color: var(--_hover-fg, var(--pm-color-fg)); text-decoration-line: underline; } }
+    &:active { text-decoration: underline 0.2em; }
+  }
   @media (hover: hover) {
-    :where(
-      .pm-breadcrumb-link:is(a), .pm-carousel-dot, .pm-code-switch > button, .pm-nav-link:is([data-bar], [data-rail]),
-      .pm-site-points > li > a, .pm-scheduler-views button, .pm-search-trigger, .pm-segment, .pm-site-footer nav a, .pm-slider-mark, .pm-tab,
-      .pm-tab-scroll, .pm-tablist [role="tab"], .pm-toc a, .pm-tree-twist
-    ):where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)):hover { color: var(--_hover-fg, var(--pm-color-fg)); }
-    :where(.pm-breadcrumb-link:is(a), .pm-collapsible-trigger, .pm-site-footer nav a):where(:not(:disabled, [aria-disabled="true"])):hover { text-decoration-line: underline; }
     /* A tab of a phone's bar or of a rail: its icon has the fill. */
     :where(.pm-nav-link:is([data-bar], [data-rail]):not([aria-current], [aria-disabled="true"])):hover :where(.pm-nav-icon) { background-color: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
   }
 
+  /* What is drawn by its line or its mark, and pressed: the same grey behind it. A drag begins with a press too. A field
+     that is typed in answers with its ring. */
+  :where(
+    .pm-announce, .pm-checkbox, .pm-kanban-card:not([data-static]), .pm-radio, .pm-rating-star, .pm-select,
+    .pm-sortable-item:not(:has([data-handle])), .pm-switch
+  ):active:where(:not(:disabled, :is([aria-disabled="true"], [data-disabled], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [data-readonly]) *)) { background-color: var(--_active, var(--pm-sf-active)); }
+  /* A card that is pressed, or holds the link that opens it, lifts under the mouse. Its shadow is the step above the highest
+     that a surface has at rest (glass: the third); in a box that clips, which has room for the shadow it has at rest, that
+     one stays: such a box says `--_held: ;`, empty, so `var(--_held)` is something in it and nothing elsewhere. Pressed, it
+     goes in, on the first grey: it is full of text, which is read on it meanwhile. */
+  @media (hover: hover) {
+    :where(.pm-card:is([data-interactive], a, :has(.pm-card-link)):not(:disabled, [aria-disabled="true"])):hover { translate: 0 var(--pm-hover-lift); --_kept: var(--_held) var(--pm-sf-shadow); box-shadow: var(--_kept, var(--pm-sf-lift-4)); }
+  }
+  :where(.pm-card:is([data-interactive], a):not(:disabled, [aria-disabled="true"])):active, :where(.pm-card):has(.pm-card-link:active) { background-color: var(--pm-sf-hover); box-shadow: var(--pm-sf-line-press); }
+
   /* ---------- What is not pressed, but answers ----------
-     The line of a handle that is dragged, and a row of a table. A row with frozen cells changes at once: they draw its
+     The line of a handle that is dragged, and a row of a table. One that does nothing only says where the mouse
+     is; one that opens is pressed, but not with a button in it. A row with frozen cells changes at once: they draw its
      colour over an opaque ground, which cannot fade. */
   :where(.pm-splitter-bar)::before, :where(.pm-dt-resizer)::after, :where(.pm-table tbody tr:not(:has(> [data-pin]))) {
     transition: var(--pm-transition-state), var(--pm-transition-press);
   }
+  :where(.pm-table tbody tr[data-clickable]:not(:has(:is(a, button, input, label):active))):active { --_row: var(--pm-sf-active); }
   @media (forced-colors: active) { :where(.pm-splitter-bar, .pm-dt-resizer) { --_line-on: Highlight; } }
   :where(.pm-splitter-bar):focus-visible::before, :where(.pm-dt-resizer):focus-visible::after { background: var(--_line-on, var(--pm-color-accent-solid)); scale: var(--_grown, none); }
   @media (hover: hover) {
