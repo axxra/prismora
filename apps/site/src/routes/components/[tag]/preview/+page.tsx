@@ -1,6 +1,7 @@
 import './PreviewPage.css'
 import { computed } from 'fyrqo'
 import { attach, state, watch, onMount, bindTo } from '#lib/reactive.ts'
+import { replaceState } from '#lib/app-state.ts'
 import { loadElements } from '#lib/elements.ts'
 import { setAttrs, demoAttrs, pascalName } from '#lib/api.ts'
 import { type IncomingOptions, type PropValues, applyPreviewOptions, cleanProps, optionsFromQuery, playgroundControls, propsFromQuery, propsToQuery, startProps } from '#lib/preview.ts'
@@ -73,7 +74,7 @@ export default function PreviewPage(props: { data: PageData }) {
       for (const k of [...q.keys()]) if (k.startsWith('p.')) q.delete(k);
       for (const [k, v] of propsToQuery(values.value)) q.set(k, v);
       q.set('mode', mode.value);
-      history.replaceState(history.state, '', `${location.pathname}?${q}`);
+      replaceState(`${location.pathname}?${q}`);
     });
     const back = computed(() => `/components/${slug.value}${Object.keys(values.value).length ? `?${new URLSearchParams(Object.entries(values.value).map(([k, v]) => [k, v === true ? '1' : v === false ? '0' : v]))}` : ''}`);
 
