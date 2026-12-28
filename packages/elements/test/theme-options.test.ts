@@ -49,4 +49,4 @@ describe('pm-theme-settings draws again only for a choice it shows', () => {
   });
 });
 
-test('every choice has its attribute, and every attribute is a choice', () => expect([...CHOICES].sort()).toEqual(Object.keys(THEME_ATTRS).sort()));
+test('every choice has its attribute, and every attribute is a choice', () => expect(Object.keys(THEME_ATTRS).sort()).toEqual([...CHOICES].sort()));

@@ -10,6 +10,7 @@ import type { PmCard } from '@prismora/elements/card';
 import manifest from '../packages/elements/components.json';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { codeVariantScript } from '../packages/elements/src/utils/code-variants';
+import { partsOf, samples } from '../tools/samples';
 import { openLooks } from './looks';
 import { BROWSER, elementsDefined, eventually, launch, rendering, serve, settle, updated } from './serve';
 
@@ -58,6 +59,39 @@ describe('basics', () => {
     const failed = await page.evaluate((tags) => tags.filter((tag) => { const el = document.createElement(tag); return el.constructor !== customElements.get(tag) || el.attributes.length > 0 || el.childNodes.length > 0; }), tags);
     expect(failed).toEqual([]);
     expect(errors).toEqual([]);
+  });
+  test('the markup in the samples of the docs is drawn without an error or a warning', async () => {
+    const tab = await page.context().newPage();
+    const said: string[] = [];
+    tab.on('pageerror', (e) => said.push(e.message));
+    // A picture or a page that only the reader has is not found here.
+    tab.on('console', (m) => { if (/^(?:error|warning)$/.test(m.type()) && !m.text().startsWith('Failed to load resource')) said.push(m.text()); });
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/basics.html`);
+    await tab.waitForFunction(() => Reflect.get(window, '__ready'));
+    let drawn = 0;
+    const wrong: string[] = [];
+    for (const sample of samples()) {
+      for (const markup of partsOf(sample).markup) {
+        said.length = 0;
+        const empty = await tab.evaluate(async (markup) => {
+          // In a document of its own first: its scripts, sheets and frames are the reader's.
+          const read = new DOMParser().parseFromString(markup, 'text/html');
+          for (const el of read.querySelectorAll('script, link, style, iframe, base, meta')) el.remove();
+          const box = document.createElement('main');
+          box.append(...document.importNode(read.body, true).childNodes);
+          document.body.replaceChildren(box);
+          const own = [...box.querySelectorAll('*')].filter((el) => el.localName.startsWith('pm-'));
+          await Promise.all(own.map((el) => Reflect.get(el, 'updateComplete')));
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          return own.filter((el) => !el.matches(':defined') || el.shadowRoot?.childElementCount === 0).map((el) => `<${el.localName}> is empty`);
+        }, markup);
+        drawn++;
+        wrong.push(...[...said, ...empty].map((text) => `${sample.where}: ${text}`));
+      }
+    }
+    await tab.close();
+    expect(wrong).toEqual([]);
+    expect(drawn).toBeGreaterThan(40);
   });
   test('checkbox: click and Space toggle, events, form value, required', async () => {
     await record('cb', 'pm-change');
