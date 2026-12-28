@@ -91,8 +91,8 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     super.connectedCallback();
     // A canvas keeps the colours it was drawn with. The box goes to its new ones in a moment: drawn now, where nothing moves, and at the end of that.
     this.#unfollow = watchTheme(this, () => () => this.#paint());
-    const pad = this.#canvas;
-    if (this.hasUpdated && pad) this.#resize?.observe(pad);
+    const pad = this.hasUpdated ? this.#canvas : null;
+    if (pad) this.#resize?.observe(pad);
   }
   override firstUpdated() {
     // Nothing drawn is nothing sent: after Back the browser may have put a value of its own there, which nobody sees.
