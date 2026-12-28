@@ -115,7 +115,8 @@ const BUDGETS: [file: string, kb: number][] = [
   ['packages/elements/css/dist/base.css', 10.2],
   ['packages/elements/css/dist/layout.css', 3.8], // 3.75 to 3.76 KB: the action of a tree's row is no entrance on scroll.
   ['packages/elements/css/dist/foundation-core.css', 14.9], // 8.27 KiB with a theme supplied separately.
-  ['packages/elements/css/dist/foundation.css', 24], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.1 (Unreleased): a layer of its own for a text, and its space between the parts. Measured: 24.1 KB with it.
+  ['packages/elements/css/dist/foundation.css', 24.1], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -236,7 +237,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.3 (Unreleased): a small button on a kanban card and on a list row for what else takes a drag or a swipe, pairs of a
   // label and a value in as many columns as fit, cards of a table that no value makes wider than the table, and a bulk bar
   // that stands above a tab bar and the keyboard. Measured: 64.54 KB before, 64.79 with them.
-  ['packages/elements/css/dist/prismora.css', 70.4],
+  // +0.3 (Unreleased): a layer of its own for a text, so that a button or a card in it keeps its look. Its rules are no
+  // longer beside those they are like, which costs most of it. Measured: 70.42 KB before, 70.65 with it.
+  ['packages/elements/css/dist/prismora.css', 70.7],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -291,7 +294,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.6 (Unreleased): the same as prismora.css above. Measured: 48.3 KB before (over the old budget already), 48.75 with
   // them.
   // +0.3 (Unreleased): the same as prismora.css above. Measured: 55.93 KB before, 56.19 with them.
-  ['packages/elements/css/dist/core.css', 61.4],
+  // +0.1 (Unreleased): the same as prismora.css above. Measured: 61.41 KB before, 61.5 with it.
+  ['packages/elements/css/dist/core.css', 61.5],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.3],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.

@@ -309,7 +309,8 @@ function shadowToneSource(): string {
   return `${HEAD}import { toneRule } from '../theme/tone';\nconst tones = () => ${JSON.stringify(ROLES)}.map(toneRule).join('');\nconst sheet = () => unsafeCSS(${JSON.stringify(start)} + tones() + ${JSON.stringify(end)});\nexport default /* @__PURE__ */ sheet();\n`;
 }
 output.set(join(stylesDir, 'tone.ts'), shadowToneSource());
-const baseSheet = minifyCss([layers, shadowBase, everywhere('host'), hidden].join('\n'), 'foundation.ts').trim();
+// No shadow root holds a text of `.pm-prose`.
+const baseSheet = minifyCss([layers.replace(/\s*pm\.prose,/, ''), shadowBase, everywhere('host'), hidden].join('\n'), 'foundation.ts').trim();
 output.set(join(stylesDir, 'foundation.ts'), `${HEAD}export default unsafeCSS(${JSON.stringify(baseSheet)});\n`);
 // An element's own sheets follow the foundation in its shadow root, which has set the order of the layers, so they do
 // not repeat it; a light-DOM element's sheets are adopted by the document after layers.ts (register.ts).
@@ -380,9 +381,9 @@ function answerCss(): string {
   // A gap is of the box it is set on: layout.css registers it so, and here each box starts without one.
   const settings = [...pageLayout.matchAll(/@property (--pm-[\w-]+)/g)].flatMap(([, name = '']) => (rules.some(({ sets }) => reads(sets, name)) ? [name] : []));
   const boxes = new Set(rules.flatMap(({ name, sets }) => (settings.some((setting) => reads(sets, setting)) ? [`.${name}`] : [])));
-  const own = { 'pm.components': '', 'pm.utilities': `${[...boxes].join(',')}{${settings.map((name) => `${name}:initial`).join(';')}}` };
+  const own: Record<string, string> = { 'pm.prose': '', 'pm.components': '', 'pm.utilities': `${[...boxes].join(',')}{${settings.map((name) => `${name}:initial`).join(';')}}` };
   for (const { selector, at, layer, sets } of rules) {
-    if (layer !== 'pm.components' && layer !== 'pm.utilities') throw new Error(`build-css: ${selector} is in the layer '${layer}'`);
+    if (own[layer] === undefined) throw new Error(`build-css: ${selector} is in the layer '${layer}'`);
     own[layer] += at.reduceRight((inner, head) => `${head}{${inner}}`, `${selector}{${sets}}`);
   }
   return Object.entries(own).map(([layer, css]) => `@layer ${layer}{:where(pm-ai-response,.pm-ai-response){${css}}}`).join('\n');

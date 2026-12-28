@@ -113,7 +113,7 @@ update its demo in `packages/elements/src/catalog.ts`. Intentional visual change
 
 ## CSS conventions (from Modern Web Guidance)
 - Token prefix `--pm-`. Tiers: primitive → semantic → UI → component.
-- Layer order: `@layer pm.reset, pm.base, pm.themes, pm.components, pm.utilities;`
+- Layer order: `@layer pm.reset, pm.base, pm.themes, pm.prose, pm.recipes, pm.components, pm.utilities;`
 - Read only tokens that exist: a misspelt `var(--pm-…)` silently falls back. `packages/elements/test/contract.test.ts` fails on a theme-wide token (`--pm-color-*`, `-space-*`, `-radius-*`, `-font-*`, `-duration-*`, `-ease-*`, `-elevation-*`) that nothing defines.
 - Use `:where()` to keep specificity flat; no BEM; no `*` global resets; logical properties.
 - Generate palettes in JS (`@prismora/elements/color`). Do **not** derive tints with CSS relative-color lightness;

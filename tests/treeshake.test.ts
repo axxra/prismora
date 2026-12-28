@@ -190,7 +190,7 @@ describe('tree-shaking (Vite production builds)', () => {
     // 0.17.0: 9.5 KB to 10.7. The recipes of a menu's rows (tests/budget.test.ts), a page that keeps its place behind a
     // phone sheet (hold-page.ts), the focus given back to where it was (focused.ts), parameters in `style` (tuned.ts).
     // +10 bytes (Unreleased): the line of a control follows the script of its language. Measured: 11,343.
-    expect(out['elements-menu']!.gzip).toBeLessThan(11_440); // +30 bytes: a menu's corner is one its first and last rows can follow
+    expect(out['elements-menu']!.gzip).toBeLessThan(11_450); // +2 bytes: the name of the layer for a text. +30 bytes: a menu's corner is one its first and last rows can follow
     expect(has('elements-kbd', 'pm-kbd')).toBe(true);
     expect(out['elements-kbd']!.gzip).toBeLessThan(10_950);
   });
