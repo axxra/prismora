@@ -67,7 +67,7 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // labels break or end inside their element, panels stay on a small screen, and focus rings are seen whole. The standalone file
 // 311.6 to 316.6: that, both editors (+1, below), what changes after the first draw, a number that is none, double clicks,
 // a key that is held.
-// Unreleased: foundation-core 14.8 to 14.9 and the standalone file 317.7 to 319.1 (prismora.css and core.css 0.4 more), for states that were missing: rows and
+// Unreleased: foundation-core 14.8 to 14.9 and the standalone file 317.7 to 319.2 (prismora.css and core.css 0.4 more), for states that were missing: rows and
 // handles glide, a linked button and a sortable row answer the mouse, a ring is straight where its part meets a neighbour.
 // Whatever acts on a press looks pressed, and a button in a row or on a grey bar has a fill that is seen there. Unpacked the style sheets are as large as before.
 // The standalone file 316.7 to 317.7: values in table templates, sizes in styles, drops and code are read in full.
@@ -415,7 +415,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // alone, and a number filter that writes out only the numbers near its own. Measured apart from the rest: 311.91 KB before, 312.28 with them.
   // +1 (Unreleased): both text editors leave out pasted text that its page hides, and read bold and italic, and where
   // they end, from the style of every element. Measured: 311.91 KB before, 312.87 with it.
-  ['packages/elements/dist/prismora.standalone.js', 319.1],
+  ['packages/elements/dist/prismora.standalone.js', 319.2],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

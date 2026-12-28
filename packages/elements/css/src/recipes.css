@@ -770,9 +770,10 @@
   /* On a solid colour, of the part or of the box it is in, it is that colour's own step, which its text is made for. */
   :where(.pm-alert[data-variant="solid"], .pm-banner[data-variant="solid"], .pm-message[data-from="me"]:not([data-variant="plain"]) .pm-message-bubble),
   :where(a.pm-badge, a.pm-tag, button.pm-tag):where([data-variant="solid"], [aria-pressed="true"]),
-  :where(.pm-checkbox, .pm-switch):where(:checked, [type="checkbox"]:indeterminate) {
+  :where(.pm-checkbox, .pm-switch):where(:checked, :indeterminate:not([role="switch"])) {
     --_hover: var(--pm-tone-solid-hover); --_active: color-mix(in oklab, var(--pm-tone-solid-hover), #000 8%); --_hover-fg: var(--pm-tone-on-solid);
   }
+  :where(.pm-check-label[data-card]):where(:has([type="checkbox"]:checked)) { --_hover: var(--pm-tone-soft-hover); --_active: var(--pm-tone-soft-active); }
 
   /* ---------- Drawn by its line: fields and boxes ----------
      And a card that is a link or holds one. The line takes the accent under the mouse, and the ring's colour with the
@@ -905,7 +906,8 @@
   /* On, and a press turns it off again. A radio that is chosen has nothing more to say. In forced colours the system's
      highlight is what says that it is on, and stays. */
   @media not (forced-colors: active) {
-    :where(.pm-checkbox, .pm-switch):is(:checked, [type="checkbox"]:indeterminate):where(:not(:disabled, :is([aria-disabled="true"], [data-disabled], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [data-readonly]) *)) {
+    :where(.pm-check-label[data-card]):has([type="checkbox"]:checked:not(:disabled, [data-readonly])),
+    :where(.pm-checkbox, .pm-switch):is(:checked, :indeterminate:not([role="switch"])):where(:not(:disabled, :is([aria-disabled="true"], [data-disabled], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [data-readonly]) *)) {
       @media (hover: hover) { &:hover { background-color: var(--_hover); } }
       &:active { background-color: var(--_active); }
     }
