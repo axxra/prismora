@@ -69,7 +69,7 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // a key that is held.
 // Unreleased: foundation-core 14.8 to 14.9 and the standalone file 317.7 to 319.1 (prismora.css and core.css 0.4 more), for states that were missing: rows and
 // handles glide, a linked button and a sortable row answer the mouse, a ring is straight where its part meets a neighbour.
-// Whatever acts on a press looks pressed, and a button in a row or on a grey bar has a fill that is seen there. Unpacked the style sheets got smaller.
+// Whatever acts on a press looks pressed, and a button in a row or on a grey bar has a fill that is seen there. Unpacked the style sheets are as large as before.
 // The standalone file 316.7 to 317.7: values in table templates, sizes in styles, drops and code are read in full.
 const BUDGETS: [file: string, kb: number][] = [
   // + page layout for templates (split, switcher, scroll lanes, app shell; layout.css, page-only) ≈ 0.8 KB.
