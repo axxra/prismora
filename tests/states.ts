@@ -134,6 +134,11 @@ function install(): void {
   }));
   const alpha = (colour: string) => Number(window.looks.rgba(colour).split(' ')[3]) / 255;
   const rgb = (colour: string) => window.looks.rgba(colour).split(' ').map(Number);
+  /** The colour that is seen where `over` lies on `under`. */
+  const laid = (under: number[], [red = 0, green = 0, blue = 0, a = 255]: number[], strength = 1) => {
+    const share = (a / 255) * strength;
+    return [red, green, blue].map((v, i) => v * share + (under[i] ?? 255) * (1 - share));
+  };
   /** Whether a change of this property can be seen on it. */
   const shown = ({ is }: Drawn, key: string) => {
     if (/^outline(?:Color|Width|Offset)$/.test(key)) return is.outlineStyle !== 'none';
@@ -165,7 +170,7 @@ function install(): void {
       if (e.matches(':modal')) layers.push(rgb(getComputedStyle(e, '::backdrop').backgroundColor));
     }
     layers.push(rgb(getComputedStyle(document.documentElement).backgroundColor));
-    return layers.reverse().reduce((under, over) => over.slice(0, 3).map((v, i) => (v * over[3]! + (under[i] ?? 255) * (255 - over[3]!)) / 255), [255, 255, 255]);
+    return layers.reverse().reduce((under, over) => laid(under, over), [255, 255, 255]);
   };
   const light = (c: number[]) => { const [r = 0, g = 0, b = 0] = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const contrast = (a: number[], b: number[]) => { const [x, y] = [light(a), light(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -188,10 +193,12 @@ function install(): void {
     return { left, top, right, bottom, corners: radii(getComputedStyle(el), width, height) };
   };
   const inset = (shape: Shape, s: CSSStyleDeclaration): Shape => {
-    const [t, r, b, l] = [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].map(parseFloat) as [number, number, number, number];
+    const [t = 0, r = 0, b = 0, l = 0] = [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].map(parseFloat);
     const [tl = 0, tr = 0, br = 0, bl = 0] = shape.corners;
     return { left: shape.left + l, top: shape.top + t, right: shape.right - r, bottom: shape.bottom - b, corners: [tl - Math.max(t, l), tr - Math.max(t, r), br - Math.max(b, r), bl - Math.max(b, l)].map((v) => Math.max(0, v)) };
   };
+  /** How round the corner `i` is (px). */
+  const bend = (shape: Shape, i: number) => shape.corners[i] ?? 0;
   /** How far the furthest point of `part`'s corner `i` stands out of the corner of `box` (px; 0 or less: inside). */
   const out = (part: Shape, box: Shape, i: number): number => {
     const [r = 0, R = 0] = [part.corners[i], box.corners[i]];
@@ -250,7 +257,7 @@ function install(): void {
   const placeOf = (el: Element) => {
     // A summary is alone in its details: its place is that of the details.
     const it = el.matches('summary') && el.parentElement ? el.parentElement : el;
-    const same = [...(it.parentElement ?? it.getRootNode() as ShadowRoot).children].filter((e) => e.localName === it.localName);
+    const same = [...(it.parentNode?.children ?? [])].filter((e) => e.localName === it.localName);
     const i = same.indexOf(it);
     return same.length < 2 ? 'only' : i === 0 ? 'first' : i === same.length - 1 ? 'last' : 'middle';
   };
@@ -338,9 +345,9 @@ function install(): void {
             const meets = (i === 0 || i === 3 ? near(shape.left, inner.left) : near(shape.right, inner.right)) && (i < 2 ? near(shape.top, inner.top) : near(shape.bottom, inner.bottom));
             const over = out(shape, inner, i);
             if (over > 0.75 && !cut) say('corner', who, state, `its ${CORNER[i]} stands ${px(over)} px out of ${name(box)}`);
-            if (meets && inner.corners[i]! > 1) {
+            if (meets && bend(inner, i) > 1) {
               met[i] = true;
-              if (!cut && shape.corners[i]! > inner.corners[i]! + 1.5 && s.borderTopLeftRadius !== '50%') say('middle', who, state, `its ${CORNER[i]} is ${px(shape.corners[i]!)} px, its box has ${px(inner.corners[i]!)} px there: ${name(box)}`);
+              if (!cut && bend(shape, i) > bend(inner, i) + 1.5 && s.borderTopLeftRadius !== '50%') say('middle', who, state, `its ${CORNER[i]} is ${px(bend(shape, i))} px, its box has ${px(bend(inner, i))} px there: ${name(box)}`);
               if (cut) met[i] = true;
             }
           }
@@ -349,7 +356,7 @@ function install(): void {
           // From edge to edge, a corner that does not meet one of the box is in the middle of its side.
           if (wide && !fills && el === own) for (let i = 0; i < 4; i++) {
             const meets = i < 2 ? near(shape.top, inner.top) : near(shape.bottom, inner.bottom);
-            if (!meets && shape.corners[i]! > 1.5) say('middle', who, state, `its ${CORNER[i]} is round (${px(shape.corners[i]!)} px) in the middle of the side of ${name(box)}`);
+            if (!meets && bend(shape, i) > 1.5) say('middle', who, state, `its ${CORNER[i]} is round (${px(bend(shape, i))} px) in the middle of the side of ${name(box)}`);
           }
           break;
         }
@@ -371,13 +378,12 @@ function install(): void {
         const size = parseFloat(s.fontSize);
         let strength = 1;
         for (let e: Element | null = el; e; e = up(e)) strength *= Number(getComputedStyle(e).opacity);
-        const [r = 0, g = 0, b = 0, a = 255] = rgb(s.color);
-        if (!a || s.getPropertyValue('-webkit-text-fill-color') === 'rgba(0, 0, 0, 0)') continue;
+        const colour = rgb(s.color);
+        if (!colour[3] || s.getPropertyValue('-webkit-text-fill-color') === 'rgba(0, 0, 0, 0)') continue;
         const under = ground(el);
-        const over = [r, g, b].map((v, i) => { const share = (a / 255) * strength; return v * share + under[i]! * (1 - share); });
-        const ratio = contrast(over, under);
+        const ratio = contrast(laid(under, colour, strength), under);
         const needs = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
-        if (ratio < needs - 0.05) say('text', name(el), state, `"${el.textContent!.trim().slice(0, 24)}" ${ratio.toFixed(2)}:1, not ${needs}:1`);
+        if (ratio < needs - 0.05) say('text', name(el), state, `"${(el.textContent ?? '').trim().slice(0, 24)}" ${ratio.toFixed(2)}:1, not ${needs}:1`);
       }
     };
 
@@ -429,12 +435,12 @@ function install(): void {
     /** A box of the page, as it lies in what scrolls it: everything in there can come into view, but nothing outside. */
     const room = (box: Element, s: CSSStyleDeclaration): Shape => {
       const b = inset(outer(box), s);
-      const more = [box.scrollWidth - box.clientWidth, box.scrollHeight - box.clientHeight].map((v) => (v > 1 ? v : 0)) as [number, number];
-      if (!more[0] && !more[1]) return b;
+      const [wider = 0, higher = 0] = [box.scrollWidth - box.clientWidth, box.scrollHeight - box.clientHeight].map((v) => (v > 1 ? v : 0));
+      if (!wider && !higher) return b;
       // From right to left it scrolls to the left of where it begins.
       const x = s.direction === 'rtl' ? -box.scrollLeft : box.scrollLeft;
-      const [before, after] = s.direction === 'rtl' ? [more[0] - x, x] : [x, more[0] - x];
-      return { left: b.left - before, right: b.right + after, top: b.top - box.scrollTop, bottom: b.bottom + more[1] - box.scrollTop, corners: more[1] ? [0, 0, 0, 0] : b.corners };
+      const [before, after] = s.direction === 'rtl' ? [wider - x, x] : [x, wider - x];
+      return { left: b.left - before, right: b.right + after, top: b.top - box.scrollTop, bottom: b.bottom + higher - box.scrollTop, corners: higher ? [0, 0, 0, 0] : b.corners };
     };
     /** The ring: there, whole on its four sides and corners after all that cuts it, and in the shape of what lights up under the mouse. */
     const ring = (el: Element, now: Drawn[], rest: Drawn[], state: string, fills: Lit[]) => {
@@ -482,7 +488,7 @@ function install(): void {
         const off = [lit.shape.left - p.left, lit.shape.top - p.top, p.right - lit.shape.right, p.bottom - lit.shape.bottom];
         if (off.some((v) => Math.abs(v) > 2.01)) say('ring', name(d.el, d.pseudo), state, `its ring is round ${px(p.right - p.left)} × ${px(p.bottom - p.top)} px, but ${name(lit.el)} lights up: ${px(lit.shape.right - lit.shape.left)} × ${px(lit.shape.bottom - lit.shape.top)} px`);
         // In a box that scrolls, its corners cut what stands at the end of it only once it is scrolled there.
-        else if (!scrolled) for (let i = 0; i < 4; i++) if (Math.abs(p.corners[i]! - lit.shape.corners[i]!) > 3) say('ring', name(d.el, d.pseudo), state, `the ${CORNER[i]} of its ring is ${px(p.corners[i]!)} px round, that of its fill ${px(lit.shape.corners[i]!)} px`);
+        else if (!scrolled) for (let i = 0; i < 4; i++) if (Math.abs(bend(p, i) - bend(lit.shape, i)) > 3) say('ring', name(d.el, d.pseudo), state, `the ${CORNER[i]} of its ring is ${px(bend(p, i))} px round, that of its fill ${px(bend(lit.shape, i))} px`);
       }
     };
     /** What takes a fill under the mouse, as it is seen: with the corners of the box that cuts it. */
@@ -495,7 +501,7 @@ function install(): void {
           const s = getComputedStyle(box);
           if (!clips(s)) continue;
           const b = inset(outer(box), s);
-          shape.corners = shape.corners.map((r, i) => ((i === 0 || i === 3 ? near(shape.left, b.left) : near(shape.right, b.right)) && (i < 2 ? near(shape.top, b.top) : near(shape.bottom, b.bottom)) ? Math.max(r, b.corners[i]!) : r));
+          shape.corners = shape.corners.map((r, i) => ((i === 0 || i === 3 ? near(shape.left, b.left) : near(shape.right, b.right)) && (i < 2 ? near(shape.top, b.top) : near(shape.bottom, b.bottom)) ? Math.max(r, bend(b, i)) : r));
         }
         return { el: at.el, shape };
       }).filter(({ shape }) => shape.right - shape.left >= 4);
@@ -506,9 +512,8 @@ function install(): void {
       for (const { at, key, from, to } of all) {
         if (!['backgroundColor', 'color', 'fill', 'stroke', 'borderTopColor', 'borderBottomColor', 'borderInlineStartColor', 'borderInlineEndColor'].includes(key)) continue;
         const under = ground(at.pseudo ? at.el : up(at.el));
-        const seenAs = (colour: string) => { const c = rgb(colour); return [0, 1, 2].map((i) => (c[i]! * c[3]! + under[i]! * (255 - c[3]!)) / 255); };
-        const [a, b] = [seenAs(from), seenAs(to)];
-        step = Math.max(step, ...a.map((v, i) => Math.abs(v - b[i]!)));
+        const after = laid(under, rgb(to));
+        step = Math.max(step, ...laid(under, rgb(from)).map((v, i) => Math.abs(v - (after[i] ?? 0))));
       }
       return Math.round(step);
     };
