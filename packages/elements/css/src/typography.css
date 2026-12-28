@@ -30,6 +30,8 @@
     & :where(h3) { font-size: var(--pm-font-size-h3); line-height: var(--pm-line-height-snug); margin-block-start: 1.6em; }
     & :where(h4, h5, h6) { font-size: var(--pm-font-size-h4); line-height: var(--pm-line-height-snug); margin-block-start: 1.4em; }
     & :where(h1, h2, h3, h4, h5, h6) + :where(*) { margin-block-start: 0.6em; }
+    /* In a part with a class of its own (a card, a row of badges) the space is that part's. */
+    & :where([class*="pm-"]) :where(h1, h2, h3, h4, h5, h6, :is(h1, h2, h3, h4, h5, h6) + *), & :where(:is(h1, h2, h3, h4, h5, h6)[slot]) { margin-block-start: 0; }
     /* A link to the heading itself (<h2 id="x"><a class="pm-anchor" href="#x" aria-label="Link to this section">#</a>…),
        shown while the heading is hovered or the link has focus, and always where there is no hover (touch). It never
        stands outside the column: in a column as wide as a page's text (48rem, where a page has margins beside it) it
@@ -50,7 +52,7 @@
     & :where(p, li) { text-wrap: pretty; }
     & :where(.pm-lead, p.lead) { font-size: var(--pm-font-size-lg); color: var(--_ink, var(--pm-color-fg-muted)); }
     & :where(strong, b) { font-weight: var(--pm-font-weight-semibold); color: var(--_ink, var(--pm-color-fg)); }
-    & :where(a) { color: var(--_link, var(--pm-color-accent-text)); text-decoration-line: underline; text-underline-offset: 0.2em; }
+    & :where(a:not(.pm-anchor)) { color: var(--_link, var(--pm-color-accent-text)); text-decoration-line: underline; text-underline-offset: 0.2em; }
     & :where(ul, ol) { padding-inline-start: 1.4em; }
     /* The marks of a list, also after a reset that takes every list's (Tailwind's). A list with a class is its own. */
     & :where(ul, ol):where(:not([class], [role="list"], [type])) { list-style: revert; }

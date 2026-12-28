@@ -310,11 +310,13 @@ test.each([['the demos', TEXT_DEMOS], ['the plain classes', PLAIN]])('in a text,
     const looks = ['color', 'backgroundColor', 'textDecorationLine', 'fontWeight', 'fontStyle', 'listStyleType', 'textAlign', 'borderTopWidth', 'borderBottomWidth', 'borderTopLeftRadius', 'paddingInlineStart', 'paddingBlockStart', 'marginInlineStart', 'display'] as const;
     // The terms of a plain <dl> are the text's own, also with a class for their size.
     const parts = [...text.querySelectorAll('*:not(dt, dd, dd *)')].filter((el) => el.localName.startsWith('pm-') || [...el.classList].some((c) => c.startsWith('pm-')));
-    const read = () => parts.map((el) => { const s = getComputedStyle(el); return looks.map((name) => s[name]); });
+    // The space over a part of the text itself is the text's; inside a part it is that part's.
+    const inPart = (el: Element) => !!el.parentElement?.closest('#text [class*="pm-"], #text [slot]');
+    const read = () => parts.map((el) => { const s = getComputedStyle(el); return [...looks.map((name) => s[name]), inPart(el) ? s.marginBlockStart : '']; });
     const before = read();
     text.className = 'pm-prose';
     const after = read();
-    return [...new Set(parts.flatMap((el, i) => looks.flatMap((name, k) => {
+    return [...new Set(parts.flatMap((el, i) => [...looks, 'marginBlockStart'].flatMap((name, k) => {
       const [was, is] = [before[i]?.[k], after[i]?.[k]];
       return was === is ? [] : [`${window.looks.name(el)}: ${name} ${was} -> ${is}`];
     })))];
