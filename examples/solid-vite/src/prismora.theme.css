@@ -289,7 +289,7 @@
     --pm-sf-solid-press: inset calc(var(--pm-neu-x)*2.12px) calc(var(--pm-neu-y)*2.12px) calc(var(--pm-shadow-blur)*3px) var(--pm-neu-shade);
     --pm-sf-groove: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(20%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(55%*var(--pm-shadow-strength, 1)), transparent));
     --pm-sf-groove-lit: var(--pm-neu-lit);
-    --pm-sf-joined-shadow: 0 0 0 transparent;
+    --pm-sf-joined-shadow: inset 0 0 0 transparent;
     --pm-sf-mark-filter: drop-shadow(calc(var(--pm-neu-x)*2.12px) calc(var(--pm-neu-y)*2.12px) calc(var(--pm-shadow-blur)*3px) var(--pm-neu-shade)) drop-shadow(calc(var(--pm-neu-x)*-2.12px) calc(var(--pm-neu-y)*-2.12px) calc(var(--pm-shadow-blur)*3px) var(--pm-neu-lit));
     --pm-sf-track-min: 0.625rem;
     --pm-sf-mark-track: 1;
@@ -720,7 +720,7 @@
     --pm-sf-solid-press: inset calc(var(--pm-neu-x)*2.12px) calc(var(--pm-neu-y)*2.12px) calc(var(--pm-shadow-blur)*3px) var(--pm-neu-shade);
     --pm-sf-groove: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(20%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(55%*var(--pm-shadow-strength, 1)), transparent));
     --pm-sf-groove-lit: var(--pm-neu-lit);
-    --pm-sf-joined-shadow: 0 0 0 transparent;
+    --pm-sf-joined-shadow: inset 0 0 0 transparent;
     --pm-sf-mark-filter: drop-shadow(calc(var(--pm-neu-x)*2.12px) calc(var(--pm-neu-y)*2.12px) calc(var(--pm-shadow-blur)*3px) var(--pm-neu-shade)) drop-shadow(calc(var(--pm-neu-x)*-2.12px) calc(var(--pm-neu-y)*-2.12px) calc(var(--pm-shadow-blur)*3px) var(--pm-neu-lit));
     --pm-sf-track-min: 0.625rem;
     --pm-sf-mark-track: 1;
