@@ -87,7 +87,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   // grows to the touch size, above the field.
   static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, colorPickerCss, css`
     .pm-input-group > .pm-input { padding-inline-start: calc(var(--_h) + var(--pm-space-1)); font-family: var(--pm-font-mono); text-transform: lowercase; }
-    .swatch-btn { position: absolute; z-index: 1; inset-inline-start: calc(-1 * var(--_reach)); display: grid; place-items: center; inline-size: var(--_target); block-size: var(--_target); background: none; box-shadow: none; }
+    .swatch-btn { position: absolute; z-index: 1; inset-inline-start: calc(-1 * var(--_reach)); display: grid; place-items: center; inline-size: var(--_target); block-size: var(--_target); border-radius: max(min(var(--pm-radius-chip), var(--pm-radius-control)), min(var(--pm-radius-control), var(--_h) / 2) + var(--_reach)); background: none; box-shadow: none; }
     .swatch-btn > .pm-color-preview { inline-size: calc(var(--_h) * .7); block-size: calc(var(--_h) * .7); border-radius: inherit; }
     .swatch-btn::after { content: ""; position: absolute; inset: min(0px, (100% - var(--pm-touch-min-sm, 0px)) / 2); }
     .popup { padding: var(--pm-space-3); }

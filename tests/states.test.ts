@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright-core';
 import { openLooks } from './looks';
-import { launch, serve } from './serve';
+import { BROWSER, launch, serve } from './serve';
 import { MEANT, PIECES, PLAIN, type Swept, addStates, dress, faultsOf, lots, sweep, together } from './states';
 
 setDefaultTimeout(240_000);
@@ -37,8 +37,8 @@ describe('every part in every state', () => {
     expect(named.filter((c) => !seen.has(c)).sort()).toEqual(['pm-phone-select', 'pm-typewriter-toggle']);
   });
   test('what is meant to be different still is', () => {
-    const all = swept.flatMap((s) => s.faults);
-    expect(MEANT.filter((m) => !m.at && !all.some((f) => f.check === m.check && m.part.test(f.part))).map((m) => m.why)).toEqual([]);
+    const all = swept.flatMap((s) => [...s.faults, ...s.shared.map(({ part, kind }) => ({ part, check: kind.replace('solid ', '') }))]);
+    expect(MEANT.filter((m) => !m.at && (m.engine ?? BROWSER) === BROWSER && !all.some((f) => f.check === m.check && m.part.test(f.part))).map((m) => m.why)).toEqual([]);
   });
 });
 
@@ -51,6 +51,8 @@ test('a state that is set looks as it does under a real mouse', async () => {
     await dress(page, {});
     await addStates(page);
     const count = await page.evaluate(() => {
+      // Firefox would drag a link that the mouse leaves pressed, and keep it pressed.
+      document.addEventListener('dragstart', (e) => e.preventDefault());
       for (const el of document.querySelectorAll<HTMLElement>('[popover="manual"]')) if (!el.localName.startsWith('pm-')) el.showPopover();
       const kinds = new Set<string>();
       window.states.compared = window.states.parts(document.body).filter((el) => { const kind = `${el.className}${el.localName}`; return !kinds.has(kind) && !!kinds.add(kind); });

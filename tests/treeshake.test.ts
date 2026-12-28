@@ -118,7 +118,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.1 (0.2.0): Enter in the field submits the form (enter-submit.ts).
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   // Unreleased: as elements-button. Measured: 14.20 KB before, 13.83 after.
-  { entry: 'elements-input', keep: ['input'], maxGzipKB: 18.92 }, // +0.02 (Unreleased): a form is read whatever its fields are called (form-fields.ts). Measured: 18.71 KB before, 18.73 after. +0.02 (Unreleased): a field's line has the height of its script; incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts) +0.15 (Unreleased): one look for the labels of all fields that draw together.
+  { entry: 'elements-input', keep: ['input'], maxGzipKB: 18.93 }, // +0.01: one line under the mouse for every box. +0.02 (Unreleased): a form is read whatever its fields are called (form-fields.ts). Measured: 18.71 KB before, 18.73 after. +0.02 (Unreleased): a field's line has the height of its script; incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts) +0.15 (Unreleased): one look for the labels of all fields that draw together.
   // +0.1 (2026-12-11, audit): 12569 to 12744 bytes. A button reads a fieldset that is off apart from `disabled`, and the React wrapper puts a released prop back to the element's default and writes `false` for props that say "off".
   // Unreleased: as elements-button. Measured: 12.47 KB before, 12.00 after.
   // With live theme updates CI measured 12929 bytes gzip (12.63 KB rounded up).
@@ -132,7 +132,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.02 (Unreleased): a switch's size scales the app's --pm-switch-width and -height. Measured: 13.167 KB.
   // 0.11.1: the switch's knob corner is never under the chip corner. Measured: 13.175 KB.
   // +0.18 (Unreleased): a boolean that is `false` is off, also in server HTML, and a bound variable follows a form reset. Measured: 13.34 KB before, 13.73 after.
-  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 17.83 }, // +0.25: it answers the mouse and a press, off and on. +0.14 (Unreleased): labels (see elements-input).
+  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 17.86 }, // +0.28: it answers the mouse and a press, off and on, and its line goes with its fill. +0.14 (Unreleased): labels (see elements-input).
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
@@ -155,7 +155,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // list that grows at its top, and which rows a tick can leave out. Measured: 48.44 KB before, 49.31 after.
   // +0.45 (Unreleased): a page in a template's `srcdoc` is read before it is filled, a value stays one value in a style
   // (css-value.ts), and form-fields.ts. Measured: 51.68 KB before, 52.19 after.
-  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 52.9 }, // +0.41: a box to tick looks pressed, and its rows and the handle of a column glide, and a button in a row is seen under the mouse.  +0.8 (0.2.1): its filter sheets are swiped down to close and carry their title. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1, phone audit): a row checkbox's label fills its cell (the tap target). +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts) +0.29 (Unreleased): a column is fitted by its longest cells alone, and a number filter writes out only the numbers near its own.
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 52.84 }, // +0.35: a box to tick looks pressed, and its rows and the handle of a column glide, and a button in a row is seen under the mouse.  +0.8 (0.2.1): its filter sheets are swiped down to close and carry their title. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1, phone audit): a row checkbox's label fills its cell (the tap target). +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts) +0.29 (Unreleased): a column is fitted by its longest cells alone, and a number filter writes out only the numbers near its own.
   // +0.1 (2026-12-11, audit): 21524 to 21660 bytes. The form-control base: a fieldset that is off told apart from `disabled`, and the form value settled before pm-input and pm-change.
   // +0.2 (2026-12-12, GPT audit B4, B5, B9): 21660 to 21874 bytes. The form-control reset and first connect, and the value
   // checked whatever its source (impossible dates, bounds, disabled dates, ranges) with its messages.
@@ -169,7 +169,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +2.4 (Unreleased): the command items (icon, image, badge, meta) +1.3, and its transition and lifecycle events with focus given back after the exit. Measured: 15.49 KB before, 17.87 after.
   // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 17.78 KB before, 17.52 after.
   // +0.03 (Unreleased): as elements-data-table. Measured: 18.35 KB before, 18.40 after.
-  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 23.02 }, // +0.04: the ring of its results is straight under the field
+  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 23.04 }, // +0.06: the ring of its results is straight under the field, and its line under the mouse is that of every box
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   // +0.2 (2026-12-11, audit): 19319 to 19654 bytes. Chosen values kept as a list (value-list.ts), the form-control base as for the date picker, and the React wrapper as for react-button.
   // +0.1 (2026-12-12, GPT audit B4, B5, B7): 19657 to 19671 bytes. The form-control reset, and `values` that join to the
@@ -180,7 +180,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.05 (Unreleased): 21.84 KB on CI (its Bun, packageManager's): the listbox and the field read an app's
   // --pm-listbox-max and icons before their own defaults.
   // +0.1 (Unreleased): as react-button. Measured: 22.05 KB before, 22.27 after.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 28.17 }, // +0.02 (Unreleased): as elements-input. Measured: 27.92 KB before, 27.95 after. +0.01 (Unreleased): the same line; + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button) +0.17 (Unreleased): labels (see elements-input).
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 28.17 }, // +0.01: as elements-input. +0.02 (Unreleased): as elements-input. Measured: 27.92 KB before, 27.95 after. +0.01 (Unreleased): the same line; + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button) +0.17 (Unreleased): labels (see elements-input).
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -224,7 +224,7 @@ describe('tree-shaking (Vite production builds)', () => {
     // sizes kept. Measured: 17.26 KB before, 17.37 after.
     // +0.4 (Unreleased): it says that it loads, that it has no rows and how many came. All in one tree: 17.81.
     // +0.4 (Unreleased): templates and styles as in the data table. Measured: 18.45 KB before, 18.88 after.
-    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(19.17); // +0.19: its rows glide, one that has the focus has a whole ring, and a button in one is seen under the mouse
+    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(19.18); // +0.21: its rows glide, one that has the focus has a whole ring, and a button in one is seen under the mouse
   });
 
   test('toast() alone ships no custom elements and no LitElement', () => {
@@ -238,7 +238,7 @@ describe('tree-shaking (Vite production builds)', () => {
     // +0.05 (Unreleased): a long label breaks inside every button, also in a toast on a phone. Measured: 7.93 KB before, 7.98 after.
     // +0.02 (Unreleased): a message finds a dialog of the page itself that opened over the others. Measured: 8.20 KB.
     // +0.1 (Unreleased): the focus goes back to a list that takes it for the moment only (focusOn in src/focused.ts). Measured: 8.39 KB.
-    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(8.68); // +0.02: a toggle in a solid message has a ground of its own. +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(8.59); // -0.06: what is not switched off is written once. +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
   });
 
   test('importing one icon ships one icon', () => {

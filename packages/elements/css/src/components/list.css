@@ -9,6 +9,7 @@
     gap: var(--pm-space-3);
     padding-inline-end: var(--pm-space-3);
     color: var(--pm-color-fg);
+    &:where(button) { border: 0; background: none; font: inherit; text-align: start; } /* none of the browser's own */
     /* Between two lines it is a part of the list: under the mouse it takes the fill, and does not rise as a block. */
     --_rise: var(--_joined); & > :where(*) { --_rise: initial; }
     /* A row with a tone of its own (a destructive "Sign out"): its text and leading icon in the tone's text colour.

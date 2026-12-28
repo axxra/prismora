@@ -8,7 +8,7 @@ import { inlineMd } from '#lib/md.ts'
 
 /** The states every element shows (the last part of recipes.css): what it does and the declaration for your own parts. */
 const STATES: [state: string, does: string, ...css: string[]][] = [
-  ['Under the mouse', 'A quiet part has a grey fill and its text comes forward. The line of a field, a box to tick or a card takes the accent, a link is underlined, a small mark grows.', 'background: var(--pm-sf-hover)', 'box-shadow: var(--pm-sf-hover-shadow)'],
+  ['Under the mouse', 'A quiet part has a grey fill and its text comes forward. The line of a field, a box to tick or a card takes the accent of the text, which is stronger than any line at rest, a link is underlined, a small mark grows.', 'background: var(--pm-sf-hover)', 'box-shadow: var(--pm-sf-hover-shadow)', 'border-color: var(--pm-color-accent-text)'],
   ['Pressed', 'The next grey, and the part gives a little. A link has a thicker line, a solid colour goes a step on. A field shows its ring, a table row that opens nothing does not answer.', 'background: var(--pm-sf-active)', 'scale: var(--pm-press-scale)'],
   ['With the focus', 'A ring in the shape of what the mouse lights up: a whole row, not the link in it.', 'outline: var(--pm-ring)', 'outline-offset: var(--pm-ring-offset)'],
   ['Open', 'The line of a field has the colour of the focus ring, and its arrow points up. What opens a menu keeps its grey fill.', 'border-color: var(--pm-color-ring)'],

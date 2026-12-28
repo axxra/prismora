@@ -13,7 +13,7 @@ import manifest from '@prismora/elements/components.json' with { type: 'json' };
 import { CATALOG } from '../packages/elements/src/catalog';
 import { PATTERNS } from '../packages/elements/src/patterns';
 import { openLooks } from './looks';
-import { updated } from './serve';
+import { BROWSER, updated } from './serve';
 
 /** What is looked at in one pass. */
 export interface StatesAsk {
@@ -34,10 +34,12 @@ export interface StatesAsk {
 }
 /** One thing that is wrong: which check says so, the part, its state and what was read. */
 export interface Fault { check: Check; part: string; state: string; what: string }
-export type Check = 'corner' | 'square' | 'round' | 'middle' | 'answer' | 'off' | 'touch' | 'jump' | 'motion' | 'text' | 'ring' | 'cut';
+export type Check = 'corner' | 'square' | 'round' | 'middle' | 'answer' | 'off' | 'touch' | 'jump' | 'motion' | 'text' | 'ring' | 'cut' | 'line' | 'rim' | 'press';
 /** What a part does in one state: the kinds of thing that change. */
 export interface StateAnswer { part: string; chosen: boolean; role: string; /** Its variant, tone, size and the like. */ looks: string; state: string; does: string; step: number }
-export interface StatesFound { faults: Fault[]; answers: StateAnswer[]; kinds: string[]; parts: number; states: number; classes: string[] }
+/** The line a box takes under the mouse, and the way its ground goes under a press: the same for all of one look. */
+export interface Shared { part: string; kind: 'line' | 'press' | 'solid press'; is: string; /** Light or dark, which a press on the page may change. */ look: string }
+export interface StatesFound { faults: Fault[]; answers: StateAnswer[]; shared: Shared[]; kinds: string[]; parts: number; states: number; classes: string[] }
 
 interface States {
   measure(ask: StatesAsk): StatesFound;
@@ -103,7 +105,7 @@ function install(): void {
   const DRAWN: Record<string, string> = {
     backgroundColor: 'fill', backgroundImage: 'fill', color: 'text', fill: 'text', stroke: 'text', borderTopColor: 'line', borderBottomColor: 'line', borderInlineStartColor: 'line', borderInlineEndColor: 'line',
     boxShadow: 'shadow', outlineStyle: 'ring', outlineColor: 'ring', outlineWidth: 'ring', outlineOffset: 'ring', textDecorationLine: 'under', textDecorationThickness: 'under', opacity: 'strength', visibility: 'strength', scale: 'size', translate: 'place', transform: 'place', rotate: 'place', filter: 'filter',
-    borderTopLeftRadius: 'corner', borderTopRightRadius: 'corner', borderBottomLeftRadius: 'corner', borderBottomRightRadius: 'corner',
+    borderTopStyle: 'line', borderTopLeftRadius: 'corner', borderTopRightRadius: 'corner', borderBottomLeftRadius: 'corner', borderBottomRightRadius: 'corner',
     fontWeight: 'weight', borderTopWidth: 'width', borderBottomWidth: 'width', borderInlineStartWidth: 'width', borderInlineEndWidth: 'width',
   };
   const KEYS = Object.keys(DRAWN);
@@ -192,8 +194,8 @@ function install(): void {
     const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
     return { left, top, right, bottom, corners: radii(getComputedStyle(el), width, height) };
   };
-  const inset = (shape: Shape, s: CSSStyleDeclaration): Shape => {
-    const [t = 0, r = 0, b = 0, l = 0] = [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].map(parseFloat);
+  const inset = (shape: Shape, s: CSSStyleDeclaration, padded = false): Shape => {
+    const [t = 0, r = 0, b = 0, l = 0] = (['Top', 'Right', 'Bottom', 'Left'] as const).map((side) => parseFloat(s[`border${side}Width`]) + (padded ? parseFloat(s[`padding${side}`]) : 0));
     const [tl = 0, tr = 0, br = 0, bl = 0] = shape.corners;
     return { left: shape.left + l, top: shape.top + t, right: shape.right - r, bottom: shape.bottom - b, corners: [tl - Math.max(t, l), tr - Math.max(t, r), br - Math.max(b, r), bl - Math.max(b, l)].map((v) => Math.max(0, v)) };
   };
@@ -276,11 +278,11 @@ function install(): void {
     return el.matches('button') ? 'button' : 'other';
   };
 
-  /** What is still coming in (a menu that opened, a card that fades in) is brought to where it goes; what runs on and on stays. */
+  /** What is still coming in (a menu that opened, a card that fades in) is brought to where it goes; what runs on and on stands still, or it would have another place at each look. */
   const settle = () => {
     const roots = new Set<Document | ShadowRoot>([document]);
     for (const el of window.looks.all()) if (el.shadowRoot) roots.add(el.shadowRoot);
-    for (const root of roots) for (const a of root.getAnimations()) if (Number.isFinite(Number(a.effect?.getComputedTiming().endTime))) a.finish();
+    for (const root of roots) for (const a of root.getAnimations()) if (Number.isFinite(Number(a.effect?.getComputedTiming().endTime))) a.finish(); else if (a.timeline instanceof DocumentTimeline) { a.pause(); a.currentTime = 0; }
   };
 
   /* ---------- The checks ---------- */
@@ -298,6 +300,7 @@ function install(): void {
     const kinds: string[] = [];
     const faults: Fault[] = [];
     const answers: StateAnswer[] = [];
+    const shared: Shared[] = [];
     let states = 0;
     const classes = new Set<string>();
     const name = window.looks.name;
@@ -324,7 +327,7 @@ function install(): void {
           if (s.position !== 'absolute' || [s.top, s.left, s.right, s.bottom].some((v) => parseFloat(v) !== 0) || getComputedStyle(el).position === 'static') continue;
           const box = inset(shape, getComputedStyle(el));
           shape = { ...box, corners: radii(s, box.right - box.left, box.bottom - box.top) };
-        }
+        } else if (s.backgroundClip === 'content-box') shape = inset(shape, s, true); // where its ground is seen
         if (shape.right - shape.left < 4 || shape.bottom - shape.top < 4) continue;
         const who = name(el, pseudo);
         const roundest = Math.max(...shape.corners);
@@ -340,7 +343,8 @@ function install(): void {
           if (!Math.max(...edge.corners) || !(seen(bs) || clips(bs))) continue;
           // What stands out of a box on purpose (a count on a corner, a panel that opens) is not in it.
           if (shape.left < edge.left - 1 || shape.right > edge.right + 1 || shape.top < edge.top - 1 || shape.bottom > edge.bottom + 1) continue;
-          const cut = clips(bs);
+          // A field clips its own text (in Chrome), not the button that lies on it.
+          const cut = clips(bs) && !box.matches('input, textarea, select');
           for (let i = 0; i < 4; i++) {
             const meets = (i === 0 || i === 3 ? near(shape.left, inner.left) : near(shape.right, inner.right)) && (i < 2 ? near(shape.top, inner.top) : near(shape.bottom, inner.bottom));
             const over = out(shape, inner, i);
@@ -369,6 +373,14 @@ function install(): void {
       }
     };
 
+    /** The system's own pair for what is chosen: how well it can be read is the choice of the person who set it. */
+    const marked = (colour: string, under: readonly number[]) => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.cssText = 'color: HighlightText; background: Highlight';
+      const { color, backgroundColor } = getComputedStyle(probe);
+      probe.remove();
+      return colour === color && rgb(backgroundColor).slice(0, 3).every((v, i) => Math.abs(v - (under[i] ?? 0)) < 2);
+    };
     /** Each text of the part can be read on the ground it has now. */
     const texts = (els: Element[], state: string) => {
       if (/gradient|glass/.test(document.documentElement.dataset.surface ?? '')) return;
@@ -381,6 +393,7 @@ function install(): void {
         const colour = rgb(s.color);
         if (!colour[3] || s.getPropertyValue('-webkit-text-fill-color') === 'rgba(0, 0, 0, 0)') continue;
         const under = ground(el);
+        if (ask.forced && marked(s.color, under)) continue;
         const ratio = contrast(laid(under, colour, strength), under);
         const needs = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
         if (ratio < needs - 0.05) say('text', name(el), state, `"${(el.textContent ?? '').trim().slice(0, 24)}" ${ratio.toFixed(2)}:1, not ${needs}:1`);
@@ -540,6 +553,45 @@ function install(): void {
     };
     const acts = (el: Element) => !(roleOf(el) in UNPRESSED && !(el.matches('tr') && getComputedStyle(el).cursor === 'pointer')) && !el.matches('[contenteditable="true"]') && (/^(?:button|link|summary|tab|menuitem|treeitem|checkbox|radio|switch|option)$/.test(roleOf(el)) || /^(?:pointer|grab|move)$/.test(getComputedStyle(el).cursor));
 
+    /** How far two colours are from each other (0 to 255). */
+    const apart = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - (b[i] ?? 0))));
+    /** A part in a tone, a theme or an error of its own has other colours than the look around it. */
+    const plainly = (el: Element) => !around(el).some((e) => e.matches('[data-tone]:not([data-tone="accent"]), [data-theme], [data-mode], [aria-invalid="true"], [data-invalid], :user-invalid'));
+    /**
+     * The colours of what changed, while it has the state: the line of a box is stronger than at rest, a line that went with
+     * its ground at rest still does, and the ground goes the way it goes for all.
+     */
+    const colours = (all: Change[], rest: Drawn[], state: string, before?: Drawn[]) => {
+      const page = ground(document.body);
+      const look = getComputedStyle(document.documentElement).colorScheme;
+      for (const { at, key, from, to } of all) {
+        if (at.pseudo || !window.looks.visible(at.el)) continue;
+        const under = ground(up(at.el));
+        const now = ground(at.el);
+        const line = (colour: string) => laid(now, rgb(colour));
+        const own = rest.find((r) => r.el === at.el && !r.pseudo);
+        const was = laid(under, rgb(own?.is.backgroundColor ?? 'transparent'));
+        // A solid colour, or on one: its line and its press are steps of that colour.
+        const solid = apart(was, page) > 60;
+        if (!before && !solid && key === 'borderTopColor' && shown(at, key) && at.is.borderTopStyle !== 'none') {
+          for (const [where, on] of [['the ground', under], ['its own ground', now]] as const) {
+            const [first, then] = [contrast(line(from), on), contrast(line(to), on)];
+            // A thin line in a colour looks weaker than a grey one of the same contrast.
+            if (then < first * 1.1) say('line', name(at.el), state, `its line has ${then.toFixed(2)}:1 to ${where}, and ${first.toFixed(2)}:1 at rest`);
+          }
+          if (plainly(at.el)) shared.push({ part: name(at.el), kind: 'line', look, is: line(to).map(Math.round).join(' ') });
+        }
+        if (key !== 'backgroundColor') continue;
+        if (solid && own && own.is.borderTopWidth !== '0px') {
+          const [first, then] = [contrast(laid(was, rgb(own.is.borderTopColor ?? '')), was), contrast(line(at.is.borderTopColor ?? ''), now)];
+          if (first < 1.5 && then > first + 0.06) say('rim', name(at.el), state, `its line is ${then.toFixed(2)}:1 to its own ground, and ${first.toFixed(2)}:1 at rest: a rim`);
+        }
+        // What the press itself changes: a row that opens nothing keeps the fill that the mouse gave.
+        const pressed = before?.find((b) => b.el === at.el && !b.pseudo && b.is.backgroundColor !== to);
+        if (pressed && plainly(at.el) && apart(was, laid(under, rgb(to))) >= 4) shared.push({ part: name(at.el), kind: solid ? 'solid press' : 'press', look, is: light(laid(under, rgb(to))) > light(was) ? 'lighter' : 'darker' });
+      }
+    };
+
     const look = (el: Element, variant: string) => {
       if (!window.looks.visible(el)) return;
       const els = scope(el);
@@ -575,6 +627,7 @@ function install(): void {
         else if (!all.some((c) => ['size', 'place'].includes(DRAWN[c.key] ?? '')) && places() !== standing) say('jump', label, is(state), 'what is beside it moves');
         if (ask.motion && !state.startsWith('focus')) motion(all, running, is(state));
         if (state.startsWith('focus') && !off) ring(el, now, rest, is(state), lit);
+        if (!off && !ask.forced && !ask.motion && (state === 'hover' || before)) colours(all, rest, is(state), before);
         const since = before ? changes(before, now) : all;
         if (state === 'hover') lit = litBy(el, all);
         // The row around it is what is pressed where a press fills it too; else it only says where the mouse is.
@@ -613,7 +666,7 @@ function install(): void {
         if (acts(el) && !pressed.seen) say('answer', label, is('pressed'), 'pressed it looks as under the mouse');
       }
       // In forced colours a fill is what says that a part is on, so no state may take it away.
-      if (ask.forced && el.matches(CHOSEN)) for (const [state, got] of [['hover', hover], ['pressed', pressed]] as const) if (got.all.some((c) => c.at.el === el && c.key === 'backgroundColor' && strongest([c]) >= 4)) say('answer', label, is(state), 'the fill that says it is on gives way');
+      if (ask.forced && el.matches(CHOSEN)) for (const [state, got] of [['hover', hover], ['pressed', pressed]] as const) if (got.all.some((c) => c.at.el === el && c.key === 'backgroundColor' && rgb(c.from)[3] && strongest([c]) >= 4)) say('answer', label, is(state), 'the fill that says it is on gives way');
       answers.push({ part: label, chosen, role: roleOf(el), state: is('hover'), looks: ATTRIBUTES.filter((a) => a.startsWith('data-') && el.hasAttribute(a)).map((a) => `${a.slice(5)}=${el.getAttribute(a)}`).join(' '), does: hover.does, step: hover.step }, { part: label, chosen, role: roleOf(el), state: is('pressed'), looks: '', does: pressed.does, step: pressed.step });
     };
 
@@ -655,7 +708,7 @@ function install(): void {
     }
     // The same fault on ten parts of one kind is one.
     const once = new Set<string>();
-    return { faults: faults.filter((f) => { const key = JSON.stringify(f); return !once.has(key) && !!once.add(key); }), answers, kinds, parts: count, states, classes: [...classes] };
+    return { faults: faults.filter((f) => { const key = JSON.stringify(f); return !once.has(key) && !!once.add(key); }), answers, shared, kinds, parts: count, states, classes: [...classes] };
   };
   const drawn = (el: Element) => { settle(); return JSON.stringify(snap([...scope(el), ...around(el).slice(1, 6)]).map(({ is, pseudo }) => [pseudo, is])); };
   window.states = { measure, force, read: readSheets, parts, drawn, compared: [] };
@@ -702,7 +755,7 @@ export const PLAIN: Record<string, string> = {
     <pm-color-picker alpha inline label="Colour" value="#3355ff80"></pm-color-picker>`,
   narrow: `<div style="inline-size: 12rem">${['pm-tabs', 'pm-segmented', 'pm-scroll-area'].map((tag) => `<${tag} label="Row" ${tag === 'pm-scroll-area' ? 'orientation="horizontal" arrows' : ''}>${tag === 'pm-tabs' ? 'One Two Three Four Five'.split(' ').map((t) => `<pm-tab>${t} long</pm-tab><pm-tab-panel>${t}</pm-tab-panel>`).join('') : tag === 'pm-segmented' ? 'One Two Three Four Five'.split(' ').map((t) => `<pm-segment value="${t}">${t} long</pm-segment>`).join('') : '<div style="inline-size: 60rem">Wide</div>'}</${tag}>`).join('')}</div>`,
   rows: `<div class="pm-dt-pop" style="position: static; display: block"><button class="pm-dt-menuitem" role="menuitem">Sort</button><button class="pm-dt-menuitem" role="menuitem">Pin</button></div><div class="pm-menu" popover="manual"><button class="pm-menu-item">Item</button></div>
-    <button class="pm-dt-icon pm-dt-colmenu" aria-expanded="true">${ICON}</button><button class="pm-dt-group-toggle">Group</button><button class="pm-scheduler-more">+3</button><button class="pm-listbox-retry">Retry</button>
+    <button class="pm-dt-icon pm-dt-colmenu" aria-expanded="true">${ICON}</button><button class="pm-dt-group-toggle">Group</button><div class="pm-scheduler" style="padding: 8px"><button class="pm-scheduler-more">+3</button></div><button class="pm-listbox-retry">Retry</button>
     <div class="pm-vlist">${[1, 2, 3].map((n) => `<div class="pm-vlist-row" role="listitem" tabindex="0" style="position: static; block-size: 3rem">Row ${n}</div>`).join('')}</div>
     <div class="pm-message" data-from="me"><div class="pm-message-bubble"><p>Look at <a href="#a">this</a></p></div></div>`,
   grounds: ['soft', 'solid'].flatMap((look) => ['info', 'danger', 'neutral'].map((tone) => `<div class="pm-alert" data-variant="${look}" data-tone="${tone}"><p>Text with <a href="#a">a link</a> ${['solid', 'soft', 'outline', 'ghost'].map((v) => `<button class="pm-button" data-size="sm" data-variant="${v}">Undo</button>`).join(' ')} <button class="pm-toggle" aria-pressed="false">Wide</button> <button class="pm-tag">Tag</button></p></div>`)).join(''),
@@ -723,8 +776,8 @@ export interface Setting extends Omit<StatesAsk, 'root' | 'seen'> {
   /** Press each part and measure what that brings (a menu, a panel, the next page). */
   press?: boolean;
 }
-export interface Swept { faults: (Fault & { where: string })[]; answers: StateAnswer[]; parts: number; states: number; classes: Set<string>; errors: string[] }
-export const nothing = (): Swept => ({ faults: [], answers: [], parts: 0, states: 0, classes: new Set(), errors: [] });
+export interface Swept { faults: (Fault & { where: string })[]; answers: StateAnswer[]; shared: Shared[]; parts: number; states: number; classes: Set<string>; errors: string[] }
+export const nothing = (): Swept => ({ faults: [], answers: [], shared: [], parts: 0, states: 0, classes: new Set(), errors: [] });
 
 const frames = (page: Page) => page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); }));
 /** The setting on the root of a page. Without motion the changes are there at once, and a press still gives. */
@@ -751,6 +804,7 @@ export async function add(page: Page, to: Swept, seen: string[], where: string, 
   seen.push(...got.kinds);
   to.faults.push(...got.faults.map((f) => ({ ...f, where })));
   to.answers.push(...got.answers);
+  to.shared.push(...got.shared);
   to.parts += got.parts;
   to.states += got.states;
   for (const c of got.classes) to.classes.add(c);
@@ -826,7 +880,8 @@ export const PIECES: Record<string, string> = { ...PLAIN, ...Object.fromEntries(
 export const TEMPLATES: Record<string, string> = Object.fromEntries(PATTERNS.map((p) => [`template-${p.id}`, p.html]));
 
 /** What is so on purpose, and why. It may only get shorter. */
-export const MEANT: { check: Check; part: RegExp; what?: RegExp; why: string; /** Only in these settings. */ at?: RegExp }[] = [
+export const MEANT: { check: Check; part: RegExp; what?: RegExp; why: string; /** Only in these settings. */ at?: RegExp; /** Only in this browser. */ engine?: string }[] = [
+  { check: 'cut', part: /button\.pm-zoom-btn$/, engine: 'firefox', why: 'a drawing without a size of its own opens 0 px large there, so there is no room for the buttons' },
   { check: 'jump', part: /button\.pm-sort$/, why: 'the name of a column makes room for the button of its menu (data-table.css)' },
   { check: 'ring', part: /^pm-command: .*input\[role=combobox\]$/, why: 'the field is the whole head of the palette, and the active row shows where the keys are' },
   { check: 'ring', part: /^pm-block-editor: ul.*\.pm-listbox/, why: 'the active row shows where the keys are' },
@@ -834,22 +889,35 @@ export const MEANT: { check: Check; part: RegExp; what?: RegExp; why: string; /*
   { check: 'answer', part: /button\.pm-image-zoom$/, why: 'a picture keeps its colours, and the cursor says that it opens' },
   { check: 'answer', part: /button\.pm-step-hit$/, why: 'the words beside it answer' },
   { check: 'answer', part: /^pm-code-block: button\.pm-button$/, what: /(?:the one around it|not seen)$/, why: 'the neutral tone is written on it, and is that of the bar: a press still shows' },
-  { check: 'answer', part: /input#ctl\.pm-checkbox$/, what: /mouse$/, at: /^site/, why: 'one in the neutral tone: its strong line is the line it has at rest' },
   { check: 'answer', part: /a\.pm-brand/, what: /mouse$/, why: 'a mark keeps its look, and gives under a press' },
+  { check: 'off', part: /^pm-card: a$/, what: /: color [^,]*$/, at: /^off/, why: 'the card around it is pressed, and every link in its text goes darker with the ground' },
   { check: 'jump', part: /button\.pm-dt-icon\.pm-dt-colmenu$/, at: /^off/, why: 'the same room, for a menu that is off' },
   { check: 'ring', part: /pm-data-table >> td/, what: /tr lights up/, at: /^templates/, why: 'the arrow keys go from cell to cell, so the ring says which cell, and a press on a row opens the row' },
+  { check: 'press', part: /button\.pm-lightbox-close$/, why: 'it stands on the dark ground behind a picture, in every look' },
   { check: 'motion', part: /^pm-data-table: .*tr$/, at: /^motion/, why: 'a row with frozen cells changes with them, and their opaque ground cannot fade' },
   { check: 'motion', part: /(?:pm-card|pm-card-link|pm-check-label|pm-scheduler-event|pm-scroll-arrow)$/, what: /box-shadow changes at once$/, at: /neumorphic/, why: 'raised to pressed in: between two kinds of shadow there is nothing to show' },
 ];
+function groups<T>(all: readonly T[], by: (one: T) => string): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const one of all) out.set(by(one), [...(out.get(by(one)) ?? []), one]);
+  return out;
+}
 /** The faults of a sweep, one line for each part and kind, without what is meant so. */
 export function faultsOf(found: Swept, setting = ''): string[] {
   const kinds = new Map<string, string>();
+  const meant = (check: string, part: string, what: string) => MEANT.some((m) => m.check === check && m.part.test(part) && (m.what?.test(what) ?? true) && (m.at?.test(setting) ?? true) && (m.engine ?? BROWSER) === BROWSER);
   for (const { check, part, state, what, where } of found.faults) {
-    if (MEANT.some((m) => m.check === check && m.part.test(part) && (m.what?.test(what) ?? true) && (m.at?.test(setting) ?? true))) continue;
+    if (meant(check, part, what)) continue;
     const key = `${check} ${part} ${what.replace(/[\d.]+/g, '#')}`;
     if (!kinds.has(key)) kinds.set(key, `${setting ? `${setting} | ` : ''}${check} | ${part} | ${state} | ${what} | in ${where}`);
   }
-  return [...kinds.values(), ...found.errors.map((e) => `${setting} | error | ${e}`)];
+  // What all parts of one look have in common: those that differ from most of them.
+  const others = [...groups(found.shared.filter((s) => !meant(s.kind.replace('solid ', ''), s.part, '')), (s) => `${s.kind} ${s.look}`).values()].flatMap((all) => {
+    const by = groups(all, (s) => s.is);
+    const [most, ...rest] = [...by].map(([is, all]) => [is, [...new Set(all.map((s) => s.part))]] as const).sort((a, b) => b[1].length - a[1].length);
+    return rest.flatMap(([is, parts]) => parts.map((part) => `${setting ? `${setting} | ` : ''}${all[0]?.kind} | ${part} | ${is}, and ${most?.[0]} on ${most?.[1].length} others`));
+  });
+  return [...kinds.values(), ...others, ...found.errors.map((e) => `${setting} | error | ${e}`)];
 }
 /** Makes `jobs` three at a time: a page of its own each, in one browser. */
 export async function together<T>(jobs: (() => Promise<T>)[], most = 3): Promise<T[]> {

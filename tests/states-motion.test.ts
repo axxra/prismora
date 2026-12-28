@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import type { Browser } from 'playwright-core';
-import { launch, serve } from './serve';
+import { BROWSER, launch, serve } from './serve';
 import { PIECES, type Setting, TEMPLATES, faultsOf, sweep, together } from './states';
 
 setDefaultTimeout(240_000);
@@ -20,7 +20,8 @@ const SETTINGS: Record<string, Setting & { pieces?: Record<string, string> }> = 
   touch: { mode: 'still', press: true, context: { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } } },
   off: { mode: 'off' },
   'off, neumorphic': { mode: 'off', surface: 'neumorphic' },
-  'forced colours': { forced: true, plain: true, context: { forcedColors: 'active' } },
+  // Safari has no forced colours.
+  ...(BROWSER === 'webkit' ? {} : { 'forced colours': { forced: true, plain: true, context: { forcedColors: 'active' } } }),
   templates: { wide: true, pieces: TEMPLATES },
 };
 test('every part glides, nothing stays after a touch, and nothing answers while it is off', async () => {

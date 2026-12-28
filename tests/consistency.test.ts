@@ -811,10 +811,12 @@ const PARTS = `a[href], button, summary, select, textarea, input:not([type="file
   [role^="menuitem"], .pm-segment, .pm-toggle, .pm-tree-row, .pm-dropzone, .pm-kanban-card`;
 /** The colours a part takes from the theme, whatever element draws it. */
 const COLOURS = {
-  fill: 'var(--pm-sf-hover)', pressed: 'var(--pm-sf-active)', text: 'var(--pm-color-fg)', line: 'var(--pm-color-accent-border-strong)', tick: 'var(--pm-tone-border-strong)', focus: 'var(--pm-color-ring)',
+  fill: 'var(--pm-sf-hover)', pressed: 'var(--pm-sf-active)', text: 'var(--pm-color-fg)', line: 'var(--pm-color-accent-text)', tick: 'var(--pm-tone-text)', focus: 'var(--pm-color-ring)',
   solid: 'var(--pm-tone-solid-hover)', soft: 'var(--pm-tone-soft-hover)', softer: 'var(--pm-tone-soft)', share: 'color-mix(in oklab, currentColor 8%, transparent)', neutral: 'var(--pm-sf-neutral)',
   float: 'color-mix(in oklab, var(--pm-sf-raise-bg), var(--pm-color-fg) 6%)', subtle: 'color-mix(in oklab, var(--pm-sf-subtle), var(--pm-color-fg) 5%)',
   step: 'color-mix(in oklab, var(--pm-sf-hover), var(--pm-color-fg) 4%)',
+  // The line of a ticked box takes the same step as its fill, away from the colour of the text.
+  rim: 'color-mix(in oklab, var(--pm-tone-mark, var(--pm-tone-solid)), oklch(from var(--pm-tone-on-solid) calc((0.6 - l) * 9) 0 0) 10%)',
 };
 const OFF = ':disabled, [aria-disabled="true"], [data-disabled]';
 /** Chosen already: the mouse has nothing more to say. */
@@ -834,7 +836,7 @@ function answer({ rest, hover, colours: c }: Answer): string {
   const changed = (Object.keys(rest) as (keyof typeof rest)[]).filter((k) => rest[k] !== hover[k] && !(k === 'line' && hover.line === hover.text) && !(k === 'under' && hover.under.startsWith('none')));
   const only = (...keys: string[]) => changed.every((k) => keys.includes(k));
   if (!changed.length) return 'still';
-  if (only('fill', 'text', 'line') && is(hover.fill, 'fill', 'soft', 'softer', 'solid', 'share', 'float', 'subtle', 'step') && (hover.line === rest.line || is(hover.line, 'line', 'text'))) return 'filled';
+  if (only('fill', 'text', 'line') && is(hover.fill, 'fill', 'soft', 'softer', 'solid', 'share', 'float', 'subtle', 'step') && (hover.line === rest.line || is(hover.line, 'line', 'text', 'rim'))) return 'filled';
   if (only('line') && is(hover.line, 'line', 'tick')) return 'outlined';
   if (only('text', 'under') && (hover.text === rest.text || is(hover.text, 'text'))) return 'words';
   if (only('size', 'text') && hover.size === '1.1') return 'grown';

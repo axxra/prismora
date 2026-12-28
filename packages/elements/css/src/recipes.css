@@ -701,9 +701,10 @@
       block-size: 0; overflow: clip;
       transition: block-size var(--_t-d-out, var(--pm-duration-move)) var(--_t-e-out, var(--pm-ease-standard)), content-visibility calc(var(--_t-d-out, var(--pm-duration-move)) + var(--_t-hold, 0s)) allow-discrete;
     }
+    /* It cuts what is in it while it opens and closes; open, it lets out a shadow and a ring, as a collapsible does. */
     &:where([open])::details-content {
-      block-size: auto;
-      transition: block-size var(--_t-d-in, var(--pm-duration-move)) var(--pm-transition-easing, var(--pm-ease-standard)), content-visibility var(--_t-d-in, var(--pm-duration-move)) allow-discrete;
+      block-size: auto; overflow: visible;
+      transition: block-size var(--_t-d-in, var(--pm-duration-move)) var(--pm-transition-easing, var(--pm-ease-standard)), content-visibility var(--_t-d-in, var(--pm-duration-move)) allow-discrete, overflow 0s var(--_t-d-in, var(--pm-duration-move)) allow-discrete;
     }
     &:where([data-settled])::details-content { transition: none; }
   }
@@ -715,7 +716,9 @@
    them (the build gives each sheet the parts it draws), so a state wins over a part's look at rest, and a chosen look
    that a sheet writes with an attribute of its own ([aria-current]) over the hover. No element sheet writes a colour for
    the mouse: a part on a ground of its own says what the mouse makes of it, in --_hover (the fill), --_active (the fill
-   while it is pressed), --_hover-fg (its text) and --_rim (the line of a field). Nothing answers while it is off. */
+   while it is pressed), --_hover-fg (its text) and --_rim (the line of a field or a box). Nothing answers while it is
+   off: `:--on` is what is not, written once here and put in its places by the build (tools/build-css.ts). */
+@custom-selector :--on :where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *));
 @layer pm.components {
   /* Off: 55 %, "not allowed", no hand and no hover. A box that is off fades once, with all that is in it. In an element it is
      every part that says so; on the page what has a class of ours (one of the page's tags: an element there fades its own
@@ -767,28 +770,34 @@
     &:where([data-variant="outline"]) { --_hover: var(--pm-tone-soft); --_active: var(--pm-tone-soft-hover); }
     &:where([aria-pressed="true"]) { --_rise: var(--pm-sf-solid-press); }
   }
+  :where(.pm-checkbox, .pm-radio, .pm-switch) { --_rim: var(--pm-tone-text); }
   /* On a solid colour, of the part or of the box it is in, it is that colour's own step, which its text is made for. */
   :where(.pm-alert[data-variant="solid"], .pm-banner[data-variant="solid"], .pm-message[data-from="me"]:not([data-variant="plain"]) .pm-message-bubble),
   :where(a.pm-badge, a.pm-tag, button.pm-tag):where([data-variant="solid"], [aria-pressed="true"]),
+  :where(.pm-tag[data-variant="solid"] > .pm-tag-remove),
   :where(.pm-checkbox, .pm-switch):where(:checked, :indeterminate:not([role="switch"])) {
     --_hover: var(--pm-tone-solid-hover); --_active: color-mix(in oklab, var(--pm-tone-solid-hover), #000 8%); --_hover-fg: var(--pm-tone-on-solid);
   }
+  /* The line round it goes the same step, away from the colour of the text (lighter where that is dark), or it would be a rim. */
+  :where(.pm-checkbox, .pm-switch):where(:checked, :indeterminate:not([role="switch"])) { --_rim: color-mix(in oklab, var(--pm-tone-mark, var(--pm-tone-solid)), oklch(from var(--pm-tone-on-solid) calc((0.6 - l) * 9) 0 0) 10%); }
   :where(.pm-check-label[data-card]):where(:has([type="checkbox"]:checked)) { --_hover: var(--pm-tone-soft-hover); --_active: var(--pm-tone-soft-active); }
 
   /* ---------- Drawn by its line: fields and boxes ----------
-     And a card that is a link or holds one. The line takes the accent under the mouse, and the ring's colour with the
-     focus and while the field is open; a wrong value has a red line, and one that can only be read a grey ground. */
+     And a card that is a link or holds one. Under the mouse all have one line, --_rim: the accent as it is for text, which
+     is stronger than every line at rest, on every surface; a box that is ticked has it in its own tone. The line has the
+     ring's colour with the focus and while the field is open; a wrong value has a red one, and what can only be read a
+     grey ground. */
   :where(
-    .pm-announce, .pm-be, .pm-card:is([data-interactive], a, :has(.pm-card-link)), .pm-checkbox, .pm-composer, .pm-dropzone, .pm-dt-input, .pm-editor-box, .pm-input,
+    .pm-announce, .pm-be, .pm-card:is([data-interactive], a, :has(.pm-card-link)), .pm-check-label[data-card]:not(:has(:disabled)), .pm-checkbox, .pm-composer, .pm-dropzone, .pm-dt-input,
+    .pm-editor-box, .pm-input,
     .pm-kanban-card:not([data-static]), .pm-radio, .pm-search-trigger, .pm-select, .pm-signature,
     .pm-sortable-item:not(:has([data-handle])), .pm-switch
   ) {
     transition: var(--pm-transition-state), var(--pm-transition-press);
     @media (hover: hover) {
-      &:hover:where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)) { border-color: var(--_rim, var(--pm-color-accent-border-strong)); }
+      &:hover:--on { border-color: var(--_rim, var(--pm-color-accent-text)); }
     }
   }
-  :where(.pm-checkbox, .pm-radio, .pm-switch) { --_rim: var(--pm-tone-border-strong); }
   :where(
     .pm-be, .pm-dropzone, .pm-dt-input, .pm-editor-box, .pm-input, .pm-phone-country, .pm-select, .pm-signature,
     .pm-transfer-pane
@@ -861,12 +870,12 @@
     .pm-notify-hit, .pm-option, .pm-page-btn, .pm-pagination > .pm-page, .pm-scheduler-add, .pm-scheduler-date, .pm-scheduler-event,
     .pm-scheduler-more, .pm-select option, .pm-site-nav a, .pm-sort, .pm-tab-close, .pm-tag-remove, .pm-time-col [role="option"],
     .pm-toggle, .pm-tree-row, .pm-zoom-btn, a.pm-badge, a.pm-tag, button.pm-tag
-  ):where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)) {
+  ):--on {
     @media (hover: hover) { &:hover { background-color: var(--_hover, var(--pm-sf-hover)); color: var(--_hover-fg, var(--pm-color-fg)); box-shadow: var(--_rise, var(--pm-sf-hover-shadow)); } }
     &:active { background-color: var(--_active, var(--pm-sf-active)); box-shadow: var(--pm-sf-line-press); }
   }
   /* A row that slides over its buttons (list.css): the same fills, as a layer on a ground that hides them. */
-  :where(.pm-list-swipe > .pm-list-item:is(a, button, [role="option"], [tabindex], [data-interactive])):where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)) {
+  :where(.pm-list-swipe > .pm-list-item:is(a, button, [role="option"], [tabindex], [data-interactive])):--on {
     @media (hover: hover) { &:hover { --_wash: var(--pm-sf-hover); background-color: var(--pm-sf-opaque); } }
     &:active { --_wash: var(--pm-sf-active); background-color: var(--pm-sf-opaque); }
   }
@@ -875,7 +884,7 @@
     .pm-accordion-item > summary, .pm-carousel-nav, .pm-carousel-pause, .pm-check-label[data-card]:not(:has(:disabled)),
     .pm-details > summary, .pm-dropzone, .pm-dt-btn, .pm-listbox-retry, .pm-marquee-toggle, .pm-number-step, .pm-phone-country,
     .pm-row-arrow, .pm-scroll-arrow, .pm-toc-toggle, .pm-typewriter-toggle
-  ):where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)) {
+  ):--on {
     @media (hover: hover) { &:hover { background-color: var(--_hover, var(--pm-sf-hover)); color: var(--_hover-fg, var(--pm-color-fg)); } }
     &:active { background-color: var(--_active, var(--pm-sf-active)); &:where(:not(summary)) { box-shadow: var(--pm-sf-line-press); } }
   }
@@ -884,7 +893,7 @@
   :where(
     .pm-carousel-dot, .pm-code-switch > button, .pm-nav-link:is([data-bar], [data-rail]), .pm-scheduler-views button, .pm-search-trigger,
     .pm-segment, .pm-slider-mark, .pm-tab, .pm-tab-scroll, .pm-tablist [role="tab"], .pm-toc a, .pm-tree-twist
-  ):where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)) {
+  ):--on {
     @media (hover: hover) { &:hover { color: var(--_hover-fg, var(--pm-color-fg)); } }
     &:active { background-color: var(--_active, var(--pm-sf-active)); }
   }
@@ -902,24 +911,24 @@
   :where(
     .pm-announce, .pm-checkbox, .pm-kanban-card:not([data-static]), .pm-radio, .pm-rating-star, .pm-select,
     .pm-sortable-item:not(:has([data-handle])), .pm-switch
-  ):active:where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)) { background-color: var(--_active, var(--pm-sf-active)); }
+  ):active:--on { background-color: var(--_active, var(--pm-sf-active)); }
   /* On, and a press turns it off again. A radio that is chosen has nothing more to say. In forced colours the system's
      highlight is what says that it is on, and stays. */
   @media not (forced-colors: active) {
     :where(.pm-check-label[data-card]):has([type="checkbox"]:checked:not(:disabled, [aria-readonly="true"])),
-    :where(.pm-checkbox, .pm-switch):is(:checked, :indeterminate:not([role="switch"])):where(:not(:disabled, [readonly], :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [aria-readonly="true"], [data-readonly]) *)) {
-      @media (hover: hover) { &:hover { background-color: var(--_hover); } }
-      &:active { background-color: var(--_active); }
+    :where(.pm-checkbox, .pm-switch):is(:checked, :indeterminate:not([role="switch"])):--on {
+      @media (hover: hover) { &:hover { background-color: var(--_hover); &:where(input) { border-color: var(--_rim); } } }
+      &:active { background-color: var(--_active); &:where(input) { border-color: color-mix(in oklab, var(--_rim), #000 8%); } }
     }
   }
   /* A card that is pressed, or holds the link that opens it, lifts under the mouse. Its shadow is the step above the highest
      that a surface has at rest (glass: the third); in a box that clips, which has room for the shadow it has at rest, that
      one stays: such a box says `--_held: ;`, empty, so `var(--_held)` is something in it and nothing elsewhere. Pressed, it
-     goes in, on the first grey: it is full of text, which is read on it meanwhile. */
+     goes in, on the same grey as all: a link in its text is read on that in the stronger accent. */
   @media (hover: hover) {
     :where(.pm-card:is([data-interactive], a, :has(.pm-card-link)):not(:disabled, [aria-disabled="true"])):hover { translate: 0 var(--pm-hover-lift); --_kept: var(--_held) var(--pm-sf-shadow); box-shadow: var(--_kept, var(--pm-sf-lift-4)); }
   }
-  :where(.pm-card:is([data-interactive], a):not(:disabled, [aria-disabled="true"])):active, :where(.pm-card):has(.pm-card-link:active) { background-color: var(--pm-sf-hover); box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-card:is([data-interactive], a):not(:disabled, [aria-disabled="true"])):active, :where(.pm-card):has(.pm-card-link:active) { background-color: var(--pm-sf-active); box-shadow: var(--pm-sf-line-press); --_link: var(--pm-color-accent-text-strong); }
 
   /* ---------- What is not pressed, but answers ----------
      The line of a handle that is dragged, and a row of a table. One that does nothing only says where the mouse

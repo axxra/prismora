@@ -36,6 +36,7 @@ const HOLDERS: Record<string, string> = {
   'a pane': `<div class="pm-pane" style="block-size:300px"><div class="pm-pane-body">${COLUMN}</div></div>`,
   'a lane': `<div class="pm-scroll-x">${`<div class="pm-card">Card</div>`.repeat(5)}</div>`,
   'open sections': `<pm-accordion><pm-accordion-item heading="One" open>${COLUMN}</pm-accordion-item></pm-accordion><pm-collapsible label="More" open>${COLUMN}</pm-collapsible>`,
+  'a disclosure in another': '<details class="pm-details" open><summary>Around</summary><details class="pm-details"><summary>In it</summary>Text</details><details class="pm-details" open><summary>In it</summary>Text</details></details>',
   'a tab panel': `<pm-tabs label="t"><pm-tab>One</pm-tab><pm-tab-panel>${COLUMN}</pm-tab-panel></pm-tabs>`,
   'a tree': '<pm-tree label="t"><pm-tree-item><span slot="label">File <pm-badge>new</pm-badge></span></pm-tree-item></pm-tree>',
   'the ends of a field': '<pm-input label="Search"><pm-button slot="start" size="xs">All</pm-button><pm-button slot="end" size="xs">Go</pm-button></pm-input><pm-input label="Labels"><pm-tag slot="start">new</pm-tag><pm-badge slot="end">3</pm-badge></pm-input>',
@@ -93,8 +94,13 @@ function install(state: string): void {
     const need = { left: reach('x', -1), right: reach('x', 1), top: reach('y', -1), bottom: reach('y', 1) };
     const box = el.getBoundingClientRect();
     // The first box that ends what is in it, across and down, says it: the shadow is not seen past that one's edge.
-    let [seenAcross, seenDown] = [true, true];
+    let [seenAcross, seenDown, inHeading] = [true, true, false];
     for (let by = looks.up(el); by && by !== document.body; by = looks.up(by)) {
+      // What a <details> folds away has a box of its own under the heading, which only its style shows.
+      inHeading ||= by.matches('summary');
+      const fold = by instanceof HTMLDetailsElement && by.open && !inHeading ? getComputedStyle(by, '::details-content') : undefined;
+      const heading = by.querySelector(':scope > summary')?.getBoundingClientRect();
+      if (fold && fold.overflowY !== 'visible' && heading && seenDown && need.top >= 3 && box.top - heading.bottom < need.top * 0.75) return [`${name} by the fold of ${looks.name(by)}: top ${(box.top - heading.bottom).toFixed()} of ${need.top.toFixed()}`];
       const s = getComputedStyle(by);
       const paint = s.contentVisibility !== 'visible' || /paint|content|strict/.test(s.contain);
       const [across, down] = [seenAcross && (paint || s.overflowX !== 'visible'), seenDown && (paint || s.overflowY !== 'visible')];
