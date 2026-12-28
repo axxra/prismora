@@ -345,16 +345,16 @@
     --pm-font-size-h4: var(--pm-font-size-md);
     --pm-font-size-label: var(--pm-font-size-xs);
     --pm-font-weight-heading: var(--pm-heading-weight, 600);
-    --pm-line-height-tight: var(--pm-heading-leading, 1.15);
-    --pm-line-height-snug: calc(var(--pm-heading-leading, 1.15) + 0.15);
-    --pm-line-height-normal: var(--pm-body-leading, 1.5);
-    --pm-line-height-relaxed: calc(var(--pm-body-leading, 1.5) + 0.15);
-    --pm-tracking-tighter: calc(var(--pm-heading-tracking, -0.015em) * 2);
-    --pm-tracking-tight: var(--pm-heading-tracking, -0.015em);
-    --pm-tracking-normal: var(--pm-body-tracking, 0em);
-    --pm-tracking-wide: calc(var(--pm-body-tracking, 0em) + 0.025em);
-    --pm-tracking-wider: calc(var(--pm-body-tracking, 0em) + 0.06em);
-    --pm-tracking-widest: calc(var(--pm-body-tracking, 0em) + 0.12em);
+    --pm-line-height-tight: max(var(--pm-heading-leading, 1.15), var(--pm-heading-leading-min, 0));
+    --pm-line-height-snug: max(var(--pm-heading-leading, 1.15) + 0.15, var(--pm-heading-leading-min, 0));
+    --pm-line-height-normal: max(var(--pm-body-leading, 1.5), var(--pm-body-leading-min, 0));
+    --pm-line-height-relaxed: max(var(--pm-body-leading, 1.5) + 0.15, var(--pm-body-leading-min, 0));
+    --pm-tracking-tighter: var(--pm-script-tracking, calc(var(--pm-heading-tracking, -0.015em) * 2));
+    --pm-tracking-tight: var(--pm-script-tracking, var(--pm-heading-tracking, -0.015em));
+    --pm-tracking-normal: var(--pm-script-tracking, var(--pm-body-tracking, 0em));
+    --pm-tracking-wide: var(--pm-script-tracking, calc(var(--pm-body-tracking, 0em) + 0.025em));
+    --pm-tracking-wider: var(--pm-script-tracking, calc(var(--pm-body-tracking, 0em) + 0.06em));
+    --pm-tracking-widest: var(--pm-script-tracking, calc(var(--pm-body-tracking, 0em) + 0.12em));
     --pm-control-height-xs: max(calc(var(--pm-control-height, 2.5rem) * 0.6 * var(--pm-density, 1)), var(--pm-touch-min-sm, 0px));
     --pm-control-height-sm: max(calc(var(--pm-control-height, 2.5rem) * 0.8 * var(--pm-density, 1)), var(--pm-touch-min-sm, 0px));
     --pm-control-height-md: max(calc(var(--pm-control-height, 2.5rem) * 1 * var(--pm-density, 1)), var(--pm-touch-min, 0px));
@@ -404,6 +404,27 @@
     --pm-current-track-width: calc(var(--pm-current-track) * var(--pm-border-width, 1px));
     --pm-current-edge-width: calc(var(--pm-current-raise) * var(--pm-border-width, 1px));
   }
+
+  :where([lang]):where(:lang(ar), :lang(fa), :lang(ps), :lang(ckb), :lang(sd), :lang(ug), :lang(azb), :lang(dv), :lang(hi), :lang(mr), :lang(ne), :lang(sa), :lang(mai), :lang(bho), :lang(kok), :lang(doi), :lang(bn), :lang(as), :lang(gu), :lang(pa), :lang(or), :lang(ta), :lang(te), :lang(kn), :lang(ml), :lang(si), :lang(am), :lang(ti), :lang(th), :lang(lo), :lang(my), :lang(shn), :lang(mnw), :lang(km), :lang(bo), :lang(dz), :lang(ur), :lang(pnb), :lang(ks), :lang(skr), :lang(pa-Arab)), :where(:lang(ar), :lang(fa), :lang(ps), :lang(ckb), :lang(sd), :lang(ug), :lang(azb), :lang(dv), :lang(hi), :lang(mr), :lang(ne), :lang(sa), :lang(mai), :lang(bho), :lang(kok), :lang(doi), :lang(bn), :lang(as), :lang(gu), :lang(pa), :lang(or), :lang(ta), :lang(te), :lang(kn), :lang(ml), :lang(si), :lang(am), :lang(ti), :lang(th), :lang(lo), :lang(my), :lang(shn), :lang(mnw), :lang(km), :lang(bo), :lang(dz), :lang(ur), :lang(pnb), :lang(ks), :lang(skr), :lang(pa-Arab)) :where([lang]) {
+    --pm-heading-leading-min: initial;
+    --pm-body-leading-min: initial;
+    --pm-script-tracking: initial;
+    --pm-line-height-tight: max(var(--pm-heading-leading, 1.15), var(--pm-heading-leading-min, 0));
+    --pm-line-height-snug: max(var(--pm-heading-leading, 1.15) + 0.15, var(--pm-heading-leading-min, 0));
+    --pm-line-height-normal: max(var(--pm-body-leading, 1.5), var(--pm-body-leading-min, 0));
+    --pm-line-height-relaxed: max(var(--pm-body-leading, 1.5) + 0.15, var(--pm-body-leading-min, 0));
+    --pm-tracking-tighter: var(--pm-script-tracking, calc(var(--pm-heading-tracking, -0.015em) * 2));
+    --pm-tracking-tight: var(--pm-script-tracking, var(--pm-heading-tracking, -0.015em));
+    --pm-tracking-normal: var(--pm-script-tracking, var(--pm-body-tracking, 0em));
+    --pm-tracking-wide: var(--pm-script-tracking, calc(var(--pm-body-tracking, 0em) + 0.025em));
+    --pm-tracking-wider: var(--pm-script-tracking, calc(var(--pm-body-tracking, 0em) + 0.06em));
+    --pm-tracking-widest: var(--pm-script-tracking, calc(var(--pm-body-tracking, 0em) + 0.12em));
+    &:where(main, article, section, aside, blockquote, p) { line-height: var(--pm-line-height-normal); letter-spacing: var(--pm-tracking-normal); }
+  }
+  :where(:root, [lang]):where(:lang(ar), :lang(fa), :lang(ps), :lang(ckb), :lang(sd), :lang(ug), :lang(azb), :lang(dv), :lang(hi), :lang(mr), :lang(ne), :lang(sa), :lang(mai), :lang(bho), :lang(kok), :lang(doi), :lang(bn), :lang(as), :lang(gu), :lang(pa), :lang(or), :lang(ta), :lang(te), :lang(kn), :lang(ml), :lang(si), :lang(am), :lang(ti), :lang(th), :lang(lo)) { --pm-heading-leading-min: 1.55; --pm-body-leading-min: 1.65; --pm-script-tracking: 0em; }
+  :where(:root, [lang]):where(:lang(my), :lang(shn), :lang(mnw), :lang(km), :lang(bo), :lang(dz)) { --pm-heading-leading-min: 1.8; --pm-body-leading-min: 2; --pm-script-tracking: 0em; }
+  :where(:root, [lang]):where(:lang(ur), :lang(pnb), :lang(ks), :lang(skr), :lang(pa-Arab)) { --pm-heading-leading-min: 2.3; --pm-body-leading-min: 2.3; --pm-script-tracking: 0em; }
+  :where([lang*="-Latn" i]) { --pm-heading-leading-min: initial; --pm-body-leading-min: initial; --pm-script-tracking: initial; }
 
   [data-surface], :root[data-surface] {
     --pm-shadow-color-soft: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(8%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(30%*var(--pm-shadow-strength, 1)), transparent));
