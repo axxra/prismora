@@ -279,6 +279,11 @@ function install(): void {
   /* ---------- The checks ---------- */
   const OFF = ':disabled, [aria-disabled="true"], [data-disabled]';
   const CHOSEN = '[aria-selected="true"], [aria-current]:not([aria-current="false"]), [aria-checked="true"], [aria-expanded="true"], [data-selected], :checked, :indeterminate:not([type="radio"], progress), [aria-pressed="true"], label:has(:checked, :indeterminate)';
+  /**
+   * On, and a press turns it off again: so it answers as when it was off. One of several that is chosen has nothing more
+   * to say; the languages of a code block, the views of a scheduler and the colours to choose from say so with aria-pressed.
+   */
+  const AGAIN = '[aria-pressed="true"]:not(.pm-code-switch > *, .pm-scheduler-views *, .pm-color-swatch), [type="checkbox"]:is(:checked, :indeterminate), :is([role="checkbox"], [role="switch"], [role="menuitemcheckbox"])[aria-checked="true"]';
   const measure = (ask: StatesAsk): StatesFound => {
     readSheets();
     settle();
@@ -432,7 +437,7 @@ function install(): void {
       return { left: b.left - before, right: b.right + after, top: b.top - box.scrollTop, bottom: b.bottom + more[1] - box.scrollTop, corners: more[1] ? [0, 0, 0, 0] : b.corners };
     };
     /** The ring: there, whole on its four sides and corners after all that cuts it, and in the shape of what lights up under the mouse. */
-    const ring = (el: Element, now: Drawn[], rest: Drawn[], state: string, lit: Lit | undefined) => {
+    const ring = (el: Element, now: Drawn[], rest: Drawn[], state: string, fills: Lit[]) => {
       const rings = now.filter((d) => d.is.outlineStyle !== 'none' && parseFloat(d.is.outlineWidth ?? '0') > 0 && alpha(d.is.outlineColor ?? '') > 0.05);
       // A ring that was there before is that of the part that has the focus itself.
       const drawn = rings.filter((d) => d.el === el || rest.find((r) => r.el === d.el && r.pseudo === d.pseudo)?.is.outlineStyle === 'none');
@@ -472,6 +477,7 @@ function install(): void {
           if (topLayer(box)) break;
         }
         // A ring round the whole of what lights up, and as round at each corner as that is.
+        const lit = fills.find((l) => l.el === d.el) ?? fills.at(-1);
         if (!lit || !(lit.el === d.el || lit.el.contains(d.el) || d.el.contains(lit.el) || around(d.el).includes(lit.el))) continue;
         const off = [lit.shape.left - p.left, lit.shape.top - p.top, p.right - lit.shape.right, p.bottom - lit.shape.bottom];
         if (off.some((v) => Math.abs(v) > 2.01)) say('ring', name(d.el, d.pseudo), state, `its ring is round ${px(p.right - p.left)} × ${px(p.bottom - p.top)} px, but ${name(lit.el)} lights up: ${px(lit.shape.right - lit.shape.left)} × ${px(lit.shape.bottom - lit.shape.top)} px`);
@@ -483,7 +489,7 @@ function install(): void {
     interface Lit { el: Element; shape: Shape }
     const litBy = (el: Element, all: Change[]): Lit[] => {
       const fills = all.filter(({ at, key, to }) => !at.pseudo && key === 'backgroundColor' && alpha(to) > 0.01 && window.looks.visible(at.el) && around(el).includes(at.el));
-      return (fills.some((c) => c.at.el === el) ? fills.filter((c) => c.at.el === el) : fills).map(({ at }) => {
+      return [...fills.filter((c) => c.at.el !== el), ...fills.filter((c) => c.at.el === el)].map(({ at }) => {
         const shape = outer(at.el);
         for (const box of boxesOf(at.el)) {
           const s = getComputedStyle(box);
@@ -563,7 +569,7 @@ function install(): void {
         if (pushed) say('jump', name(pushed.el), is(state), `its box changes from ${rest.find((r) => r.el === pushed.el && !r.pseudo)?.box} to ${pushed.box}`);
         else if (!all.some((c) => ['size', 'place'].includes(DRAWN[c.key] ?? '')) && places() !== standing) say('jump', label, is(state), 'what is beside it moves');
         if (ask.motion && !state.startsWith('focus')) motion(all, running, is(state));
-        if (state.startsWith('focus') && !off) ring(el, now, rest, is(state), lit.at(-1));
+        if (state.startsWith('focus') && !off) ring(el, now, rest, is(state), lit);
         const since = before ? changes(before, now) : all;
         if (state === 'hover') lit = litBy(el, all);
         // The row around it is what is pressed where a press fills it too; else it only says where the mouse is.
@@ -594,7 +600,7 @@ function install(): void {
       const chosen = el.matches(CHOSEN) || (host instanceof ShadowRoot && host.host.matches(CHOSEN) && host.host.localName === [...el.classList][0]);
       // What has nothing more to say: it is chosen, has the focus or an error already, or lets the mouse through. The row that
       // a list of choices marks is set by a script (`data-active`).
-      if (!ask.forced && !chosen && !through(el) && !el.matches('.pm-option, :focus, :user-invalid, [aria-invalid="true"], [readonly]') && !el.closest('[data-readonly], [aria-readonly="true"]') && !el.querySelector(':user-invalid')) {
+      if (!ask.forced && (!chosen || el.matches(AGAIN)) && !through(el) && !el.matches('.pm-option, :focus, :user-invalid, [aria-invalid="true"], [readonly]') && !el.closest('[data-readonly], [aria-readonly="true"]') && !el.querySelector(':user-invalid')) {
         if ((acts(el) || /^(?:field|combobox|range)$/.test(roleOf(el))) && !hover.seen) say('answer', label, is('hover'), hover.does === 'nothing' ? 'nothing changes under the mouse' : `under the mouse only its ${hover.does} changes, which is not seen`);
         if (hover.lost || pressed.lost) say('answer', label, is('hover'), 'its fill is the one around it');
         // A fill is a step on the ground the part has, not another colour in its place.
