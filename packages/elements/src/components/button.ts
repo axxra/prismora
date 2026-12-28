@@ -231,12 +231,15 @@ export class PmButton extends PmElement {
       else if (command === 'close') target.close();
       else if (command === 'request-close') target.requestClose?.();
     } else if (target.hasAttribute('popover')) {
-      const p = target;
-      const closedByPress = command === 'toggle-popover' && this.#wasOpen && !p.matches(':popover-open');
+      const closedByPress = command === 'toggle-popover' && this.#wasOpen && !target.matches(':popover-open');
       this.#wasOpen = false;
       if (closedByPress) return;
-      const show = (from?: { source: HTMLElement }) => { if (command === 'toggle-popover') p.togglePopover(from); else if (command === 'show-popover') p.showPopover(from); };
-      try { if (command === 'hide-popover') p.hidePopover(); else show({ source }); } catch { show(); }
+      const act = (from?: { source: HTMLElement }) => {
+        if (command === 'toggle-popover') target.togglePopover(from);
+        else if (command === 'show-popover') target.showPopover(from);
+      };
+      // A browser that does not know `source` may refuse it.
+      try { if (command === 'hide-popover') target.hidePopover(); else act({ source }); } catch { act(); }
     }
   }
 }
