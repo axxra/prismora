@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.21.0 (2026-12-28)
 
 ### Fixed
 - What stands in a `.pm-prose` text keeps its look. A link with the class `pm-button` had the colour of a link on the colour of the button and could not be read; tags, cards, page numbers, lists of an element and nine more were changed as well. The rules of the text have a cascade layer of their own now, `pm.prose`, before `pm.recipes` and `pm.components`. The link to a heading (`.pm-anchor`) has no line under it any more.

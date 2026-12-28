@@ -65,10 +65,30 @@ export const navigating = {
 /** A client navigation to `href`. */
 export const goto = (href: string): Promise<void> => navigate(href)
 
-/** Changes the address without a navigation, keeping the router's history state. */
+/** A change of the history. Browsers refuse more than some hundred in ten seconds, and most of them with an error. */
+function tryHistory(change: () => void): void {
+  try {
+    change()
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error
+  }
+}
+
+let again: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * Changes the address without a navigation, keeping the router's history state. One that the browser refuses is tried
+ * again until it takes it, another one was asked for or the reader is on another page.
+ */
 export function replaceState(url: string): void {
-  history.replaceState(history.state, '', url)
-  syncUrl()
+  clearTimeout(again)
+  const { pathname } = location
+  const asked = new URL(url, location.href).href
+  tryHistory(() => history.replaceState(history.state, '', asked))
+  if (location.href === asked) return syncUrl()
+  again = setTimeout(() => {
+    if (location.pathname === pathname) replaceState(asked)
+  }, 1000)
 }
 
 /** Keeps what the page at `path` shows in the query of its address, without a navigation. */
@@ -103,7 +123,7 @@ export function savedPlace(state: unknown): number | undefined {
  * for another page; a link to a #hash of the same page is the browser's own, and leaves at once.
  */
 export function keepPlace(): void {
-  history.replaceState({ ...entryState(), fyrqoScroll: [scrollX, scrollY] }, '')
+  tryHistory(() => history.replaceState({ ...entryState(), fyrqoScroll: [scrollX, scrollY] }, ''))
 }
 
 /**
@@ -113,7 +133,8 @@ export function keepPlace(): void {
 export function pushEntry(url: string): void {
   keepPlace()
   const { fyrqoIndex } = entryState()
-  history.pushState({ fyrqo: 1, ...(typeof fyrqoIndex === 'number' ? { fyrqoIndex: fyrqoIndex + 1 } : {}) }, '', url)
+  const entry = { fyrqo: 1, ...(typeof fyrqoIndex === 'number' ? { fyrqoIndex: fyrqoIndex + 1 } : {}) }
+  tryHistory(() => history.pushState(entry, '', url))
   syncUrl()
 }
 

@@ -14,6 +14,14 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
 <p>A plain <code>npm update</code>, or a bot that raises versions, leaves your theme CSS as an older version built it. Run <code>npx @prismora/cli theme build</code> after it, so the file has every colour that the new styles use. A theme that you downloaded from the generator is downloaded again. <code>doctor</code> says when the file is out of date.</p>
+<h2 id="v0-21">0.20 to 0.21</h2>
+<h3 id="v0-21-states">Hover, press and focus look the same everywhere</h3>
+<p>Every part that can be pressed now answers to the mouse and to a press in one way, and keeps the round corners of its box. Build your theme CSS again with <code>npx @prismora/cli theme build</code>. Rules of your own that made up for a missing hover or pressed state can go.</p>
+<h3 id="v0-21-prose">Texts have a cascade layer of their own</h3>
+<p>The rules of <code>.pm-prose</code> are in the layer <code>pm.prose</code>, before <code>pm.recipes</code> and <code>pm.components</code>, so a button or a card in a text keeps its look. If your CSS names the layers of Prismora in an <code>@layer</code> line of its own, add <code>pm.prose</code> there in this place.</p>
+<h3 id="v0-21-types">Two types say what the elements do</h3>
+<ul><li><code>TreeSelect</code>: <code>values</code> is a list, not a text.</li>
+<li><code>Segmented</code> in Vue: <code>update:modelValue</code> gives <code>string | undefined</code>. After a form reset nothing is chosen.</li></ul>
 <h2 id="v0-20">0.19 to 0.20</h2>
 <h3 id="v0-20-lines">Lines are higher in scripts that need it</h3>
 <p>A page or an element with a <code>lang</code> of Arabic, Burmese, Ethiopic, Khmer, Lao, Thai, Tibetan, Urdu or a script of India has a least line height, and no letter spacing. Pages in other languages stay as they were. Build your theme CSS again with <code>npx @prismora/cli theme build</code>, and look at places where you set a height yourself. If you wrote such a rule of your own, it can go; <code>--pm-heading-leading-min</code>, <code>--pm-body-leading-min</code> and <code>--pm-script-tracking</code> change the values (<a href="/docs/typography">typography</a>).</p>

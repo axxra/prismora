@@ -18,6 +18,7 @@ import { PanelSheet, closeSheet, openSheet } from '#lib/components/PanelSheet.ts
 import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { icon, type IconData } from '@prismora/icons'
 import { press, registerElements } from '#lib/elements.ts'
+import { replaceState } from '#lib/app-state.ts'
 import { inView } from '#lib/in-view.ts'
 import { COMPONENT_DEFAULTS } from '#lib/generator/defaults.ts'
 import { bookmarkPlus, chevronDown, history as historyIcon, link as linkIcon, palette, share2, shuffle, sparkles, undo2, x } from '#lib/site-icons.ts'
@@ -313,7 +314,7 @@ export function Generator(props: { data: ReturnType<typeof loader>; children?: J
       const timer = setTimeout(async () => {
         flush();
         const link = await encodeTheme(value).catch(() => null);
-        if (active && link && page === location.href) history.replaceState(history.state, '', `#t=${link}`);
+        if (active && link && page === location.href) replaceState(`#t=${link}`);
       }, 350);
       return () => {
         active = false;
