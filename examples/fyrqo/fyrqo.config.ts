@@ -15,9 +15,11 @@ export default defineConfig({
   // framework a click sends what a page needs and keeps the place of the reader (measured: 50.1).
   // 50.3 → 51: a number setting that gets no number has its start value, a dialog follows an app that closes it in its
   // event, and a double click or a held key counts once (measured: 50.92).
+  // 51 → 51.4: the shared sheet of states, by which every control answers the mouse, a press and the focus, also when it
+  // is on (measured: 51.31).
   // The styles, 20 → 24: every element has its box before its script has run, as high as the finished one, so a page does
   // not jump (measured: 19.1 before, 23.6 after).
-  budgets: { clientJs: 51, css: 24.5 },
+  budgets: { clientJs: 51.4, css: 24.5 },
   css: { split: true, shared: 1 },
   app: {
     lang: 'en',
