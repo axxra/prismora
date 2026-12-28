@@ -736,13 +736,10 @@
 
   /* ---------- Grounds with a colour of their own ----------
      In a box in a tone the fill is a share of the part's own text: a fixed grey would be a block on it, and the tone's
-     soft fill is the box's own. On a solid colour it is that colour's own step, which its text is made for. What has a
-     ground of the page in the box, or opens from it, has the page's fills again (base.css). */
+     soft fill is the box's own. What has a ground of the page in the box, or opens from it, has the page's fills again
+     (base.css). */
   :where(.pm-alert, .pm-banner, .pm-tag-remove) {
     --_hover: color-mix(in oklab, currentColor 8%, transparent); --_active: color-mix(in oklab, currentColor 12%, transparent); --_hover-fg: currentColor;
-  }
-  :where(.pm-alert[data-variant="solid"], .pm-banner[data-variant="solid"], .pm-message[data-from="me"]:not([data-variant="plain"]) .pm-message-bubble) {
-    --_hover: var(--pm-tone-solid-hover); --_active: color-mix(in oklab, var(--pm-tone-solid-hover), #000 8%); --_hover-fg: currentColor;
   }
   /* What brings a ground of the page into such a box has the page's fills, and no share of the box's colour in its place. */
   :where(.pm-toggle:not([data-variant="soft"]), .pm-toc-toggle, .pm-dt-btn) { --_hover: initial; --_active: initial; --_hover-fg: initial; }
@@ -768,8 +765,13 @@
   }
   :where(a.pm-badge, a.pm-tag, button.pm-tag) {
     &:where([data-variant="outline"]) { --_hover: var(--pm-tone-soft); --_active: var(--pm-tone-soft-hover); }
-    &:where([data-variant="solid"], [aria-pressed="true"]) { --_hover: var(--pm-tone-solid-hover); --_active: color-mix(in oklab, var(--pm-tone-solid-hover), #000 8%); --_hover-fg: var(--pm-tone-on-solid); }
     &:where([aria-pressed="true"]) { --_rise: var(--pm-sf-solid-press); }
+  }
+  /* On a solid colour, of the part or of the box it is in, it is that colour's own step, which its text is made for. */
+  :where(.pm-alert[data-variant="solid"], .pm-banner[data-variant="solid"], .pm-message[data-from="me"]:not([data-variant="plain"]) .pm-message-bubble),
+  :where(a.pm-badge, a.pm-tag, button.pm-tag):where([data-variant="solid"], [aria-pressed="true"]),
+  :where(.pm-checkbox, .pm-switch):where(:checked, [type="checkbox"]:indeterminate) {
+    --_hover: var(--pm-tone-solid-hover); --_active: color-mix(in oklab, var(--pm-tone-solid-hover), #000 8%); --_hover-fg: var(--pm-tone-on-solid);
   }
 
   /* ---------- Drawn by its line: fields and boxes ----------
@@ -900,6 +902,11 @@
     .pm-announce, .pm-checkbox, .pm-kanban-card:not([data-static]), .pm-radio, .pm-rating-star, .pm-select,
     .pm-sortable-item:not(:has([data-handle])), .pm-switch
   ):active:where(:not(:disabled, :is([aria-disabled="true"], [data-disabled], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [data-readonly]) *)) { background-color: var(--_active, var(--pm-sf-active)); }
+  /* On, and a press turns it off again. A radio that is chosen has nothing more to say. */
+  :where(.pm-checkbox, .pm-switch):is(:checked, [type="checkbox"]:indeterminate):where(:not(:disabled, :is([aria-disabled="true"], [data-disabled], [data-readonly]), :is([aria-disabled="true"], [data-disabled], [data-readonly]) *)) {
+    @media (hover: hover) { &:hover { background-color: var(--_hover); } }
+    &:active { background-color: var(--_active); }
+  }
   /* A card that is pressed, or holds the link that opens it, lifts under the mouse. Its shadow is the step above the highest
      that a surface has at rest (glass: the third); in a box that clips, which has room for the shadow it has at rest, that
      one stays: such a box says `--_held: ;`, empty, so `var(--_held)` is something in it and nothing elsewhere. Pressed, it

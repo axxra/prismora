@@ -59,6 +59,7 @@
     & > :where(summary) { min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding: var(--pm-space-2) var(--pm-space-4); }
     & > :where(:not(summary, .pm-details)) { padding: 0 var(--pm-space-4) var(--pm-space-4); }
     & > :where(.pm-details) { margin: 0 var(--pm-space-4) var(--pm-space-4); }
+    &:where(:has(> .pm-details))::details-content { display: flow-root; } /* room for the shadow of the inner one */
   }
 
   /* A choice with a second line (description): the lines stack, in a list and in a card. */
