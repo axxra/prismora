@@ -348,7 +348,8 @@ holds, or validity; tried again opened, emptied, filled, on a phone and in nativ
 A list or a number that two files must agree on is derived, not retyped: the type comes from the list
 (`export const SURFACES = [...] as const; type Surface = (typeof SURFACES)[number]`), and sites, the CLI and the MCP
 server import the list. Where deriving is not possible (prose in READMEs, CI matrices, hand-written registries),
-`packages/mcp/test/drift.test.ts` compares the copies and names the file to edit.
+`packages/mcp/test/drift.test.ts` compares the copies and names the file to edit. `packages/mcp/test/prose.test.ts`
+reads the sentences: names, attributes, defaults, ranges and versions that the docs and the comments state.
 
 Server data (`remote.ts`): elements that list or search data take `src` (URL template, `{query}` / `{value}`
 placeholders, JSON response) **or** a `loader` property (`async (query, { signal }) => data`), a `*-path` attribute
@@ -387,7 +388,8 @@ Rules that tests enforce:
   `exports` path of a published package is named in a README or on the site (or in `NOT_FOR_APPS` there, with who
   imports it), every command and option of `prismora --help` is in `/docs/cli` and no other, the
   helpers list of `/components/utilities` matches `packages/elements/src/utils`, and every release with a Migration
-  note has its section in the upgrade guide. A sample works as printed (`apps/site/test/docs-samples.test.ts`): the
+  note has its section in the upgrade guide. A sample works as printed: `tools/check-samples.ts` (in `bun run typecheck`) compiles its
+  scripts and validates its markup, `tests/basics.test.ts` draws it, and in `apps/site/test/docs-samples.test.ts` the
   sheet of each class it shows is named on the page, and its icons are registered there.
 - Every site page, desktop and phone (`tests/site-crawl.test.ts`): no script errors, no broken links or anchors,
   no leaked `undefined`/`[object Object]`/raw Markdown, one h1, unique ids, no sideways scrolling on phones.
