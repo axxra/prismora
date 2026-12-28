@@ -30,6 +30,8 @@ test('every part in every state is right on every page of the site', async () =>
       if (i % 8 === 7) await collectGarbage(page);
       await page.goto(`http://localhost:${site.port}${path}`, { waitUntil: 'load' });
       await hydrated(page).catch(() => { /* A page without elements has nothing to wait for. */ });
+      // What a page leaves undrawn until it is scrolled to or has the focus (content-visibility: auto) is laid out first.
+      await page.addStyleTag({ content: '.cats, .icon-wall, .size-cards { content-visibility: visible !important; }' });
       await dress(page, {});
       await addStates(page);
       await add(page, got, seen, path, {});
