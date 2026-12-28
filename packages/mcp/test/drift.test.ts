@@ -585,6 +585,9 @@ describe('one helper for each job', () => {
 
   test('the browser is launched and Chrome found by tools/browser.ts', () => {
     expect(filesWith("CHROME_PATH \\?\\?"), 'Import CHROME_PATH (or launch) from tools/browser.ts.').toEqual(['tools/browser.ts']);
+    // Tests too: a browser of their own has the desktop of whoever runs them, and its colour picker takes the mouse.
+    const own = Bun.spawnSync(['git', 'grep', '--untracked', '-l', '-E', "\\b(launch|launchPersistentContext|launchServer|connectOverCDP)\\(.*(executablePath|headless|channel|userDataDir)|\\b(chromium|firefox|webkit)\\)?\\.(launch|connect)|import \\{[^}]*\\b(chromium|firefox|webkit)\\b[^}]*\\} from .playwright|google-chrome.*--headless", '--', '*.ts', '*.tsx', '*.js', '*.mjs', ':!packages/mcp/test/drift.test.ts'], { cwd: ROOT });
+    expect(own.stdout.toString().trim().split('\n'), 'Start the browser with launch() of tools/browser.ts.').toEqual(['tools/browser.ts']);
     expect(filesWith("from '(\\.\\./)+tests/"), 'Tools and the site import the browser and the server from tools/browser.ts, not from the tests.').toEqual([]);
   });
 

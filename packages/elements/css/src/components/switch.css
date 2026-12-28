@@ -14,7 +14,6 @@
     margin: 0;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     background: var(--pm-sf-active);
-    --_rim: var(--pm-tone-border-strong);
 
     &::before {
       content: "";

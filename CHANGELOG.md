@@ -14,6 +14,29 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - A theme's `shadow.color`, `glass.tint`, `gradient.from`, `gradient.to`, `neumorphic.light` and `neumorphic.base` work as `{ l, c, h }`, as every other colour of a theme does. Such a colour passed the check and was left out of the CSS.
 - `pm-menubar`: Tab comes back to the entry that had the focus last, as in every other row that the arrow keys go through. It was always the first one.
 - `pm-app-bar`, `pm-composer`, `pm-dialog`, `pm-filter-bar`, `pm-qr-code`: a part that an app's own element fills through its slot is on show as soon as it has something. It stayed hidden, and once it was emptied the whole element went.
+- What the mouse fills stays in the round corners around it, for any `--pm-radius`. The heading of a `.pm-details` was a square block in its round box, and rows stood out of the corners of menus, lists of choices and long lists at large radii.
+- The focus ring of a heading, a row or a bar that goes from one side of a box to the other is round where the box is, straight beside its neighbours, and whole. The box cut a part of it in `pm-accordion`, `pm-code-block`, `pm-command` and others.
+- The focus ring has the shape of what lights up under the mouse. It goes round the whole row of a `pm-list` and of the list of columns in `pm-data-table`, not round the link or the box in it, and a row of a table that has the focus has all four sides, also as a card on a narrow screen.
+- What is pressed looks pressed, not as it does under the mouse: tabs, segments, boxes to tick, switches, stars, cards of `pm-kanban`, sortable rows, the entries of `pm-toc` and a row of a table that opens take the next grey, a link has a thicker line, a solid button goes a step darker. So do a box that is ticked and a switch that is on, which answered to neither the mouse nor a press.
+- A card that is a link or holds one answers in every look: its line takes the accent under the mouse, and it goes in on the same grey as every other part when it is pressed. On neumorphic it did neither.
+- The line of a field, a box to tick, a choice card, a sortable row and a card has one colour under the mouse, `--pm-color-accent-text`. It had less contrast than the line at rest on glass and neumorphic, and no more in dark mode.
+- The line round a box that is ticked and a switch that is on goes a step on with its fill. It stayed as it was, and looked like a rim.
+- What is on answers the mouse and a press as what is off does: a radio, a choice card with a radio, a segment, a `pm-button` with `aria-pressed`, the languages of `pm-code-block`, the views of `pm-scheduler` and a colour swatch. Only boxes to tick, switches, toggles and tags did.
+- An open `.pm-details` or `pm-accordion-item` lets out the shadow and the focus ring of what is in it. It cut them at the top.
+- A row of a list that is a `<button class="pm-list-item">` has none of the browser's own ground and line.
+- The swatch in the field of `pm-color-picker` follows the corners of the field. With very round controls its own stood out of the field under the mouse.
+- The heading of a `.pm-details` inside another one stays in the round box, and the bar "Show all" of a compact `pm-code-block` goes to both sides.
+- Everything that can be pressed answers to the mouse and to a press: a button that looks like a link, a link in a text, a card that is a link, a sortable row without a handle, a colour swatch, the heading of `pm-collapsible`, the entries of `pm-toc`, and a small button in a row that has the mouse too, such as the one that opens the actions of a `pm-list-item`.
+- What is off, or only to be read, answers to neither: handles, steps, links with `aria-disabled` and the thumbs of a slider did.
+- The place a reader is at looks the same in `pm-nav`, `pm-list`, `pm-tree`, `pm-toc`, `pm-menu` and `.pm-site-nav`, and stays so under the mouse.
+- A `pm-toggle` in a solid `pm-alert`, `pm-banner` or message keeps its own ground. On glass and outline the colour behind shone through it, and under the mouse it took the colour of the message.
+- Rows of a table, the bar of `pm-splitter`, the handle of a column and the action in a row of `pm-tree` change over the same time as the parts beside them. They changed at once.
+- Nothing stays filled after a touch, and nothing moves to the side under the mouse.
+- `pm-kanban`: cards keep a round corner with a large `--pm-text-scale`.
+
+### Changed
+- Buttons in a soft `pm-alert` or `pm-banner` take a slightly lighter fill under the mouse and pressed (8 % and 12 % of the text colour, 10 % and 18 % before).
+- With a `--pm-radius` above 12 px some boxes are less round, so that what stands in their corners is not cut: a `pm-list` with a border and `pm-notification-center` at most 24 px (as menus were), `pm-code-block` 32 px (48 before), cards of `pm-kanban` 32 px, `pm-data-table` 40 px (as `pm-table`). Rows, `pm-composer` and the two editors are at most 24 px round.
 
 ## 0.20.0 (2026-12-27)
 

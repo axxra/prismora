@@ -318,7 +318,7 @@ describe('edge cases', () => {
     }
   });
 
-  test('at the roundest corners no box cuts a text in its corner, and up to 24 px a corner is as round as asked', async () => {
+  test('at the roundest corners no box cuts a text in its corner, and up to 24 px a corner is as round as what stands in it can follow', async () => {
     /** Texts a pixel or more past the corner of a box that cuts: the middle of a line, from the top of its capitals to its foot. */
     const cut = () => {
       const { all, name, up, visible } = window.looks;
@@ -353,7 +353,7 @@ describe('edge cases', () => {
     }
     await set(page, { '--pm-density': '1', '--pm-radius': '24px' });
     const corners = (...of: string[]) => page.evaluate((of) => of.map((at) => getComputedStyle(window.looks.all().find((el) => el.matches(at))!).borderTopLeftRadius), of);
-    expect(await corners('.pm-accordion', '.pm-code', '.pm-vlist', '.pm-data-table', '.pm-splitter', '.pm-table-wrap:not(.pm-data-table)', '.pm-transfer-pane')).toEqual(['48px', '48px', '48px', '48px', '48px', '40px', '40px']);
+    expect(await corners('.pm-accordion', '.pm-code', '.pm-vlist', '.pm-data-table', '.pm-splitter', '.pm-table-wrap:not(.pm-data-table)', '.pm-transfer-pane')).toEqual(['48px', '32px', '24px', '40px', '48px', '40px', '40px']);
     await page.context().close();
     for (const [tag, by] of [['pm-menu', 'button'], ['pm-popover', 'button'], ['pm-notification-center', 'button'], ['pm-command', 'button'], ['pm-combobox', 'input'], ['pm-date-picker', 'button'], ['pm-tour', 'button']] as const) {
       const { page } = await openLooks(browser, server.port, menu(tag));

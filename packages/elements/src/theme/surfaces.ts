@@ -419,7 +419,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-solid-press': shadowLayer(2.12, 3, SHADE, { ...neu, inset: true }),
     'sf-groove': part('var(--pm-shadow-ink)', 20, 55, '--pm-shadow-strength'),
     'sf-groove-lit': LIT,
-    'sf-joined-shadow': '0 0 0 transparent',
+    'sf-joined-shadow': 'inset 0 0 0 transparent',
     'sf-mark-filter': `drop-shadow(${shadowLayer(2.12, 3, SHADE, neu)}) drop-shadow(${shadowLayer(-2.12, 3, LIT, neu)})`,
     'sf-track-min': '0.625rem',
     'sf-mark-track': '1',

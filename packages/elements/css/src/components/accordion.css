@@ -1,44 +1,12 @@
-/* Accordion */
+/* Accordion: <details name="group" class="pm-accordion-item">. How a heading folds what is under it: recipes.css. */
 @layer pm.components {
-  /* ---------- Accordion: <details name="group" class="pm-accordion-item"> ---------- */
   :where(.pm-accordion) {
     /* No wider than what holds it: a long label in a heading (a badge) breaks instead of being cut. */
-    display: grid; grid-template-columns: minmax(0, 1fr);
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    background: var(--pm-sf-image), var(--pm-sf-bg);
-    backdrop-filter: var(--pm-sf-backdrop);
-    overflow: clip; --_held: ;
+    display: grid; grid-template-columns: minmax(0, 1fr); backdrop-filter: var(--pm-sf-backdrop);
   }
   :where(.pm-accordion-item) {
     &:not(:last-child) { border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); }
-    & > summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--pm-space-3);
-      padding: calc(var(--pm-space-4) * var(--pm-density, 1));
-      font-weight: var(--pm-font-weight-medium);
-      list-style: none;
-      overflow-wrap: anywhere;
-      &::-webkit-details-marker { display: none; }
-    }
-    /* Expand (motion.css): to the content's own height where the browser can (::details-content, interpolate-size),
-       at once elsewhere and where motion is reduced. */
-    interpolate-size: allow-keywords;
-    &::details-content {
-      block-size: 0;
-      overflow: clip;
-      /* The transition properties of motion.css where the element draws it; the motion tokens in plain markup. */
-      transition: block-size var(--_t-d-out, var(--pm-duration-move)) var(--_t-e-out, var(--pm-ease-standard)), content-visibility calc(var(--_t-d-out, var(--pm-duration-move)) + var(--_t-hold, 0s)) allow-discrete;
-    }
-    &[open]::details-content {
-      block-size: auto;
-      transition: block-size var(--_t-d-in, var(--pm-duration-move)) var(--pm-transition-easing, var(--pm-ease-standard)), content-visibility var(--_t-d-in, var(--pm-duration-move)) allow-discrete;
-    }
-    &[data-settled]::details-content { transition: none; }
-    & > :where(:not(summary)) {
-      padding: 0 calc(var(--pm-space-4) * var(--pm-density, 1)) calc(var(--pm-space-4) * var(--pm-density, 1));
-      color: var(--pm-color-fg-muted);
-    }
+    & > summary { padding: calc(var(--pm-space-4) * var(--pm-density, 1)); }
+    & > :where(:not(summary)) { padding: 0 calc(var(--pm-space-4) * var(--pm-density, 1)) calc(var(--pm-space-4) * var(--pm-density, 1)); color: var(--pm-color-fg-muted); }
   }
 }

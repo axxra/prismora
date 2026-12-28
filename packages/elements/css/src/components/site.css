@@ -19,12 +19,11 @@
     /* The current page, marked the theme's way (theme/current.ts): a bar under it, a soft fill or a raised pill. */
     position: relative;
     &:where([aria-current="page"]) {
-      background-color: var(--pm-current-bg); --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border)); color: var(--pm-current-fg);
       &::after { content: ""; position: absolute; inset: auto var(--pm-space-3) 0; block-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); }
     }
   }
   /* data-current="accent": the current page's link in the accent's text colour, for a bar whose links are all muted. */
-  :where(.pm-site-nav[data-current="accent"]) :where(a[aria-current="page"]) { color: var(--pm-color-accent-text); }
+  :where(.pm-site-nav[data-current="accent"] a)[aria-current="page"] { color: var(--pm-color-accent-text); }
   :where(.pm-site-actions) { display: flex; align-items: center; gap: var(--pm-space-2); margin-inline-start: auto; }
   :where(.pm-site-nav) + :where(.pm-site-actions) { margin-inline-start: 0; }
   :where(.pm-site-menu) { display: none; }
@@ -116,9 +115,10 @@
       inline-size: fit-content; color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold);
       text-decoration: underline 1px color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 0.25em; --_hover-fg: var(--pm-color-accent-text);
     }
-    & > :where(li):has(> a:hover, > a:focus-visible) { border-inline-start-color: var(--pm-color-accent-mark, var(--pm-color-accent-solid)); }
+    & > :where(li):has(> a:focus-visible) { border-inline-start-color: var(--pm-color-accent-mark, var(--pm-color-accent-solid)); }
+    @media (hover: hover) { & > :where(li):has(> a:hover) { border-inline-start-color: var(--pm-color-accent-mark, var(--pm-color-accent-solid)); } }
     & > :where(li) > :where(p) { margin: 0; color: var(--pm-color-fg-muted); line-height: var(--pm-line-height-relaxed); }
-    @media (prefers-reduced-motion: no-preference) { & > :where(li) { transition: border-color var(--pm-duration-fast); } }
+    & > :where(li) { transition: border-color var(--pm-duration-fast); }
   }
 
   /* ---------- Hero: centred headline over a soft glow in the theme's colours; .pm-hero-media frames the product ---------- */
@@ -167,7 +167,7 @@
     color: var(--pm-color-fg); text-decoration: none;
     & > :where(.pm-badge) { border-radius: var(--pm-radius-chip); }
     & > :where(svg, pm-icon):last-child { flex: none; color: var(--pm-color-fg-muted); }
-    @media (prefers-reduced-motion: no-preference) { & > :where(svg, pm-icon):last-child { transition: translate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
+    & > :where(svg, pm-icon):last-child { transition: translate var(--pm-duration-move-fast) var(--pm-ease-standard); }
     @media (hover: hover) { &:hover > :where(svg, pm-icon):last-child { translate: 2px 0; } }
   }
 
@@ -348,7 +348,6 @@
     pointer-events: none;
     transition: transform var(--pm-duration-move) var(--pm-ease-decelerate), opacity var(--pm-duration-slow) var(--pm-duration-normal);
     &:dir(rtl) { transform-origin: right; }
-    @media (prefers-reduced-motion: reduce) { transition: opacity var(--pm-duration-normal); }
     @media (forced-colors: active) { background: Highlight; }
   }
 
@@ -490,7 +489,7 @@
     /* A column's heading names a group of links: a label heading (the size of an eyebrow, the weight of every heading). */
     & :where(h2, h3) { margin: 0; font-family: inherit; font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-wide); }
     & :where(nav) { display: grid; align-content: start; gap: var(--pm-space-2); }
-    & :where(nav a) { color: var(--pm-color-fg-muted); text-decoration: none; }
+    & :where(nav a) { color: var(--pm-color-fg-muted); text-decoration-line: none; }
   }
   :where(.pm-site-footer-cols) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--pm-space-8); }
   :where(.pm-site-footer-cols) > :where(:first-child) { display: grid; align-content: start; gap: var(--pm-space-3); max-inline-size: 22rem; }

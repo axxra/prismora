@@ -35,7 +35,7 @@ const BUDGETS: Record<Area, Partial<Record<Escape, number>>> = {
   'examples': { 'cast to a named type': 2, 'non-null assertion': 2 },
   'playgrounds': {},
   'tools': { 'as unknown as': 2, 'cast to a named type': 4 },
-  'tests': { 'as unknown as': 401, 'as never': 8, 'cast to a named type': 816, 'non-null assertion': 2710, 'definite assignment': 1, 'suppressed error': 4, 'JSON taken as a type': 2 },
+  'tests': { 'as unknown as': 401, 'as never': 8, 'cast to a named type': 815, 'non-null assertion': 2710, 'definite assignment': 1, 'suppressed error': 4, 'JSON taken as a type': 2 },
 };
 
 const found = measure();

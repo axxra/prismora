@@ -39,7 +39,7 @@
     & :where(h2, h3, h4):has(> .pm-anchor) { position: relative; container-type: inline-size; }
     & :where(.pm-anchor) {
       float: inline-end; margin-inline-start: 0.3em; color: var(--_link, var(--pm-color-accent-text)); text-decoration: none; opacity: 0;
-      @media (prefers-reduced-motion: no-preference) { transition: opacity var(--pm-duration-fast); }
+      transition: opacity var(--pm-duration-fast);
       @media (hover: none) { opacity: 0.6; }
       @container (inline-size >= 48rem) {
         float: none; position: absolute; inset-block-start: 0; inset-inline-end: 100%; margin: 0; padding-inline-end: 0.3em;

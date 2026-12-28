@@ -23,9 +23,9 @@ export class PmList extends PmElement {
   // The frame knows its own inset. Slotted rows follow live changes without observers or a per-row render.
   static override styles = [...PmElement.styles, listCss, css`
     :host { display: block; }
-    .pm-list[data-bordered] { --_edge: max(0px, var(--pm-radius-surface) - var(--pm-space-1) - var(--pm-border-width, 1px)); }
+    .pm-list[data-bordered] { --_edge: max(0px, min(var(--pm-radius-surface), var(--pm-space-6)) - var(--pm-space-1) - var(--pm-border-width, 1px)); }
     .pm-list[data-divided] {
-      & ::slotted(pm-list-item) { --_joined: none; border-radius: var(--_edge, var(--pm-radius-control)); }
+      & ::slotted(pm-list-item) { --_joined: none; border-radius: var(--_edge, min(var(--pm-radius-control), var(--pm-space-6))); }
       & ::slotted(pm-list-item:not(:nth-child(1 of pm-list-item:not([hidden])))) {
         border-start-start-radius: 0; border-start-end-radius: 0;
         background: linear-gradient(var(--pm-sf-groove-lit) 0 0) top / 100% 1px no-repeat;
@@ -80,7 +80,7 @@ export interface PmListItemEvents {
 export class PmListItem extends PmElement<PmListItemEvents> {
   static override componentName = 'list-item';
   static override styles = [...PmElement.styles, toneCss, listCss, css`
-    :host { display: block; border-radius: var(--pm-radius-control); }
+    :host { display: block; border-radius: min(var(--pm-radius-control), var(--pm-space-6)); }
     .pm-list-item, .pm-list-swipe { border-radius: inherit; }
     slot[data-text] { display: block; }
   `];

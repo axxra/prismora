@@ -43,9 +43,7 @@
         background: var(--pm-color-fg-muted);
         mask: var(--pm-chevron, var(--_chevron)) center / contain no-repeat;
         @media (forced-colors: active) { forced-color-adjust: none; background: CanvasText; }
-        @media (prefers-reduced-motion: no-preference) {
-          transition: rotate var(--pm-duration-move) var(--pm-ease-standard);
-        }
+        transition: rotate var(--pm-duration-move) var(--pm-ease-standard);
       }
       &:open::picker-icon { rotate: 180deg; }
     }

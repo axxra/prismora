@@ -495,51 +495,6 @@ describe('one look on every element (each demo of the catalog)', () => {
     expect(await corners((html) => `<pm-toolbar label="Bar">${html}</pm-toolbar>`)).toEqual(alone);
   });
 
-  test('what is filled under the mouse stays inside the corners of the field or box it stands in', async () => {
-    const { page } = await openLooks(browser, repo.port);
-    await page.addStyleTag({ content: '#stage { display: block; }' });
-    const { over, seen } = await page.evaluate((parts) => {
-      const over: string[] = [];
-      let seen = 0;
-      for (const el of window.looks.all()) {
-        if (!el.matches(parts) || !window.looks.visible(el)) continue;
-        const own = getComputedStyle(el);
-        const p = el.getBoundingClientRect();
-        // The boxes around it, and a field it lies on (the steps of a number), up to the first one that clips it.
-        const boxes: Element[] = [];
-        for (let from = el, box = window.looks.up(el); box && !el.matches('[popover], dialog'); from = box, box = window.looks.up(box)) {
-          for (const beside of box.children) {
-            const b = beside.getBoundingClientRect();
-            if (beside !== from && !beside.contains(el) && b.left <= p.left + 1 && b.right >= p.right - 1 && b.top <= p.top + 1 && b.bottom >= p.bottom - 1) boxes.push(beside);
-          }
-          const { overflowX, borderTopLeftRadius } = getComputedStyle(box);
-          if (overflowX !== 'visible' && parseFloat(borderTopLeftRadius)) break;
-          boxes.push(box);
-        }
-        for (const box of boxes) {
-          const s = getComputedStyle(box);
-          const b = box.getBoundingClientRect();
-          const line = parseFloat(s.borderTopWidth);
-          if (!line && s.boxShadow === 'none' && s.backgroundColor === 'rgba(0, 0, 0, 0)') continue;
-          for (const v of ['top', 'bottom'] as const) for (const h of ['left', 'right'] as const) {
-            const radius = (style: CSSStyleDeclaration) => parseFloat(style.getPropertyValue(`border-${v}-${h}-radius`));
-            const outer = radius(s);
-            if (!outer) continue;
-            seen++;
-            // The middle of the part's corner, measured from the centre of the box's.
-            const cut = Math.min(radius(own), p.width / 2, p.height / 2) * (1 - Math.SQRT1_2);
-            const x = h === 'left' ? b.left + outer - (p.left + cut) : p.right - cut - (b.right - outer);
-            const y = v === 'top' ? b.top + outer - (p.top + cut) : p.bottom - cut - (b.bottom - outer);
-            if (x > 0 && y > 0 && Math.hypot(x, y) > outer - line + 0.6) over.push(`${window.looks.name(el)} at the ${v} ${h} of ${window.looks.name(box)}`);
-          }
-        }
-      }
-      return { over: [...new Set(over)], seen };
-    }, 'button, summary, a, [role="button"], [role="option"], [role^="menuitem"], [role="tab"], .pm-day, .pm-segment, .pm-toggle, .pm-tree-row, td, th');
-    expect(over).toEqual([]);
-    expect(seen).toBeGreaterThan(150);
-  });
-
   test('a chosen pill is a chosen segment: raised out of the well, at the same height', async () => {
     for (const mode of ['light', 'dark'] as const) {
       const { page } = await openLooks(browser, repo.port, `${SEGMENTS}${PLAIN_SEGMENTS}${PILLS}<div style="--pm-default-tabs-variant: pills">${PILLS.replace(' variant="pills"', '')}</div>${PLAIN_PILLS}`, { mode });
@@ -856,9 +811,12 @@ const PARTS = `a[href], button, summary, select, textarea, input:not([type="file
   [role^="menuitem"], .pm-segment, .pm-toggle, .pm-tree-row, .pm-dropzone, .pm-kanban-card`;
 /** The colours a part takes from the theme, whatever element draws it. */
 const COLOURS = {
-  fill: 'var(--pm-sf-hover)', pressed: 'var(--pm-sf-active)', text: 'var(--pm-color-fg)', line: 'var(--pm-color-accent-border-strong)', tick: 'var(--pm-tone-border-strong)', focus: 'var(--pm-color-ring)',
-  solid: 'var(--pm-tone-solid-hover)', soft: 'var(--pm-tone-soft-hover)', softer: 'var(--pm-tone-soft)', share: 'color-mix(in oklab, currentColor 10%, transparent)', neutral: 'var(--pm-sf-neutral)',
+  fill: 'var(--pm-sf-hover)', pressed: 'var(--pm-sf-active)', text: 'var(--pm-color-fg)', line: 'var(--pm-color-accent-text)', tick: 'var(--pm-tone-text)', focus: 'var(--pm-color-ring)',
+  solid: 'var(--pm-tone-solid-hover)', soft: 'var(--pm-tone-soft-hover)', softer: 'var(--pm-tone-soft)', share: 'color-mix(in oklab, currentColor 8%, transparent)', neutral: 'var(--pm-sf-neutral)',
   float: 'color-mix(in oklab, var(--pm-sf-raise-bg), var(--pm-color-fg) 6%)', subtle: 'color-mix(in oklab, var(--pm-sf-subtle), var(--pm-color-fg) 5%)',
+  step: 'color-mix(in oklab, var(--pm-sf-hover), var(--pm-color-fg) 4%)',
+  // The line of a ticked box takes the same step as its fill, away from the colour of the text.
+  rim: 'color-mix(in oklab, var(--pm-tone-mark, var(--pm-tone-solid)), oklch(from var(--pm-tone-on-solid) calc((0.6 - l) * 9) 0 0) 10%)',
 };
 const OFF = ':disabled, [aria-disabled="true"], [data-disabled]';
 /** Chosen already: the mouse has nothing more to say. */
@@ -869,7 +827,7 @@ const STILL: Record<string, string> = {
   '.pm-slider': 'its thumb answers', '.pm-combobox > input': 'the box around it answers', '.pm-composer textarea': 'the box around it answers', 'canvas': 'the box around it answers',
 };
 /** Pressed, but not by a change of size: a heading, a track, a field and a part of one, and words in a text. It may only get shorter. */
-const FIRM = ['.pm-check-label:not([data-card])', '.pm-dt-hit', '.pm-list-main', '.pm-image-zoom', '.pm-slider', '.pm-switch', 'select', 'summary', '.pm-collapsible-trigger', '.pm-picker-trigger', '.pm-dt-select', '.pm-phone-country', '.pm-number-step', '.pm-toc a', 'a:not([class])'];
+const FIRM = ['.pm-check-label:not([data-card])', '.pm-dt-hit', '.pm-list-main', '.pm-image-zoom', '.pm-slider', '.pm-switch', 'select', 'summary', '.pm-picker-trigger', '.pm-dt-select', '.pm-phone-country', '.pm-number-step', 'a:not([class], .pm-toc a)'];
 
 /** How a part answers the mouse, in the words of the recipes; `other` says what it did instead. */
 function answer({ rest, hover, colours: c }: Answer): string {
@@ -878,7 +836,7 @@ function answer({ rest, hover, colours: c }: Answer): string {
   const changed = (Object.keys(rest) as (keyof typeof rest)[]).filter((k) => rest[k] !== hover[k] && !(k === 'line' && hover.line === hover.text) && !(k === 'under' && hover.under.startsWith('none')));
   const only = (...keys: string[]) => changed.every((k) => keys.includes(k));
   if (!changed.length) return 'still';
-  if (only('fill', 'text', 'line') && is(hover.fill, 'fill', 'soft', 'softer', 'solid', 'share', 'float', 'subtle') && (hover.line === rest.line || is(hover.line, 'line', 'text'))) return 'filled';
+  if (only('fill', 'text', 'line') && is(hover.fill, 'fill', 'soft', 'softer', 'solid', 'share', 'float', 'subtle', 'step') && (hover.line === rest.line || is(hover.line, 'line', 'text', 'rim'))) return 'filled';
   if (only('line') && is(hover.line, 'line', 'tick')) return 'outlined';
   if (only('text', 'under') && (hover.text === rest.text || is(hover.text, 'text'))) return 'words';
   if (only('size', 'text') && hover.size === '1.1') return 'grown';

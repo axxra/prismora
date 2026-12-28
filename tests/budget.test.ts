@@ -67,6 +67,9 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // labels break or end inside their element, panels stay on a small screen, and focus rings are seen whole. The standalone file
 // 311.6 to 316.6: that, both editors (+1, below), what changes after the first draw, a number that is none, double clicks,
 // a key that is held.
+// Unreleased: foundation-core 14.8 to 14.9 and the standalone file 317.7 to 319.3 (prismora.css and core.css 0.6 more), for states that were missing: rows and
+// handles glide, a linked button and a sortable row answer the mouse, a ring is straight where its part meets a neighbour.
+// Whatever acts on a press looks pressed, and a button in a row or on a grey bar has a fill that is seen there. What is on answers as what is off does. Unpacked the style sheets are as large as before.
 // The standalone file 316.7 to 317.7: values in table templates, sizes in styles, drops and code are read in full.
 const BUDGETS: [file: string, kb: number][] = [
   // + page layout for templates (split, switcher, scroll lanes, app shell; layout.css, page-only) ≈ 0.8 KB.
@@ -110,8 +113,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // some room before the row wraps, a pane's body scrolls, and a word wider than its box breaks (layout.css, base.css).
   // Measured: 16.36 KB before, 16.47 with them.
   ['packages/elements/css/dist/base.css', 10.2],
-  ['packages/elements/css/dist/layout.css', 3.7],
-  ['packages/elements/css/dist/foundation-core.css', 14.8], // 8.27 KiB with a theme supplied separately.
+  ['packages/elements/css/dist/layout.css', 3.8], // 3.75 to 3.76 KB: the action of a tree's row is no entrance on scroll.
+  ['packages/elements/css/dist/foundation-core.css', 14.9], // 8.27 KiB with a theme supplied separately.
   ['packages/elements/css/dist/foundation.css', 24], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
@@ -233,7 +236,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.3 (Unreleased): a small button on a kanban card and on a list row for what else takes a drag or a swipe, pairs of a
   // label and a value in as many columns as fit, cards of a table that no value makes wider than the table, and a bulk bar
   // that stands above a tab bar and the keyboard. Measured: 64.54 KB before, 64.79 with them.
-  ['packages/elements/css/dist/prismora.css', 69.8],
+  ['packages/elements/css/dist/prismora.css', 70.4],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -288,7 +291,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.6 (Unreleased): the same as prismora.css above. Measured: 48.3 KB before (over the old budget already), 48.75 with
   // them.
   // +0.3 (Unreleased): the same as prismora.css above. Measured: 55.93 KB before, 56.19 with them.
-  ['packages/elements/css/dist/core.css', 60.8],
+  ['packages/elements/css/dist/core.css', 61.4],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.3],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -412,7 +415,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // alone, and a number filter that writes out only the numbers near its own. Measured apart from the rest: 311.91 KB before, 312.28 with them.
   // +1 (Unreleased): both text editors leave out pasted text that its page hides, and read bold and italic, and where
   // they end, from the style of every element. Measured: 311.91 KB before, 312.87 with it.
-  ['packages/elements/dist/prismora.standalone.js', 317.7],
+  ['packages/elements/dist/prismora.standalone.js', 319.3],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

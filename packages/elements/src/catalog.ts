@@ -912,7 +912,7 @@ export default defineTheme({
   <pm-avatar slot="end" name="Ada Lovelace" size="sm"></pm-avatar>
 </pm-app-bar>` },
   { tag: 'pm-pull-refresh', category: 'Navigation', aka: ['pull to refresh'], playground: ['threshold', 'disabled', 'refreshing'],
-    demo: `<div class="pm-card" style="inline-size: min(100%, 26rem); padding: 0; overflow: hidden">
+    demo: `<div class="pm-card" style="inline-size: min(100%, 26rem); padding: 0; overflow: hidden; border-radius: min(var(--pm-radius-surface), var(--pm-space-6))">
 <div class="pm-cluster" style="justify-content: space-between; padding: var(--pm-space-3) var(--pm-space-4); border-block-end: 1px solid var(--pm-color-border)">
   <strong>Inbox</strong>
   <pm-button size="sm" variant="ghost" icon-start="refresh" commandfor="pr-demo" command="--refresh">Refresh</pm-button>

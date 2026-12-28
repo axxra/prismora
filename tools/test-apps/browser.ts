@@ -7,8 +7,7 @@
  * Console errors and uncaught exceptions fail the test.
  */
 import { join } from 'node:path';
-import { chromium } from 'playwright-core';
-import { CHROME_PATH, serve } from '../browser';
+import { launch, serve } from '../browser';
 import type { App } from './apps';
 
 async function waitForPort(port: number, ms = 60_000) {
@@ -34,7 +33,7 @@ export async function browserTest(app: App, dir: string) {
     stop = () => { try { process.kill(-proc.pid, 'SIGTERM'); } catch { proc.kill(); } };
     try { await waitForPort(port); } catch (e) { stop(); throw e; }
   }
-  const browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
+  const browser = await launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));

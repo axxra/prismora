@@ -25,7 +25,6 @@
   :is(:scope, :scope *):is(.chips) { --pm-gap: var(--pm-space-1-5); margin-block-start: var(--pm-space-2); }
   /* Prismora's tags as links: the component's name, opening its page. */
   :is(:scope, :scope *):is(.chip) { text-decoration: none; text-transform: capitalize; }
-  @media (hover: hover) { :is(:scope, :scope *):is(.chip:hover) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); } }
   :is(:scope, :scope *):is(.sizes td:last-child) { text-align: end; font-variant-numeric: tabular-nums; }
   :is(:scope, :scope *):is(.icon-wall) { --pm-grid-min: 3.25rem; --pm-gap: var(--pm-space-2); }
   :is(:scope, :scope *):is(.icon-wall li) { --pm-icon-size: var(--pm-icon-md); display: grid; place-items: center; aspect-ratio: 1; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); color: var(--pm-color-fg); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); }

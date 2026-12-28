@@ -1,7 +1,6 @@
 /* Data table — advanced layer on top of table.css: toolbar, frozen columns, pinned rows, resize, menus, filters,
    groups, detail rows, merged cells, editing, footer aggregates. */
 @layer pm.components {
-  :where(.pm-data-table) { --_cut: var(--pm-space-12); } /* the corner of the box: its bars are higher than a table's head */
   :where(.pm-data-table) :where(.pm-table) {
     & :where(th, td) { background-clip: padding-box; }
     /* Utility columns keep a fixed, comfortable width whether or not they are frozen. */
@@ -88,7 +87,6 @@
     inline-size: 8px;
     touch-action: none;
     &::after { content: ""; position: absolute; inset-block: 25%; inset-inline-start: 3px; inline-size: 2px; border-radius: 1px; background: transparent; }
-    &:hover::after, &:focus-visible::after { background: var(--pm-color-accent-solid); }
   }
   /* The last column's handle stays inside the table: half of it out past the edge made every table scroll 4px
      sideways, and with classic scrollbars that grew a scrollbar and a small inner scroll that caught the wheel. */
@@ -174,7 +172,7 @@
   }
   :where(.pm-dt-editor) { margin-block: calc(var(--pm-space-1) * -1); }
   :where(td[data-editable]) { cursor: text; }
-  @media (hover: hover) { :where(.pm-table-scroll:not([data-scrolling])) :where(td[data-editable]:hover) { box-shadow: inset 0 0 0 var(--pm-border-width, 1px) var(--pm-color-accent-border-strong); } } /* paused while rows scroll, like row hover */
+  @media (hover: hover) { :where(.pm-table-scroll:not([data-scrolling])) :where(td[data-editable]:hover) { box-shadow: inset 0 0 0 var(--pm-border-width, 1px) var(--pm-color-accent-text); } } /* paused while rows scroll, like row hover */
 
   /* Group and detail rows */
   :where(.pm-dt-group) > :where(td) { padding-block: var(--pm-space-1-5); background: var(--pm-sf-neutral); }
@@ -266,15 +264,10 @@
   :where(.pm-dt-pop) {
     position: fixed;
     inset: auto;
-    margin: 0;
     min-inline-size: min(12rem, 100vw - 1rem);
     max-block-size: min(24rem, var(--_room, 80dvh));
     overflow: auto;
     padding: var(--pm-space-1);
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    background: var(--pm-sf-image), var(--pm-sf-float-bg);
-    backdrop-filter: var(--pm-sf-float-backdrop);
-    color: var(--pm-color-fg);
     & :where(hr) { margin: var(--pm-space-1) 0; border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & > :where(.pm-dt-btn) { inline-size: 100%; justify-content: center; margin-block-start: var(--pm-space-1); }
   }
@@ -289,7 +282,7 @@
 
   @media (forced-colors: active) {
     :where(.pm-data-table) :where([data-pin], tfoot td, tbody.pm-dt-pinned td) { background: Canvas; }
-    :where(.pm-dt-resizer):is(:hover, :focus-visible)::after, :where(.pm-dt-progress)::after { background: Highlight; }
+    :where(.pm-dt-progress)::after { background: Highlight; }
   }
 }
 

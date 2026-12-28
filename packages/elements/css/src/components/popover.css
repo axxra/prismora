@@ -3,7 +3,6 @@
   /* ---------- Popover & menu ---------- */
   :where(.pm-popover, .pm-menu) {
     padding: var(--pm-space-3);
-    border-radius: min(var(--pm-radius-surface), var(--pm-space-12)); /* off the text, as every box that cuts (recipes.css) */
     max-inline-size: min(22rem, 100vw - 1rem);
     /* Longer than the screen, it scrolls (as every popover does in the browser's own rules). */
     max-block-size: calc(100dvh - 1rem);
@@ -77,15 +76,6 @@
     &:where([data-tick="end"]) :where([role="menuitemcheckbox"], [role="menuitemradio"])::before {
       order: 1; margin-inline-start: auto; mask: var(--pm-check-mask, var(--_tick)) center / contain no-repeat; border-radius: 0; scale: 1;
     }
-    /* A menu of links to places (versions, languages, workspaces): the one you are in is aria-current, marked the
-       theme's way (theme/current.ts) as every navigation is: a bar at its start, a soft fill or a raised pill (a menu
-       has no track of its own). */
-    & :where(a[aria-current]:not([aria-current="false"])) {
-      position: relative;
-      background-color: var(--pm-current-bg); --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border));
-      color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold);
-      &::before { content: ""; position: absolute; inset-block: var(--pm-space-1); inset-inline-start: 0; inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); }
-    }
     /* A note after an item's name, at the end of its row: a version switcher's "Latest" or release line, a
        workspace's plan. <a role="menuitem" href="/v1/" aria-current="true">v1.4.0<span class="pm-menu-note">Latest</span></a> */
     & :where(.pm-menu-note) {
@@ -118,7 +108,5 @@
     }
     @media (width < 40rem) { inline-size: calc(100vw - 1rem); }
   }
-  :where(.pm-menu) {
-    & :where([role="separator"], hr) { margin: var(--pm-space-1) calc(var(--pm-space-1) * -1); border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-  }
+  :where(.pm-menu) :where([role="separator"], hr) { margin: var(--pm-space-1) calc(var(--pm-space-1) * -1); border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
 }

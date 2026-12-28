@@ -7,8 +7,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
-import { type Browser, chromium } from 'playwright-core';
-import { CHROME_PATH, serve } from './serve';
+import type { Browser } from 'playwright-core';
+import { launch, serve } from './serve';
 
 const DIR = join(import.meta.dir, '__screenshots__');
 const REFERENCE = process.env.VISUAL_BASE;
@@ -19,7 +19,7 @@ let browser: Browser;
 let server: ReturnType<typeof serve>;
 beforeAll(async () => {
   server = serve(join(import.meta.dir, '..'));
-  browser = await chromium.launch({ executablePath: CHROME_PATH });
+  browser = await launch();
   // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
   // then over 20.
 }, 60_000);

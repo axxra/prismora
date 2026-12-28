@@ -38,9 +38,7 @@
       display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; gap: var(--pm-space-2);
       inline-size: max-content; max-inline-size: calc(100vw - 2rem);
       visibility: hidden; opacity: 0; translate: 0 0.5rem;
-      @media (prefers-reduced-motion: no-preference) {
-        transition: opacity var(--pm-duration-normal) var(--pm-ease-standard), translate var(--pm-duration-move) var(--pm-ease-decelerate), visibility 0s var(--pm-duration-normal);
-      }
+      transition: opacity var(--pm-duration-normal) var(--pm-ease-standard), translate var(--pm-duration-move) var(--pm-ease-decelerate), visibility 0s var(--pm-duration-normal);
     }
     &:where([data-open]) :where(.pm-fab-actions) { visibility: visible; opacity: 1; translate: 0 0; transition-delay: 0s; }
     &:where([data-position="start"]) { justify-items: start; }

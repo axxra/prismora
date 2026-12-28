@@ -1,7 +1,7 @@
 /* List — rows with leading media, text and trailing meta/actions */
 @layer pm.components {
   :where(.pm-list) { display: grid; grid-template-columns: minmax(0, 1fr); }
-  :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; padding: var(--pm-space-1); }
+  :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-bg); overflow: hidden; padding: var(--pm-space-1); --pm-list-bg: var(--pm-sf-bg); }
   :where(.pm-list-item) {
     display: flex;
     flex-wrap: wrap; /* wide trailing content (two switches, a button group) goes under the text instead of squeezing it */
@@ -9,16 +9,9 @@
     gap: var(--pm-space-3);
     padding-inline-end: var(--pm-space-3);
     color: var(--pm-color-fg);
+    &:where(button) { border: 0; background: none; font: inherit; text-align: start; } /* none of the browser's own */
     /* Between two lines it is a part of the list: under the mouse it takes the fill, and does not rise as a block. */
     --_rise: var(--_joined); & > :where(*) { --_rise: initial; }
-    /* The chosen row (a mailbox's open message, a settings page): marked the theme's way (theme/current.ts), a bar at
-       its start, a soft fill or a raised pill. */
-    &[data-selected] {
-      position: relative; background-color: var(--pm-current-bg); --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border));
-      /* The bar: straight at its start, clear of the row's rounded corners, as a menu's and the side nav's. */
-      &::before { content: ""; position: absolute; inset-block: var(--pm-space-1); inset-inline-start: 0; inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); pointer-events: none; }
-    }
-    &[data-selected] :where(.pm-list-heading) { color: var(--pm-current-fg); }
     /* A row with a tone of its own (a destructive "Sign out"): its text and leading icon in the tone's text colour.
        The description and the trailing meta stay muted; a tone set on the whole list does not reach here. */
     &:where([data-tone]) { --_hover-fg: var(--pm-tone-text); color: var(--pm-tone-text); }
@@ -48,7 +41,6 @@
   /* One line is enough where the row opens the rest. Where it opens nothing the whole text is here. */
   :where(.pm-list-item:is([data-interactive], a, button, [role="option"], [tabindex])) :where(.pm-list-desc) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Swipe actions: the row slides over action buttons on touch screens. */
-  :where(.pm-list[data-bordered]) { --pm-list-bg: var(--pm-sf-bg); }
   :where(.pm-list-swipe) {
     position: relative;
     display: grid; grid-template-columns: minmax(0, 1fr);
@@ -69,14 +61,12 @@
     }
     &[data-dragging] > :where(.pm-list-item) { transition: none; }
     &:dir(rtl) > :where(.pm-list-item) { translate: calc(var(--_x, 0px) * -1) 0; }
-    @media (prefers-reduced-motion: reduce) { & > :where(.pm-list-item) { transition: none; } }
   }
   :where(.pm-list-line) { flex: 1; min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: center; gap: inherit; }
-  /* The button that opens the row without a swipe: on a touch screen a finger's area lies around it. */
+  /* The button that opens the row without a swipe. */
   :where(.pm-list-more) {
-    position: relative; flex: none; display: grid; place-items: center; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); padding: 0;
-    margin-inline-end: calc(-1 * var(--pm-space-1)); border: 0; background: none; color: var(--pm-color-fg-muted);
-    &::after { content: ""; position: absolute; inset: calc((100% - var(--pm-touch-min, 100%)) / 2); }
+    flex: none; margin-inline-end: calc(-1 * var(--pm-space-1));
+    &::after { content: ""; }
   }
   :where(.pm-list-actions) {
     position: absolute;

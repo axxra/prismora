@@ -89,8 +89,8 @@ describe('component CSS follows the foundation', () => {
   /** What still answers the mouse in a sheet of its own, and why it is none of the recipes. It may only get shorter. */
   const HOVER: Record<string, string> = {
     'button.css --_bg': 'the fills of a button are those of its variant', 'table.css --_row': 'the row paints its cells, and not while the rows scroll',
-    'card.css box-shadow': 'a card that is pressed lifts', 'data-table.css box-shadow': 'a cell that can be edited shows the field it becomes',
-    'data-table.css background': 'the handle of a column is a thin line', 'splitter.css background': 'the bar of a splitter is a thin line',
+    'data-table.css box-shadow': 'a cell that can be edited shows the field it becomes',
+    'button.css text-decoration-thickness': 'a button that is drawn as a link answers as a link does',
     'data-table.css opacity': 'the button is there under the mouse only', 'inline-edit.ts opacity': 'the pencil is there under the mouse only',
     'site.css border-inline-start-color': 'the line beside a point of the page', 'steps.css text-decoration': 'the words of a step belong to the button over its number', 'notification-center.css outline': 'forced colours show no fill',
   };

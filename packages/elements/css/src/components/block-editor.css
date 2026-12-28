@@ -193,7 +193,6 @@
     &:where([hidden]) { display: none; }
     /* A finger needs a larger target than a pointer: the size of the toolbar's buttons on touch. */
     @media (pointer: coarse) { inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md); & :where(svg) { inline-size: var(--pm-icon-md); block-size: var(--pm-icon-md); } }
-    @media (prefers-reduced-motion: reduce) { transition: none; }
   }
   :where(.pm-be-drop) {
     position: absolute;
@@ -220,14 +219,9 @@
   :where(.pm-be-bubble) {
     position: fixed;
     inset: auto;
-    margin: 0;
     display: flex;
     gap: var(--pm-space-0-5);
     padding: var(--pm-space-1);
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    background: var(--pm-sf-image), var(--pm-sf-float-bg);
-    backdrop-filter: var(--pm-sf-float-backdrop);
-    color: var(--pm-color-fg);
     &:where(:not(:popover-open)) { display: none; }
   }
   :where(.pm-be-menu) {
@@ -241,13 +235,8 @@
   :where(.pm-be-ask) {
     position: fixed;
     inset: auto;
-    margin: 0;
     inline-size: min(26rem, 100vw - 1rem);
     padding: var(--pm-space-3);
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    background: var(--pm-sf-image), var(--pm-sf-float-bg);
-    backdrop-filter: var(--pm-sf-float-backdrop);
-    color: var(--pm-color-fg);
     &:where(:not(:popover-open)) { display: none; }
   }
   :where(.pm-be-ask-form) { display: grid; gap: var(--pm-space-2); }
