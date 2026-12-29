@@ -397,7 +397,7 @@ describe('transitions', () => {
     expect(seen).toEqual({ fromApp: 'push slide-up', own: 'push fade', none: '- -' });
   });
 
-  test('a page change moves the window\'s picture of the page, never a picture of a whole long main; the header stays', async () => {
+  test('a page change is never empty: the old page stays whole under the next one, which only dissolves in', async () => {
     const page = await open();
     const seen = await page.evaluate(async () => {
       const root = document.documentElement;
@@ -413,14 +413,24 @@ describe('transitions', () => {
       const moving = document.getAnimations().map((a) => [(a.effect as KeyframeEffect).pseudoElement, (a as CSSAnimation).animationName] as const)
         .filter(([at]) => at?.startsWith('::view-transition-old') || at?.startsWith('::view-transition-new'))
         .map(([at, name]) => `${at} ${name}`).sort();
+      // The two pictures at the start, in the middle and at the end.
+      const frames = [0, 0.5, 1].map((part) => {
+        for (const a of document.getAnimations()) { a.pause(); a.currentTime = part * Number(a.effect?.getComputedTiming().endTime); }
+        const [old, next] = ['old', 'new'].map((of) => getComputedStyle(root, `::view-transition-${of}(root)`));
+        return { old: old?.opacity, next: Number(next?.opacity), moved: [old?.translate, old?.scale, next?.translate, next?.scale].join(' ') };
+      });
       vt.skipTransition();
       await vt.finished.catch(() => {});
       root.removeAttribute('data-page-transition');
       header.remove(); main.remove();
-      return { names, moving };
+      return { names, moving, frames };
     });
-    expect(seen.names).toEqual({ main: 'none', header: 'pm-header' });
-    expect(seen.moving).toEqual(['::view-transition-new(root) pm-page-in', '::view-transition-old(root) pm-page-out']);
+    expect(seen.names).toEqual({ main: 'none', header: 'none' });
+    expect(seen.moving).toEqual(['::view-transition-new(root) pm-page-in']);
+    expect(seen.frames.map((frame) => frame.old)).toEqual(['1', '1', '1']);
+    expect(seen.frames[0]?.next).toBe(0);
+    expect(seen.frames[2]?.next).toBe(1);
+    expect(new Set(seen.frames.map((frame) => frame.moved)).size).toBe(1);
   });
 
   test('a popup in an element of its own (a date picker) moves as the element\'s transition says', async () => {
