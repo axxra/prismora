@@ -14,6 +14,9 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
 <p>A plain <code>npm update</code>, or a bot that raises versions, leaves your theme CSS as an older version built it. Run <code>npx @prismora/cli theme build</code> after it, so the file has every colour that the new styles use. A theme that you downloaded from the generator is downloaded again. <code>doctor</code> says when the file is out of date.</p>
+<h2 id="v0-22">0.21 to 0.22</h2>
+<h3 id="v0-22-transitions">A page change does not blink</h3>
+<p>With <code>data-page-transition</code> the old page stays until the next one covers it, and what both pages have in the same place stays still. The site sheet names no element for that any more: it set <code>view-transition-name</code> to <code>pm-header</code> and <code>pm-side</code> before. If you have styles for these two names, set the name on the element yourself (<a href="/docs/transitions">transitions</a>).</p>
 <h2 id="v0-21">0.20 to 0.21</h2>
 <h3 id="v0-21-states">Hover, press and focus look the same everywhere</h3>
 <p>Every part that can be pressed now answers to the mouse and to a press in one way, and keeps the round corners of its box. Build your theme CSS again with <code>npx @prismora/cli theme build</code>. Rules of your own that made up for a missing hover or pressed state can go.</p>
