@@ -509,40 +509,19 @@
   :where(.pm-shell) > :where(main:not(.pm-site-section)) { overflow-x: clip; }
   :where(:root:has(.pm-shell)) { scroll-padding-block-start: calc(var(--pm-header-height, 4rem) + var(--pm-space-4)); }
 
-  /* ---------- Page changes: the page moves, the header and a side list stay where they are ----------
-     <html data-page-transition> names the site header and the docs' or app's side list for view transitions (your
-     router's document.startViewTransition, viewTransition(), or @view-transition { navigation: auto } between
-     documents), and moves the rest of the page: the old page fades out first, then the new one rises in, with the
-     motion vocabulary's times and easing, never both at once, since two different pages drawn over each other read
-     as one broken page. The rest of the page is the root's picture, which is the window's size: main is not named,
-     because a browser takes a named element's picture whole, and a long page's main (thousands of pixels with its
-     blurs and glass) made Safari's page change slow and memory-hungry. The header and the side list do not move.
-     Nothing moves when reduced motion is asked for. */
+  /* ---------- Page changes: the next page dissolves in over the one that is open ----------
+     <html data-page-transition> is for view transitions (your router's document.startViewTransition,
+     viewTransition(), or @view-transition { navigation: auto } between documents). The old page stays whole under the
+     new one until that covers it: no frame is empty, and all that both pages have in the same place (a header, a side
+     list, the background) stays still, wherever it stands in the document. Nothing moves, as a page that shifts makes
+     those parts jump. No part has a name of its own: a browser takes a named element's picture whole, and a long
+     page's main made Safari's page change slow and memory-hungry. No transition when reduced motion is asked for. */
   @media (prefers-reduced-motion: no-preference) {
-    :where(:root[data-page-transition]) {
-      /* The page's own: a header or side list shown inside main (a demo of an app shell) is not. */
-      & :where(.pm-site-header:not(main *)) { view-transition-name: pm-header; }
-      & :where(.pm-docs-nav, .pm-app-side):where(:not(main *)) { view-transition-name: pm-side; }
-    }
-    ::view-transition-group(pm-header), ::view-transition-group(pm-side) {
-      animation: none;
-    }
-    :root:where([data-page-transition])::view-transition-old(root) {
-      animation: pm-page-out var(--pm-duration-fast) var(--pm-ease-accelerate) both;
-    }
+    :root:where([data-page-transition])::view-transition-old(root) { animation: none; }
     :root:where([data-page-transition])::view-transition-new(root) {
-      --pm-page-from: 0 var(--pm-enter-distance, 0.5rem);
-      animation: pm-page-in var(--pm-duration-moderate) var(--pm-ease-decelerate) var(--pm-duration-fast) both;
-    }
-    /* A header or side list only one of the two pages has (docs to a landing page) comes and goes with the page:
-       shown at once, it would sit over the page still leaving. */
-    :root:where([data-page-transition])::view-transition-old(pm-side):only-child,
-    :root:where([data-page-transition])::view-transition-old(pm-header):only-child {
-      animation: pm-page-out var(--pm-duration-fast) var(--pm-ease-accelerate) both;
-    }
-    :root:where([data-page-transition])::view-transition-new(pm-side):only-child,
-    :root:where([data-page-transition])::view-transition-new(pm-header):only-child {
-      animation: pm-page-in var(--pm-duration-moderate) var(--pm-ease-decelerate) var(--pm-duration-fast) both;
+      --pm-page-from: 0 0;
+      --pm-page-scale: 1;
+      animation: pm-page-in var(--pm-duration-fast) var(--pm-ease-standard, ease) both;
     }
   }
 

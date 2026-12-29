@@ -19,7 +19,9 @@ export default defineConfig({
   // is on (measured: 51.31).
   // The styles, 20 → 24: every element has its box before its script has run, as high as the finished one, so a page does
   // not jump (measured: 19.1 before, 23.6 after).
-  budgets: { clientJs: 51.4, css: 24.5 },
+  // 51.4 → 51.8: Fyrqo 0.33.1 keeps the state of a component that starts with a fragment, a `<Show>` or a condition.
+  // (Measured: 51.53, and 51.72 when Bun 1.5 packs it.)
+  budgets: { clientJs: 51.8, css: 24.5 },
   css: { split: true, shared: 1 },
   app: {
     lang: 'en',

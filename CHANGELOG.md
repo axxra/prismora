@@ -3,6 +3,14 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixed
+- A page change with `data-page-transition` (`followNavigation()`) does not blink. The old page faded out before the next one came in, so the window was empty for a moment, and a side list inside `main` went with it. The old page now stays until the next one covers it, and what both pages have in the same place stays still.
+
+### Changed
+- The site sheet gives no element a `view-transition-name` any more (`pm-header` and `pm-side` before). Styles of your own for these two names have no effect now: name the element yourself.
+
 ## 0.21.0 (2026-12-28)
 
 ### Fixed
