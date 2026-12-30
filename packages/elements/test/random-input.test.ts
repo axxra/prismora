@@ -274,7 +274,7 @@ describe('themes', () => {
       try { read.push(parseThemeConfig({ seed: '#7c5cff', ...given })); } catch { /* Refused: it is written nowhere. */ }
     for (const { typography, components } of read)
       expect(outline(`x { --a: ${typography?.sans ?? components?.button?.variant ?? 1}; color: red }`)).toEqual(['style', 'type', '--a', 'color']);
-  }), runs(3000)));
+  }), runs(3000, [['var(--x.)', ''], ['var(--x y)', ''], ['var(--)', '']])));
 
   test('a name stays in its comment, and in the quotes of its selector', () => fc.assert(fc.property(css, (given) => {
     const names: unknown[] = [];
