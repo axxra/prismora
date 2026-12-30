@@ -33,6 +33,8 @@
   }
   :where(.pm-search-trigger-text) { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; text-align: start; }
   :where(.pm-search-trigger[data-icon]) {
+    /* Without its words it is no field but an icon button, drawn as those beside it. */
+    border-color: transparent; background: var(--pm-sf-neutral);
     justify-content: center;
     inline-size: var(--_h);
     padding-inline: 0;

@@ -12,6 +12,7 @@ import { CATALOG } from '../packages/elements/src/catalog';
 import { PARAMS } from '../packages/elements/src/theme/params';
 import { DEMOS, openLooks, ring } from './looks';
 import { launch, serve, settle } from './serve';
+import { PIECES, TEMPLATES, dress, lots, together } from './states';
 
 setDefaultTimeout(120_000);
 let browser: Browser;
@@ -284,6 +285,39 @@ describe('edge cases', () => {
     })).toEqual({ wide: 320, rows: 2, starts: [0], few: [[0, 32, 64], 104], fits: [0, 32, 64, 104] });
     await page.context().close();
   }, 60_000);
+
+  test('on the outline surface nothing has a frame with straight corners, in any element or template', async () => {
+    // The buttons between the first and the last of a group share their sides.
+    const MEANT = /^pm-button-group|^group/;
+    const square = new Set<string>();
+    await together(lots({ ...PIECES, ...TEMPLATES }, 8).map((lot) => async () => {
+      const { page } = await openLooks(browser, server.port, Object.entries(lot).map(([name, html]) => `<section data-demo="${name}">${html}</section>`).join(''), { viewport: { width: 1280, height: 900 } });
+      await dress(page, { surface: 'outline' });
+      await settle(page);
+      for (const one of await page.evaluate(() => {
+        const found: string[] = [];
+        const SIDES = ['top', 'right', 'bottom', 'left'];
+        const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+        const seen = (colour: string) => colour !== 'transparent' && !/[/,] ?0\)$/.test(colour);
+        const walk = (root: Document | ShadowRoot, demo: string) => {
+          for (const el of root.querySelectorAll('*')) {
+            const name = demo || (el.closest('[data-demo]')?.getAttribute('data-demo') ?? '');
+            const look = getComputedStyle(el);
+            const of = (property: string) => look.getPropertyValue(property);
+            const box = el.getBoundingClientRect();
+            const line = (look.outlineStyle !== 'none' && Number.parseFloat(look.outlineWidth) > 0 && seen(look.outlineColor))
+              || SIDES.every((side) => of(`border-${side}-style`) !== 'none' && Number.parseFloat(of(`border-${side}-width`)) > 0 && seen(of(`border-${side}-color`)));
+            if (name && line && box.width > 8 && box.height > 8 && CORNERS.every((corner) => Number.parseFloat(of(`border-${corner}-radius`)) === 0)) found.push(`${name}: ${el.localName}.${el.getAttribute('class') ?? ''}`);
+            if (el.shadowRoot) walk(el.shadowRoot, name);
+          }
+        };
+        walk(document, '');
+        return found;
+      })) if (!MEANT.test(one)) square.add(one);
+      await page.context().close();
+    }));
+    expect([...square].sort()).toEqual([]);
+  });
 
   test('no line or area of a radar chart is drawn over the numbers of its rings', async () => {
     const { page } = await openLooks(browser, server.port, '<pm-chart type="radar" label="A" categories=\'["One","Two","Three","Four","Five"]\' series=\'[{"name":"A","values":[4,3,5,2,4]},{"name":"B","values":[3,4,2,5,3]}]\'></pm-chart>');

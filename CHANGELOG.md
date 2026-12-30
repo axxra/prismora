@@ -3,6 +3,31 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.23.0 (2026-12-31)
+
+### Fixed
+- `.pm-card-link`: the whole card opens again. Pressed, the link became a little smaller, and with it what it lays over the card: only a press on the title itself was followed.
+- A press at the very end of a wide button, tab, menu link, row or tag counts. The part gives a little under the mouse, and the last pixels on every side (nine on a button of 600) were let go beside it, for which a browser sends no click.
+- A button with `aria-haspopup` stays pressed while its menu, list or dialog is open.
+- A menu and a popover begin where their button begins. They stood 6 px further in.
+- `pm-select`: its list opens under the field where it fits there. In the lower half of a window it opened over the field's label. In Safari a long list lay over the field and the whole page: it is as high as there is room beside the field.
+- `pm-app-bar` in the mobile mode on a phone: its buttons stand at the end of the bar. They stood in the middle, where the hidden title ended, at another place on every page.
+- `pm-data-table`: the menu of a column is as high as there is room. It stopped at 24rem and cut its last action in half.
+- `pm-toggle-group`: 6 px between its toggles, which touched each other's shadow and focus ring at 2 px.
+- `.pm-search-trigger` with its icon alone (`data-icon`, a narrow `.pm-site-header`) is drawn as the icon buttons beside it.
+- `pm-dialog size="full"`: it has the corners of a dialog, as there is space around it, and the same space on every side.
+- Glass: what opens from inside a card, a bar, a tab bar or a dialog (a menu, a list, a sheet) is solid. The text of the page showed through it, sharp, because a browser does not blur the page twice.
+- Neumorphic, dark mode: what is pressed in is darker than the page. It was lighter and seemed to glow.
+- `pm-alert`: a `<pre>` in it stays inside. A long line ran out of the box.
+- A card with a `pm-card-link` opens from anywhere on it. A skeleton, a picture or an avatar in the card lay over the link and swallowed the click.
+- `pm-message variant="plain"` has no frame on the outline surface: it has no bubble to draw one around.
+- `.pm-docs` on a phone: the button of the page list (`.pm-docs-open`) stands above the contents of the page. It stood under them.
+- `.pm-app-search` is drawn as the field it stands for, on every surface. The menu of `.pm-workspace` is as wide as its button.
+
+### Added
+- `--pm-sf-float-solid`: the fill of a menu, list, sheet or dialog that opens from inside a blurred piece.
+- `--pm-sf-press-image`: the layer that a surface lays over a quiet button (soft, outline, ghost) while it is pressed or on.
+
 ## 0.22.1 (2026-12-30)
 
 ### Fixed

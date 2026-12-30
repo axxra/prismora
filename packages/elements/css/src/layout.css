@@ -192,6 +192,7 @@
       box-shadow: var(--pm-sf-region-shadow);
       -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
       backdrop-filter: var(--pm-sf-region-backdrop);
+      & > * { --pm-sf-float-bg: var(--pm-sf-float-solid); }
       & > * { flex: 1 1 0; }
       /* Icon buttons and what is marked not to grow keep their size beside the actions that share the width. */
       & > :where(pm-button[icon], .pm-shrink-0) { flex: none; }

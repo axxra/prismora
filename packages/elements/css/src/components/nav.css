@@ -115,6 +115,7 @@
     background: var(--pm-sf-image), color-mix(in oklab, var(--pm-sf-float-bg), var(--pm-sf-opaque) 80%);
     -webkit-backdrop-filter: blur(20px) saturate(1.6);
     backdrop-filter: blur(20px) saturate(1.6);
+    & > * { --pm-sf-float-bg: var(--pm-sf-float-solid); }
   }
   :where(.pm-nav[data-bar]) > :where(.pm-nav-list) { display: flex; flex: 1; align-items: stretch; min-inline-size: 0; }
   :where(.pm-nav[data-rail]) { gap: var(--pm-space-1); justify-items: center; }

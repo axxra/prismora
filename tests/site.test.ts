@@ -1160,6 +1160,36 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('the live templates of the gallery load one after the other, so a click is not held up', async () => {
+    const { page, close } = await open('/');
+    try {
+      await page.addInitScript(() => {
+        new MutationObserver(() => {
+          const now = document.querySelectorAll('.s-preview-frame:not([data-loaded])').length;
+          document.documentElement.dataset.most = String(Math.max(now, Number(document.documentElement.dataset.most ?? 0)));
+        }).observe(document, { subtree: true, childList: true, attributeFilter: ['data-loaded'] });
+      });
+      await page.goto(base + '/examples');
+      await page.waitForFunction(() => document.querySelectorAll('.s-preview-frame[data-loaded]').length >= 6);
+      expect(await page.evaluate(() => document.documentElement.dataset.most)).toBe('1');
+    } finally { await close(); }
+  });
+
+  test('a template opens from anywhere on its card: its picture, its text and its foot', async () => {
+    const { page, close } = await open('/examples');
+    try {
+      for (const [x, y] of [[0.4, 0.4], [0.5, 0.85], [0.5, 0.98]] as const) {
+        await page.goto(base + '/examples');
+        const card = page.locator('article:has(> .name a[href="/examples/dashboard"])');
+        await card.scrollIntoViewIfNeeded();
+        const box = await card.boundingBox();
+        if (!box) throw new Error('no card');
+        await page.mouse.click(box.x + box.width * x, box.y + box.height * y, { delay: 60 });
+        await page.waitForURL(base + '/examples/dashboard', { waitUntil: 'commit' });
+      }
+    } finally { await close(); }
+  });
+
   test('a template\'s preview that loaded early shows the server markup and accepts a late ready message', async () => {
     const { page, close } = await open('/');
     try {
@@ -2687,7 +2717,7 @@ describe('load', () => {
       const at = `${screen}, ${saved.name}`;
       expect(drawings[0], `${at}: the stand-in of the colour mode switch has its three drawings`).toHaveLength(3);
       expect(drawings[0], `${at}: the stand-in of the colour mode switch draws what the element draws`).toEqual(drawings[1]!);
-      expect(keys, `${at}: the search shortcut names one key, the keyboard's, before and after`).toEqual(saved.apple ? [['⌘'], ['⌘']] : [['Ctrl'], ['Ctrl']]);
+      expect(keys, `${at}: the search shortcut names one key, the keyboard's, before and after`).toEqual(saved.apple ? [['⌘'], ['⌘']] : [['Ctrl+'], ['Ctrl+']]);
       const moved = Object.keys(boxes[1]!).filter((part) => boxes[0]![part] !== boxes[1]![part]).map((part) => `${part}: ${boxes[0]![part]} → ${boxes[1]![part]}`);
       if (moved.length) different.push(`${at}: moved or resized: ${moved.join('; ')}`);
       expect({ width: served!.width, height: served!.height }, at).toEqual({ width: final!.width, height: final!.height });

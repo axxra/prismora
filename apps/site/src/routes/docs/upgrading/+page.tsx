@@ -14,6 +14,9 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
 <p>A plain <code>npm update</code>, or a bot that raises versions, leaves your theme CSS as an older version built it. Run <code>npx @prismora/cli theme build</code> after it, so the file has every colour that the new styles use. A theme that you downloaded from the generator is downloaded again. <code>doctor</code> says when the file is out of date.</p>
+<h2 id="v0-23">0.22 to 0.23</h2>
+<h3 id="v0-23-press">Presses count to the last pixel, and an open button stays pressed</h3>
+<p>Nothing to change in your pages. Build your theme CSS again with <code>npx @prismora/cli theme build</code>: it has two new tokens, <code>--pm-sf-press-image</code> (a quiet button that is pressed) and <code>--pm-sf-float-solid</code> (what opens from inside a blurred piece). If you moved a menu by hand so that it begins where its button begins, that rule can go.</p>
 <h2 id="v0-22">0.21 to 0.22</h2>
 <h3 id="v0-22-transitions">A page change does not blink</h3>
 <p>With <code>data-page-transition</code> the old page stays until the next one covers it, and what both pages have in the same place stays still. The site sheet names no element for that any more: it set <code>view-transition-name</code> to <code>pm-header</code> and <code>pm-side</code> before. If you have styles for these two names, set the name on the element yourself (<a href="/docs/transitions">transitions</a>).</p>

@@ -783,7 +783,7 @@ const VALUES: Record<string, [attribute: string, value: string][]> = Object.from
 
 /** The settings a sweep is made with. */
 export interface Setting extends Omit<StatesAsk, 'root' | 'seen'> {
-  surface?: string; dark?: boolean; dir?: 'rtl'; style?: Record<string, string>; context?: BrowserContextOptions;
+  surface?: string; dark?: boolean; dir?: 'ltr' | 'rtl'; style?: Record<string, string>; context?: BrowserContextOptions;
   /** Every value of every attribute too. */
   values?: boolean;
   /** On the whole width of the page, as a template stands. */

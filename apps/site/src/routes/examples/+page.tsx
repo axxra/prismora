@@ -51,7 +51,7 @@ export default function ExamplesPage(props: { data: PageData }) {
 <h1>Templates for real screens</h1>
 <p class="pm-lead">{props.data.patterns.length}{' '}complete pages, from dashboards and inboxes to sign-in, checkout and landing pages. Every control works: each template comes with typed sample data and one behaviour file that runs in React, Vue, Svelte, Solid, Angular and plain HTML. Preview it on desktop, tablet or phone, switch theme and surface, then copy it or add it with the CLI.</p></header>
 <GalleryFilter query={bindTo(query)} category={bindTo(category)} categories={props.data.categories} count={count} shown={shown.value.length} noun={['template', 'templates']} placeholder="Search: table, wizard, chat, pricing…" />
-<label class="pm-cluster"><span class="pm-label">Filter by tag</span>
+<label class="pm-cluster tags"><span class="pm-label">Filter by tag</span>
 <select class="pm-select" name="tag" value={tag.value} onChange={(e) => { if (e.currentTarget instanceof HTMLSelectElement) tag.value = e.currentTarget.value }}>
 <option value="">All tags</option>
 {each(props.data.tags, (t) => <option value={t}>{t}</option>)}

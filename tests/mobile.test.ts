@@ -6,7 +6,9 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { join } from 'node:path';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { type Browser, type Page, devices } from 'playwright-core';
+import { openLooks } from './looks';
 import { BROWSER, eventually, launch, rendering, serve, settle, tap, updated } from './serve';
+import { TEMPLATES } from './states';
 
 setDefaultTimeout(20_000);
 let browser: Browser;
@@ -599,4 +601,42 @@ describe('pm-cascader: three levels with a finger', () => {
       await ctx.close();
     });
   }
+});
+
+test('the buttons of an app bar stand at its end, in every template and with a title of any length', async () => {
+  const own = (title: string) => `<pm-app-bar heading="${title}"><button slot="end" class="pm-button">Settings</button></pm-app-bar>`;
+  const templates = Object.values(TEMPLATES).flatMap((html) => html.match(/<pm-app-bar[\s>][\s\S]*?<\/pm-app-bar>/g) ?? []);
+  const bars = [...new Set([...templates, own('Pay'), own('Everything that happened in the neighbourhood'), own('')])];
+  expect(bars.length).toBeGreaterThan(3);
+  for (const [width, dir] of [[390, 'ltr'], [390, 'rtl'], [820, 'ltr']] as const) {
+    const { page: phone } = await openLooks(browser, server.port, `<div mobile dir="${dir}">${bars.map((bar) => `<div>${bar}</div>`).join('')}</div>`, { viewport: { width, height: 844 } });
+    const wrong = await phone.evaluate(() => [...document.querySelectorAll('pm-app-bar')].flatMap((el) => {
+      const bar = el.shadowRoot?.querySelector('.pm-app-bar');
+      const last = bar?.querySelector<HTMLSlotElement>('slot[name="end"]')?.assignedElements().filter((e) => e.getBoundingClientRect().width > 0).at(-1);
+      if (!bar || !last) return [];
+      const [b, l, s] = [bar.getBoundingClientRect(), last.getBoundingClientRect(), getComputedStyle(bar)];
+      const gap = s.direction === 'rtl' ? l.left - b.left - parseFloat(s.paddingLeft) : b.right - parseFloat(s.paddingRight) - l.right;
+      return Math.abs(gap) > 12 ? [`${el.getAttribute('heading')}: ${Math.round(gap)}px from the end`] : [];
+    }));
+    expect({ width, dir, wrong }).toEqual({ width, dir, wrong: [] });
+    await phone.context().close();
+  }
+});
+
+test('a long line of a program stays inside an alert, as an element and as plain HTML', async () => {
+  const pre = `<pre>TypeError: ${'cannot read a property of nothing '.repeat(6)}\n  at ${'aVeryLongName'.repeat(12)}</pre>`;
+  const { page: phone } = await openLooks(browser, server.port, `<pm-alert tone="danger" heading="It stopped">${pre}</pm-alert><div class="pm-alert" data-tone="danger"><div class="pm-alert-body"><p class="pm-alert-title">It stopped</p>${pre}</div></div>`, { viewport: { width: 390, height: 844 } });
+  expect(await phone.evaluate(() => [...document.querySelectorAll('pre')].map((e) => {
+    const box = e.closest('pm-alert, .pm-alert')?.getBoundingClientRect();
+    return e.scrollWidth <= e.clientWidth + 1 && !!box && e.getBoundingClientRect().right <= box.right && box.right <= innerWidth;
+  }))).toEqual([true, true]);
+  await phone.context().close();
+});
+
+test('the docs layout on a phone: the button of the page list, then the contents, then the article', async () => {
+  const { page: phone } = await openLooks(browser, server.port, `<div class="pm-docs"><button type="button" class="pm-button pm-docs-open">Pages</button><main class="pm-docs-main"><h1>Title</h1></main>
+    <aside class="pm-docs-toc" aria-label="On this page"><p class="pm-eyebrow">On this page</p><pm-toc collapse="(width < 72rem)"><nav class="pm-toc"><a href="#a">A</a></nav></pm-toc></aside></div>`, { viewport: { width: 390, height: 844 } });
+  const tops = await phone.evaluate(() => ['.pm-docs-open', '.pm-docs-toc', '.pm-docs-main'].map((s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1));
+  expect(tops).toEqual(tops.toSorted((a, b) => a - b));
+  await phone.context().close();
 });

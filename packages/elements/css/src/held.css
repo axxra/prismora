@@ -78,7 +78,7 @@
     &:where(pm-avatar-group > pm-avatar, pm-toggle-group > pm-toggle) { --_hb: inherit; --_hc: inherit; }
     &:where(pm-button-group, pm-toggle-group) { flex-wrap: wrap; max-inline-size: 100%; }
     &:where(pm-button-group) { flex-shrink: 0; }
-    &:where(pm-toggle-group) { gap: var(--pm-space-0-5); &:where([orientation="vertical"]) { flex-direction: column; } &:where(pm-toolbar > *) { flex: none; } }
+    &:where(pm-toggle-group) { gap: var(--pm-space-1-5); &:where([orientation="vertical"]) { flex-direction: column; } &:where(pm-toolbar > *) { flex: none; } }
     &:where(pm-segmented) > :where(pm-segment) { flex: 1; text-align: center; }
     &:where(pm-filter-bar) { flex-wrap: wrap; gap: var(--pm-space-2); &::before { content: ""; flex: 1 1 10rem; max-inline-size: 24rem; block-size: var(--_hc); } & > :where(pm-select) { --_w: 9rem; } & > :where(pm-date-picker[range]) { --_w: 16rem; } @media (width < 40rem) { &::before { flex-basis: 100%; max-inline-size: none; } } }
     &:where(pm-toolbar) { --_hb: calc(var(--_hc) + 2 * var(--pm-space-1) + 2px); padding: var(--pm-space-1); }

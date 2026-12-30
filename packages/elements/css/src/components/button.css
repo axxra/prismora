@@ -20,7 +20,7 @@
     min-inline-size: var(--_h);
     padding: 0 var(--_px); /* none of the browser's own: Safari's is uneven, and the text stands high */
     border: var(--pm-border-width, 1px) solid var(--_border);
-    background: var(--_image) border-box, var(--_bg);
+    background: var(--_shade, var(--_image)) border-box, var(--_bg);
     color: var(--_fg);
     /* A label on a solid colour needs its ground on paper too, where a browser leaves grounds out. */
     print-color-adjust: exact;
@@ -43,12 +43,13 @@
     &:not(:disabled, [aria-disabled="true"]) {
       /* One that is drawn as a link has a thicker line, as a link in a text has (base.css). */
       @media (hover: hover) { &:hover { --_bg: var(--_bg-hover); text-decoration-thickness: 0.14em; } }
-      &:active { --_bg: var(--_bg-active); --_shadow: var(--_shadow-active); text-decoration-thickness: 0.2em; }
+      /* It stays pressed while the menu, list or dialog that it opens is open. */
+      &:is(:active, [aria-haspopup][aria-expanded="true"]) { --_bg: var(--_bg-active); --_shadow: var(--_shadow-active); --_shade: var(--_press); text-decoration-thickness: 0.2em; }
       /* On (a toggle): it stays pressed, as while it is held, in its highlight fill, and goes on from there under the
          mouse and a press. Off (aria-pressed="false") and a
          plain button are drawn as before; the current one of a set is the theme's current mark (theme/current.ts). */
       &[aria-pressed="true"] {
-        --_shadow: var(--_shadow-active);
+        --_shadow: var(--_shadow-active); --_shade: var(--_press);
         --_bg: var(--_bg-hover);
         @media (hover: hover) { &:hover { --_bg: var(--_bg-active); } }
         &:active { --_bg: color-mix(in oklab, var(--_bg-active), var(--_deep, currentColor) 5%); }
@@ -62,6 +63,8 @@
 
   /* Variants */
   :where(.pm-button):is([data-variant="soft"], [data-variant="outline"], [data-variant="ghost"], [data-variant="link"]) { --_deep: initial; }
+  /* A light face that goes in lies in its own shade (neumorphic). */
+  :where(.pm-button):is([data-variant="soft"], [data-variant="outline"], [data-variant="ghost"]) { --_press: var(--pm-sf-press-image); }
   :where(.pm-button[data-variant="soft"]) {
     --_bg: color-mix(in oklab, var(--pm-tone-soft) var(--pm-sf-soft-mix), transparent);
     --_bg-hover: color-mix(in oklab, var(--pm-tone-soft-hover) var(--pm-sf-soft-mix), transparent);

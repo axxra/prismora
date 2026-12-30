@@ -5,10 +5,11 @@
 
 const ENTITIES: Readonly<Record<string, string>> = { lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'", nbsp: ' ' };
 
-/** Visible text of a heading's inner markup: tags and Svelte expressions removed, entities decoded. */
+/** Visible text of a heading's inner markup: tags and expressions removed (a count in brackets with its brackets), entities decoded. */
 function headingText(inner: string): string {
   return inner
     .replace(/\{'([^']*)'\}|\{"([^"]*)"\}|\{`([^`]*)`\}/g, (_m, a?: string, b?: string, c?: string) => a ?? b ?? c ?? '')
+    .replace(/\s*\(\{[^}]*\}\)/g, '')
     .replace(/\{[^}]*\}/g, '')
     .replace(/<[^>]+>/g, '')
     // One pass, so `&amp;lt;` decodes to `&lt;`, not `<`.

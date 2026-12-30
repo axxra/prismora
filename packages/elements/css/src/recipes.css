@@ -216,7 +216,8 @@
   :where(.pm-carousel-nav, .pm-carousel-pause, .pm-row-arrow,
     .pm-pull-indicator,
     :where(.pm-compare) :where(.pm-compare-handle), .pm-kanban-card,
-    .pm-zoom-bar) { box-shadow: var(--pm-sf-raise); }
+    :where(.pm-search-trigger[data-icon]), .pm-zoom-bar) { box-shadow: var(--pm-sf-raise); }
+  @media (width < 60rem) { :where(:where(.pm-site-actions) :where(.pm-search-trigger)) { box-shadow: var(--pm-sf-raise); } }
   :where(.pm-switch):checked::before { box-shadow: var(--pm-sf-raise); }
   :where(.pm-button, .pm-search-trigger, .pm-toggle) { min-block-size: var(--_h); }
   :where(:where(.pm-tablist [role="tab"], .pm-tab)) { min-block-size: var(--_tab-h, var(--pm-control-height-md)); }
@@ -1032,17 +1033,31 @@
     --_give: var(--pm-press-scale); cursor: var(--_hand, pointer); transition: var(--pm-transition-state), var(--pm-transition-press);
     &:active { scale: var(--_still, var(--_give)); }
   }
+  /* What gives under the mouse still ends where it did: a press at its very end would else be let go beside it, and a
+     browser sends no click for that. A part this wide loses pixels, so what it gave up on every side stays its own. The
+     edge and the scale are there before the press: Firefox builds an element anew that gets either with it, and then
+     sends no click at all. */
+  :where(.pm-breadcrumb-link, .pm-button, .pm-check-label, .pm-nav-link, .pm-page, .pm-page-btn, .pm-tab, :is(a, button).pm-tag, .pm-toc a, .pm-toggle) { scale: var(--_still, 1); }
+  :where(.pm-breadcrumb-link, .pm-button, .pm-check-label, .pm-nav-link, .pm-page, .pm-page-btn, :is(a, button).pm-tag, .pm-toc a, .pm-toggle)::after,
+  :where(.pm-tab)::before { content: ""; position: absolute; z-index: -1; }
+  :where(
+    .pm-breadcrumb-link, .pm-button, .pm-check-label, .pm-list-main, .pm-nav-link, .pm-page, .pm-page-btn, :is(a, button).pm-tag, .pm-toc a, .pm-toggle
+  ):--on:active::after,
+  :where(.pm-tab):--on:active::before { content: ""; position: absolute; inset: min(-2%, -2px); z-index: -1; }
+  :where(.pm-list-main):active { position: relative; }
   :where(
     .pm-card, .pm-check-label[data-card], .pm-collapsible-trigger, .pm-dropzone, .pm-dt-check, .pm-dt-menuitem, .pm-input-text, .pm-list-item, .pm-mega-group a,
     .pm-menu [role^="menuitem"], .pm-menu-item, .pm-nav-link, .pm-notify-hit, .pm-option, .pm-select option, .pm-time-col [role="option"],
     .pm-toc a, .pm-toc-toggle, .pm-tree-row
   ) { --_give: var(--pm-press-scale-sm); }
   :where(
-    .pm-accordion-item > summary, .pm-check-label:is(:not([data-card]), :has(:disabled)), .pm-code-more, .pm-color-alpha, .pm-color-hue,
+    .pm-accordion-item > summary, .pm-card-link, .pm-check-label:is(:not([data-card]), :has(:disabled)), .pm-code-more, .pm-color-alpha, .pm-color-hue,
     .pm-details > summary, .pm-dt-select, .pm-image-zoom, .pm-list-main, .pm-number-step, .pm-phone-country, .pm-picker-trigger,
     .pm-range-input, .pm-select, .pm-slider, .pm-step-hit, .pm-switch
   ) { --_give: none; }
-  /* A row or a card that holds its own link gives with that one alone, not with a button beside it. */
+  /* A row or a card that holds its own link gives with that one alone, not with a button beside it. The link itself keeps
+     its size: one that is scaled is the box of what it lays over the card, which would shrink to the title under the mouse,
+     and the press would end beside the link. */
   :where(.pm-list-item[data-interactive]) { transition: var(--pm-transition-state), var(--pm-transition-press); &:has(.pm-list-main:active) { scale: var(--pm-press-scale-sm); } }
   :where(.pm-card:has(.pm-card-link)) { transition: var(--pm-transition-state), var(--pm-transition-press); &:has(.pm-card-link:active) { scale: var(--pm-press-scale-sm); } }
 }

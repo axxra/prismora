@@ -189,6 +189,9 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 /* A component's demo: on its docs page and in its preview page. */
 .site-demo-content { justify-content: center; inline-size: 100%; }
 .site-demo-content > :is(pm-card, pm-input, pm-textarea, pm-select, pm-alert, pm-progress, pm-tabs, pm-accordion, pm-radio-group, pm-slider, pm-combobox, pm-date-picker, pm-number-input, pm-file-upload, pm-empty-state, pm-color-picker, pm-time-picker, pm-range-slider, pm-list, pm-sortable, pm-meter, pm-description-list, pm-image) { inline-size: min(100%, 28rem); }
+/* Blocks stand on one line with room for their shadows. Full screen pulls nothing from wall to wall but what is wide. */
+.site-demo-content:has(> :is(pm-card, pm-input, pm-textarea, pm-select, pm-alert, pm-progress, pm-tabs, pm-accordion, pm-radio-group, pm-slider, pm-combobox, pm-date-picker, pm-number-input, pm-file-upload, pm-empty-state, pm-color-picker, pm-time-picker, pm-range-slider, pm-list, pm-sortable, pm-meter, pm-description-list, pm-image)) { --pm-gap: var(--pm-space-6); align-items: start; }
+.s-preview-page > .site-demo-content:not(:has(:is(pm-data-table, pm-table, pm-carousel, pm-splitter, pm-toolbar, pm-banner, pm-kanban, pm-scheduler, pm-marquee, pm-filter-bar, pm-app))) { max-inline-size: 64rem; margin-inline: auto; }
 /* Wide components fill the stage. */
 .site-demo-content > :is(pm-data-table, pm-table, pm-carousel, pm-steps, pm-timeline, pm-tree, pm-stat, pm-chart) { flex: 1 1 18rem; min-inline-size: 0; }
 .site-demo-content > :is(pm-data-table, pm-table, pm-carousel, pm-splitter, pm-toolbar, pm-banner) { flex-basis: 100%; }
@@ -208,7 +211,8 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
    break mid-word, and on narrow screens a wide one scrolls sideways instead of widening the page. On a phone a table
    of two columns has each name above its text: a long name took the whole width, and the text was out of sight. */
 .site-prose .pm-table :is(th, td) { vertical-align: top; }
-.site-prose .pm-table td > code:first-child { white-space: nowrap; }
+/* The name a row is about stays whole. A value in another column may be long, and breaks between its words. */
+.site-prose .pm-table td:first-child > code:first-child { white-space: nowrap; }
 @media (width < 40rem) {
   .site-prose .pm-table:not(:has(th:nth-child(3))) {
     & thead { display: none; }

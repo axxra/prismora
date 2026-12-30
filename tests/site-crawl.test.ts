@@ -4,7 +4,7 @@
  * - link only to pages, files and anchors that exist,
  * - show no leaked values (`undefined`, `[object Object]`, `NaN`) or raw Markdown outside code samples,
  * - have exactly one h1, unique ids and loaded images,
- * - never scroll sideways on a phone.
+ * - never scroll sideways.
  * Pages are visited one at a time in a single browser to keep memory low.
  */
 import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
@@ -88,7 +88,7 @@ describe('site crawl', () => {
           const leaks: string[] = [];
           for (let n = walker.nextNode(); n; n = walker.nextNode()) {
             const t = n.textContent ?? '';
-            const m = t.match(/\bundefined\b|\[object Object\]|\bNaN\b|\*\*\S|\{\{\s*\w+\s*\}\}/);
+            const m = t.match(/\bundefined\b|\[object Object\]|\bNaN\b|\*\*\S|\{\{\s*\w+\s*\}\}|\s\(\s*\)(?!\S)/);
             if (m) leaks.push(t.trim().slice(0, 80));
           }
           return {
@@ -110,7 +110,7 @@ describe('site crawl', () => {
         add('duplicate ids', r.dupIds);
         add('broken images', r.brokenImgs);
         if (r.h1 !== 1) problems.push(`${route}: ${r.h1} h1 elements`);
-        if (name === 'phone' && r.overflow > 1) problems.push(`${route}: scrolls sideways by ${r.overflow}px`);
+        if (r.overflow > 1) problems.push(`${route}: scrolls sideways by ${r.overflow}px`);
       }
       await ctx.close();
       expect(problems).toEqual([]);
