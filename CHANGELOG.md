@@ -3,6 +3,12 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.22.1 (2026-12-30)
+
+### Fixed
+- `.pm-table`: the head of a row (`<th scope="row">`) looks as the cells beside it do. It had the muted colour of a column's label, a line of its own under the last row, and no place in the cards of a narrow table (`data-stack="auto"`), where it is the heading now.
+- A theme refuses a font list with a wrong name of a property, `var(--font.)`, and names the field. It went into the CSS, where the browser leaves the whole list out.
+
 ## 0.22.0 (2026-12-29)
 
 ### Fixed

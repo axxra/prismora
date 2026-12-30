@@ -12,14 +12,16 @@
       text-align: start;
       vertical-align: middle;
     }
-    & :where(th) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }
+    & :where(th) { font-weight: var(--pm-font-weight-semibold); }
+    /* The label of a column. The head of a row names what is in it, and has the colour of a cell. */
+    & :where(thead th) { color: var(--pm-color-fg-muted); }
     & :where(:is(th, td)[data-align="end"]) { text-align: end; }
     & :where(:is(th, td)[data-align="center"]) { text-align: center; }
     & :where(td[data-nowrap]) { white-space: nowrap; }
-    & :where(tbody tr:last-child) :where(td) { border-block-end: 0; }
+    & :where(tbody tr:last-child > *) { border-block-end: 0; }
     /* Engraved rows on neumorphic: a lit line just under the divider above (transparent on other surfaces). A
        background line, so a row's own hover and selected shadows stay as they are. */
-    & :where(tbody td) { background-image: linear-gradient(var(--pm-sf-groove-lit) 0 0); background-size: 100% 1px; background-repeat: no-repeat; }
+    & :where(tbody tr > *) { background-image: linear-gradient(var(--pm-sf-groove-lit) 0 0); background-size: 100% 1px; background-repeat: no-repeat; }
     & :where(tbody tr) { --_row: transparent; background: var(--_row); }
     /* A trace of the text's colour, so it is seen on every surface, light and dark. */
     &:where([data-striped]) :where(tbody tr:nth-child(even)) { --_row: color-mix(in oklab, var(--pm-color-fg) 4%, transparent); }
@@ -116,7 +118,7 @@
       & :where(tbody, tfoot) { display: grid; }
       & :where(:is(tbody, tfoot) tr) { display: grid; gap: var(--pm-space-1); padding: var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); position: relative; background: var(--_row); }
       & :where(tbody tr:last-child) { border-block-end: 0; }
-      & :where(tbody td:not(.pm-table-empty), tfoot td) {
+      & :where(tbody tr > :not(.pm-table-empty), tfoot tr > *) {
         display: grid;
         /* Sized from the table, not the row, so every card (and the total) lines its values up. */
         grid-template-columns: minmax(6rem, 30cqi) minmax(0, 1fr);
@@ -131,8 +133,8 @@
       }
       & :where(td[data-label])::before { content: attr(data-label); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); align-self: center; }
       /* Column option `stack`: the card's heading, or a cell the card leaves out. */
-      & :where(td[data-stack="hide"]) { display: none; }
-      & :where(td[data-stack="title"]) { order: -1; grid-template-columns: minmax(0, 1fr); font-weight: var(--pm-font-weight-semibold); &::before { content: none; } }
+      & :where([data-stack="hide"]) { display: none; }
+      & :where(td[data-stack="title"], tbody th) { order: -1; grid-template-columns: minmax(0, 1fr); font-weight: var(--pm-font-weight-semibold); &::before { content: none; } }
       & :where(tbody td) > :where(pm-badge, .pm-badge, pm-tag, .pm-tag) { justify-self: start; min-inline-size: 0; white-space: normal; }
     }
   }

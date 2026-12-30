@@ -110,7 +110,7 @@ function fonts(value: unknown, path: string): string {
     if (quote) { if (sign === quote) quote = ''; }
     else if (sign === '"' || sign === "'") quote = sign;
     else if (sign === '(') {
-      if (!/(?:^|[ ,(])var$/.test(list.slice(Math.max(0, i - 4), i)) || !list.startsWith('--', i + 1)) refused();
+      if (!/(?:^|[ ,(])var$/.test(list.slice(Math.max(0, i - 4), i)) || !/^--[\w\-\u00a0-\uffff]+ ?[,)]/.test(list.slice(i + 1))) refused();
       depth++;
     } else if (sign === ')') { if (--depth < 0) refused(); }
     else if (/[^\w ,.\-\u00a0-\uffff]/.test(sign)) refused();

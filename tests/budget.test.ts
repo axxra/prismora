@@ -419,7 +419,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // alone, and a number filter that writes out only the numbers near its own. Measured apart from the rest: 311.91 KB before, 312.28 with them.
   // +1 (Unreleased): both text editors leave out pasted text that its page hides, and read bold and italic, and where
   // they end, from the style of every element. Measured: 311.91 KB before, 312.87 with it.
-  ['packages/elements/dist/prismora.standalone.js', 319.3],
+  // 319.3 to 319.4 (0.22.1): the head of a row in a table looks as the cells beside it do, also in a card.
+  ['packages/elements/dist/prismora.standalone.js', 319.4],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.
