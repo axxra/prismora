@@ -631,6 +631,19 @@ describe('a message', () => {
     quiet();
   });
 
+  test('the head of a row stands as the cells beside it do, in the last row and in the cards of a narrow table too', async () => {
+    const row = (name: string) => `<tr><th scope="row">${name}</th><td data-label="Seats">4</td></tr>`;
+    for (const width of [800, 320]) {
+      await mount(`<div class="pm-table-wrap" data-stack="auto" style="inline-size: ${width}px"><table class="pm-table"><thead><tr><th>Team</th><th>Seats</th></tr></thead><tbody>${row('One')}${row('Two')}</tbody></table></div>`);
+      const cells = await page.evaluate(() => [...document.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((el) => {
+        const { borderBlockEndWidth, paddingBlockStart, paddingInlineStart, backgroundImage, color } = getComputedStyle(el);
+        return { borderBlockEndWidth, paddingBlockStart, paddingInlineStart, backgroundImage, color };
+      })));
+      for (const [head, cell] of cells) expect(head).toEqual(cell);
+      expect(cells[1]?.[0]?.borderBlockEndWidth).toBe('0px');
+    }
+  });
+
   test('what came of a search, a press or a wait is said, and the place for the words is there before them', async () => {
     await page.evaluate(() => {
       const said: string[] = [];

@@ -3,6 +3,11 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixed
+- `.pm-table`: the head of a row (`<th scope="row">`) looks as the cells beside it do. It had the muted colour of a column's label, a line of its own under the last row, and no place in the cards of a narrow table (`data-stack="auto"`), where it is the heading now.
+
 ## 0.22.0 (2026-12-29)
 
 ### Fixed
