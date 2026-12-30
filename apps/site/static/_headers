@@ -13,7 +13,8 @@
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
-# The logo is on every page and changes rarely: a week, and it is asked for again in the background after that.
+# The logo changes rarely: a week, and it is asked for again in the background after that. Pages draw it themselves
+# (BrandIcon), and older versions of the site and other sites load the file.
 /mark.svg
   ! Cache-Control
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000

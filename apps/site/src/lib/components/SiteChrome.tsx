@@ -2,6 +2,7 @@ import { computed, type JSX, onMount, signal } from 'fyrqo'
 import { attach, each, lazyPanel, state, watch } from '#lib/reactive.ts'
 import { page, afterNavigate, beforeNavigate } from '#lib/app-state.ts'
 import { SITE_SURFACE } from '#lib/themes.ts'
+import { BrandIcon } from '#lib/components/BrandIcon.tsx'
 import { SiteSearch } from '#lib/components/SiteSearch.tsx'
 import { VersionMenu } from '#lib/components/VersionMenu.tsx'
 import { closeSheet, openSheet } from '#lib/components/PanelSheet.tsx'
@@ -207,7 +208,7 @@ This is the documentation of{' '}<strong>Prismora{' '}{versionLine(VERSION)}</st
 {/* Prismora's app bar (class="pm-app-bar") with its nav (class="pm-nav"): a row on wide screens, a slide-in panel
        on narrow ones on the web, the bottom tab bar in native mode. */}
 <header class="pm-app-bar site-header" data-site-chrome><div class="pm-container site-bar"><button class="pm-app-bar-btn site-menu-btn" type="button" aria-haspopup="dialog" aria-label="Menu" onClick={() => openSheet('site-menu')} innerHTML={icon(menu)} />
-<div class="site-brand-group"><a class="pm-brand brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="30" height="30" />{' '}
+<div class="site-brand-group"><a class="pm-brand brand" href="/" aria-label="Prismora home"><BrandIcon id="brand-header" size={30} />{' '}
 <span class="pm-brand-name">prismora</span></a>{' '}
 <span class="site-wide-only">{props.archive ? <VersionMenu list={versions.value} current={VERSION} archive /> : props.children}</span></div>
 {/* The main nav: a row in the bar on wide screens, the bottom tab bar in native mode; on narrow screens on the
