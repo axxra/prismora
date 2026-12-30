@@ -21,6 +21,13 @@ test('hero illustration uses the brand geometry, not a copy', () => {
   expect(hero).not.toContain(FACETS.left);
 });
 
+test('the site draws the mark in the page, and loads no file for it', () => {
+  const src = join(root, 'apps/site/src');
+  const loads = [...new Bun.Glob('**/*.{ts,tsx,css}').scanSync(src)].filter((file) => /(?:src|href)=["']\/mark\.svg|url\(["']?\/mark\.svg/.test(readFileSync(join(src, file), 'utf8')));
+  expect(loads).toEqual([]);
+  expect(readFileSync(join(src, 'lib/components/BrandIcon.tsx'), 'utf8')).toContain("from '@prismora/brand'");
+});
+
 test('every example app, playground and the site link the brand favicon', () => {
   const pages = ['apps/site/fyrqo.config.ts', 'examples/react-vite/index.html', 'examples/vue-vite/index.html', 'examples/solid-vite/index.html',
     'examples/astro/src/layouts/Layout.astro', 'examples/sveltekit/src/app.html', 'examples/angular/src/index.html', 'examples/html/index.html', 'examples/fyrqo/fyrqo.config.ts',

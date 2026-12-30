@@ -5,6 +5,7 @@ import '@prismora/fonts/pairing-inter.css'
 import '../site.css'
 import type { LayoutProps, RequestContext } from 'fyrqo'
 import { setServerUrl } from '#lib/app-state.ts'
+import { BrandIcon } from '#lib/components/BrandIcon.tsx'
 import { SiteChrome } from '#lib/components/SiteChrome.tsx'
 import { NavLoading } from '#lib/components/NavLoading.tsx'
 import { VersionMenu } from '#lib/components/VersionMenu.tsx'
@@ -91,7 +92,7 @@ export default function RootLayout(props: LayoutProps<ReturnType<typeof loader>>
       <footer class="site-footer">
         <div class="pm-container site-foot">
           <div class="site-foot-brand">
-            <a class="pm-brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="26" height="26" /><span class="pm-brand-name">prismora</span></a>
+            <a class="pm-brand" href="/" aria-label="Prismora home"><BrandIcon id="brand-footer" size={26} /><span class="pm-brand-name">prismora</span></a>
             <p class="pm-muted pm-text-sm">One seed, every theme. An open-source design system for every framework. This site is built with it.</p>
             <p class="pm-text-sm"><a href="/docs/changelog">Version {VERSION}</a> <span class="pm-muted">·</span> <a href="/docs/versioning#docs">Other versions</a> <span class="pm-muted">· MIT licence</span></p>
           </div>
