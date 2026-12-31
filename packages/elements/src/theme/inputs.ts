@@ -123,7 +123,7 @@ export const INPUTS = [
   s('--pm-chevron', '<image>', 'var(--_chevron)', '.pm-select, .pm-data-table, details', 'The arrow of a select and of a summary (an image used as a mask).'),
   s('--pm-icon-alert', '<image>', 'var(--_icon-alert)', '.pm-field', 'The icon beside a field\'s error.'),
   s('--pm-slider-thumb', '<length>', '1.125rem', '.pm-slider, .pm-range (pm-range-slider)', "The size of a slider's thumbs (sizes scale it)."),
-  pub('--pm-value', '<length-percentage>', ['50%', '0'], '.pm-slider, .pm-meter', "Where a slider's thumb or a meter's fill is (the element writes it from its value)."),
+  pub('--pm-value', '<length-percentage>', ['0%', '0'], '.pm-slider, .pm-meter', "How far a slider or a meter is filled (the element writes it from its value)."),
   s('--pm-listbox-max', '<length>', ['18rem', '20rem', '16rem', '22rem'], '.pm-listbox (pm-select, pm-combobox, pm-command, pm-cascader, pm-block-editor)', 'How tall a list of options grows before it scrolls (each kind of list has its own default).'),
   s('--pm-inline-edit-width', '<length>', '16rem', 'pm-inline-edit', 'The width of the field an inline edit opens.'),
   s('--pm-filter-min', '<length>', '26rem', '.pm-filter-group (pm-filter-bar)', 'The width under which a filter bar folds its filters away.'),

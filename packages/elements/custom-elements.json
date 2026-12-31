@@ -52345,8 +52345,8 @@
             {
               "name": "--pm-value",
               "syntax": "<length-percentage>",
-              "default": "50% | 0",
-              "description": "Where a slider's thumb or a meter's fill is (the element writes it from its value)."
+              "default": "0% | 0",
+              "description": "How far a slider or a meter is filled (the element writes it from its value)."
             }
           ]
         }
@@ -75466,8 +75466,8 @@
             {
               "name": "--pm-value",
               "syntax": "<length-percentage>",
-              "default": "50% | 0",
-              "description": "Where a slider's thumb or a meter's fill is (the element writes it from its value)."
+              "default": "0% | 0",
+              "description": "How far a slider or a meter is filled (the element writes it from its value)."
             }
           ]
         }
