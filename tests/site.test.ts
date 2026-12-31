@@ -1474,7 +1474,7 @@ describe('site', () => {
     } finally { await wide.close(); }
     const phone = await open('/components/button', true);
     try {
-      await tap(phone.page.locator('pm-fab.doc-toc-btn'));
+      await tap(phone.page.locator('pm-fab.site-toc-btn'));
       await phone.page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('doc-toc-sheet')));
       await tap(phone.page.locator('#doc-toc-sheet .pm-nav-link', { hasText: 'Attributes' }));
       await phone.page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('doc-toc-sheet')));
@@ -1769,7 +1769,7 @@ describe('site', () => {
       await page.setViewportSize({ width, height: 760 });
       await rendering(page);
       const over = await page.evaluate(() => {
-        const box = document.querySelector('.doc-toc-btn')?.getBoundingClientRect();
+        const box = document.querySelector('.site-toc-btn')?.getBoundingClientRect();
         if (!box?.width) return ['no button'];
         return [...document.querySelectorAll('.site-doc-nav, .doc-menu-btn')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left < box.right && r.right > box.left; })
