@@ -232,6 +232,31 @@ describe('every template', () => {
     expect(missing).toEqual([]);
   }, 120_000);
 
+  // Neumorphism puts its cards further apart, so the same words have less room.
+  test('its figures in one row have one height, on every surface', async () => {
+    const page = await open('dashboard', 1280);
+    const uneven: string[] = [];
+    let rows = 0;
+    for (const p of PATTERNS.filter((x) => x.html.includes('pm-stat') || x.id === 'dashboard')) {
+      for (const surface of ['flat', 'glass', 'neumorphic']) {
+        await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview?surface=${surface}`, { waitUntil: 'load' });
+        await waitForTemplate(page);
+        // The figures come with the template's data, and are as wide as the web font draws them.
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        await updated(page);
+        const found = await page.evaluate(() => {
+          const by = Map.groupBy([...document.querySelectorAll('pm-stat')].map((el) => ({ label: el.getAttribute('label'), box: el.getBoundingClientRect() })).filter((x) => x.box.height > 0), (x) => Math.round(x.box.top));
+          return [...by.values()].map((row) => ({ says: row.map((x) => `${x.label} ${Math.round(x.box.height)}`).join(', '), heights: new Set(row.map((x) => Math.round(x.box.height))).size }));
+        });
+        rows += found.length;
+        uneven.push(...found.filter((row) => row.heights > 1).map((row) => `${p.id}, ${surface}: ${row.says}`));
+      }
+    }
+    await done(page);
+    expect(uneven).toEqual([]);
+    expect(rows).toBeGreaterThan(20);
+  }, 120_000);
+
   for (const id of ['dashboard', 'sign-in']) {
     test(`${id}: the settings drawer changes the page, is saved, survives a reload and resets`, async () => {
       const page = await open(id, 1280);
