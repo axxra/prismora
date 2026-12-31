@@ -84,6 +84,7 @@
       inline-size: 100%; justify-content: flex-start; color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400);
     }
     @media (hover: hover) { &:hover::part(base) { --_border: var(--pm-color-accent-text); } }
+    &:active::part(base) { --_bg: var(--pm-sf-active); }
   }
   /* A phone or a tablet has no keyboard to press it on. */
   @media (hover: none) and (pointer: coarse) { :where(.pm-app-search) > :where(pm-kbd, .pm-kbd) { display: none; } }

@@ -17,7 +17,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `.pm-search-trigger` with its icon alone (`data-icon`, a narrow `.pm-site-header`) is drawn as the icon buttons beside it.
 - `pm-dialog size="full"`: it has the corners of a dialog, as there is space around it, and the same space on every side.
 - Glass: what opens from inside a card, a bar, a tab bar or a dialog (a menu, a list, a sheet) is solid. The text of the page showed through it, sharp, because a browser does not blur the page twice.
-- Neumorphic, dark mode: what is pressed in is darker than the page. It was lighter and seemed to glow.
+- Neumorphic, dark mode: what is pressed in is darker than the page, on buttons, tags, arrows, segments, toggles and all others alike. It was lighter and seemed to glow.
 - `pm-alert`: a `<pre>` in it stays inside. A long line ran out of the box.
 - A card with a `pm-card-link` opens from anywhere on it. A skeleton, a picture or an avatar in the card lay over the link and swallowed the click.
 - `pm-message variant="plain"` has no frame on the outline surface: it has no bubble to draw one around.

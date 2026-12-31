@@ -71,9 +71,9 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // handles glide, a linked button and a sortable row answer the mouse, a ring is straight where its part meets a neighbour.
 // Whatever acts on a press looks pressed, and a button in a row or on a grey bar has a fill that is seen there. What is on answers as what is off does. Unpacked the style sheets are as large as before.
 // The standalone file 316.7 to 317.7: values in table templates, sizes in styles, drops and code are read in full.
-// 0.23.0: base 10.2 to 10.3, foundation-core 14.9 to 15, foundation 24.1 to 24.2, prismora 70.7 to 71.1, core 61.5 to 61.9, the standalone
-// file 319.4 to 320.2: a press counts to the last pixel of what gives under it (in Firefox too), a button stays pressed while its menu is open, what
-// opens from inside a blurred piece is solid, and a select opens under its field.
+// 0.23.0: base 10.2 to 10.3, foundation-core 14.9 to 15, foundation 24.1 to 24.2, prismora 70.7 to 71.3, core 61.5 to 62, the standalone
+// file 319.4 to 320.4: a press counts to the last pixel of what gives under it (in Firefox too), a button stays pressed while its menu is open, what
+// opens from inside a blurred piece is solid, a select opens under its field, and what is pressed in the dark goes in on every part alike.
 const BUDGETS: [file: string, kb: number][] = [
   // + page layout for templates (split, switcher, scroll lanes, app shell; layout.css, page-only) ≈ 0.8 KB.
   // + app-shell drawer for phones in responsive web (popover sidebar + menu button) ≈ 0.2 KB.
@@ -242,7 +242,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // that stands above a tab bar and the keyboard. Measured: 64.54 KB before, 64.79 with them.
   // +0.3 (Unreleased): a layer of its own for a text, so that a button or a card in it keeps its look. Its rules are no
   // longer beside those they are like, which costs most of it. Measured: 70.42 KB before, 70.65 with it.
-  ['packages/elements/css/dist/prismora.css', 71.1],
+  ['packages/elements/css/dist/prismora.css', 71.3],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -298,7 +298,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // them.
   // +0.3 (Unreleased): the same as prismora.css above. Measured: 55.93 KB before, 56.19 with them.
   // +0.1 (Unreleased): the same as prismora.css above. Measured: 61.41 KB before, 61.5 with it.
-  ['packages/elements/css/dist/core.css', 61.9],
+  ['packages/elements/css/dist/core.css', 62],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.3],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -423,7 +423,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // +1 (Unreleased): both text editors leave out pasted text that its page hides, and read bold and italic, and where
   // they end, from the style of every element. Measured: 311.91 KB before, 312.87 with it.
   // 319.3 to 319.4 (0.22.1): the head of a row in a table looks as the cells beside it do, also in a card.
-  ['packages/elements/dist/prismora.standalone.js', 320.2],
+  ['packages/elements/dist/prismora.standalone.js', 320.4],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

@@ -780,6 +780,8 @@
   :where(.pm-checkbox, .pm-radio, .pm-switch):where(:checked, :indeterminate:not([role="switch"], [type="radio"])) {
     --_hover: var(--pm-tone-solid-hover); --_active: color-mix(in oklab, var(--pm-tone-solid-hover), #000 8%); --_hover-fg: var(--pm-tone-on-solid);
   }
+  /* That step is all: under the surface's shade its text, which can be dark, could not be read. */
+  :where(.pm-alert[data-variant="solid"], .pm-banner[data-variant="solid"], .pm-message[data-from="me"]:not([data-variant="plain"]) .pm-message-bubble) { --pm-sf-press-image: initial; }
   /* The line round it goes the same step, away from the colour of the text (lighter where that is dark), or it would be a rim. */
   :where(.pm-checkbox, .pm-radio, .pm-switch):where(:checked, :indeterminate:not([role="switch"], [type="radio"])) { --_rim: color-mix(in oklab, var(--pm-tone-mark, var(--pm-tone-solid)), oklch(from var(--pm-tone-on-solid) calc((0.6 - l) * 9) 0 0) 10%); }
   :where(.pm-check-label[data-card]):where(:has(:checked)) { --_hover: var(--pm-tone-soft-hover); --_active: var(--pm-tone-soft-active); }
@@ -981,6 +983,16 @@
     background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border);
   }
 
+  /* A pressed fill that is a step of the part's own colour, or towards its text, lies in the surface's shade as a button's
+     does: on neumorphic in dark mode it would glow, where all that is pressed goes in and is darker. */
+  :where(
+    a.pm-badge:not([data-variant="solid"]), a.pm-tag:not([data-variant="solid"]), button.pm-tag:not([data-variant="solid"], [aria-pressed="true"]),
+    .pm-carousel-nav, .pm-carousel-pause, .pm-checkbox:not(:checked, :indeterminate), .pm-code-switch > button, .pm-day[data-in-range], .pm-kanban-add,
+    .pm-marquee-toggle, .pm-phone-country, .pm-radio:not(:checked), .pm-row-arrow, .pm-scheduler-event, .pm-scheduler-views button, .pm-scroll-arrow,
+    .pm-segment, .pm-switch:not(:checked), .pm-tag-remove, .pm-toggle, .pm-typewriter-toggle
+  ):active:--on,
+  :where(.pm-check-label[data-card]):has(input:not(:disabled, [aria-readonly="true"])):active { background-image: var(--pm-sf-press-image); }
+
   /* ---------- On or chosen, in forced colours ----------
      They take every fill away. There it is filled with the system's two colours for a choice, as a ticked box is, and so
      is what stands in it. A ring inside it has the colour of its text. A row or a link that the theme marks has the bar,
@@ -1037,11 +1049,11 @@
      browser sends no click for that. A part this wide loses pixels, so what it gave up on every side stays its own. The
      edge and the scale are there before the press: Firefox builds an element anew that gets either with it, and then
      sends no click at all. Until then the edge lies where it always does: a loading button draws its ring with it. */
-  :where(.pm-breadcrumb-link, .pm-button, .pm-check-label, .pm-nav-link, .pm-page, .pm-page-btn, .pm-tab, :is(a, button).pm-tag, .pm-toc a, .pm-toggle) { scale: var(--_still, 1); }
-  :where(.pm-breadcrumb-link, .pm-button, .pm-check-label, .pm-nav-link, .pm-page, .pm-page-btn, :is(a, button).pm-tag, .pm-toc a, .pm-toggle)::after,
+  :where(.pm-breadcrumb-link, .pm-button, .pm-check-label[data-card], .pm-nav-link, .pm-page, .pm-page-btn, .pm-tab, :is(a, button).pm-tag, .pm-toc a, .pm-toggle) { scale: var(--_still, 1); }
+  :where(.pm-breadcrumb-link, .pm-button, .pm-check-label[data-card], .pm-nav-link, .pm-page, .pm-page-btn, :is(a, button).pm-tag, .pm-toc a, .pm-toggle)::after,
   :where(.pm-tab)::before { content: ""; position: absolute; }
   :where(
-    .pm-breadcrumb-link, .pm-button, .pm-check-label, .pm-list-main, .pm-nav-link, .pm-page, .pm-page-btn, :is(a, button).pm-tag, .pm-toc a, .pm-toggle
+    .pm-breadcrumb-link, .pm-button, .pm-check-label[data-card], .pm-list-main, .pm-nav-link, .pm-page, .pm-page-btn, :is(a, button).pm-tag, .pm-toc a, .pm-toggle
   ):--on:active::after,
   :where(.pm-tab):--on:active::before { content: ""; position: absolute; inset: min(-2%, -2px); z-index: -1; }
   :where(.pm-list-main):active { position: relative; }

@@ -588,7 +588,7 @@ function install(): void {
         }
         // What the press itself changes: a row that opens nothing keeps the fill that the mouse gave.
         const pressed = before?.find((b) => b.el === at.el && !b.pseudo && b.is.backgroundColor !== to);
-        if (pressed && plainly(at.el) && apart(was, laid(under, rgb(to))) >= 4) shared.push({ part: name(at.el), kind: solid ? 'solid press' : 'press', look, is: light(laid(under, rgb(to))) > light(was) ? 'lighter' : 'darker' });
+        if (pressed && plainly(at.el) && apart(was, now) >= 4) shared.push({ part: name(at.el), kind: solid ? 'solid press' : 'press', look, is: light(now) > light(was) ? 'lighter' : 'darker' });
       }
     };
 
