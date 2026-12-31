@@ -313,6 +313,8 @@ describe('surfaces', () => {
     for (const surface of ['neumorphic', 'flat'] as const) {
       await page.goto(`${base}/components/button-group/preview?mode=light&surface=${surface}`);
       await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+      // The buttons let go of their own shadow as the group takes them in, which fades.
+      await page.locator('pm-button-group pm-button').evaluateAll((all) => Promise.all(all.flatMap((b) => (b.shadowRoot?.getAnimations() ?? []).map((a) => a.finished))));
       const group = await page.locator('pm-button-group').first().evaluate((el) => ({
         base: getComputedStyle(el.shadowRoot!.querySelector('[part="base"]')!).boxShadow,
         buttons: [...el.querySelectorAll('pm-button')].map((b) => getComputedStyle(b.shadowRoot!.querySelector('.pm-button')!).boxShadow),
