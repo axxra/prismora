@@ -3,25 +3,19 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## 0.24.0 (unreleased)
+## 0.24.0 (2026-12-31)
 
 ### Added
 - `prismora theme build --split` writes a stylesheet for each named theme next to the one that every page loads, and `buildThemeFiles()` gives them in code. With five named themes a page loads 7.8 KB for every page and 2.8 KB for its theme (Brotli), where the one stylesheet has 13.8 KB. `prismora.json` keeps the choice, `init` and `doctor` follow it.
 - The pages of 28 elements show the same part as plain HTML with classes ("Without JavaScript") and say what only the element does. `components.json` (`plainHtml`), the MCP server and the text for AI tools have it too.
 - `.pm-segment` as a `<label>` around a radio: a segmented control without a script, with the keys, the focus ring and the form value of the browser.
 - Getting started says where your own styles go without Tailwind CSS: rules for bare elements in `@layer pm.base`, everything else outside a layer.
+- `prismora doctor` names what a browser leaves out without a word: a `--pm-…` property a letter off (`--pm-dialog-widht`: did you mean `--pm-dialog-width`?) and a `::part()` that its element does not draw. A property that a project both sets and reads is its own.
 
 ### Fixed
 - `.pm-slider` without `--pm-value` was drawn half full at every value. It has no filled part now, or the browser's own in Firefox.
 - The links of a nav in a bar keep their width. Where the bar was too narrow they shrank and their words ran into each other.
 - A theme with a shadow colour of its own writes `--pm-shadow-ink` once. The default stood before it.
-
-## 0.23.1 (2026-12-31)
-
-### Added
-- `prismora doctor` names what a browser leaves out without a word: a `--pm-…` property a letter off (`--pm-dialog-widht`: did you mean `--pm-dialog-width`?) and a `::part()` that its element does not draw. A property that a project both sets and reads is its own.
-
-### Fixed
 - `custom-elements.json`, which editors, Storybook and frameworks read: the events are those an element fires (116 of 130 named one called `name`), an attribute has its values written out (`'success' | 'danger'…` and not `Tone`), and every part an element draws is named and described (92 elements named none).
 - The page of each element shows its parts and the CSS custom properties it reads, with the kind of value and the default. So do the manifests (`cssProperties` in `components.json`) and the text for AI tools.
 - The settings list says what these do: `--pm-marquee-size` is the height of a vertical marquee, `--pm-kanban-height` the height of a column's list, `--pm-drawer-size` the width of a drawer from the side.

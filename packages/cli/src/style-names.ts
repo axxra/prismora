@@ -22,7 +22,7 @@ interface Known { tokens: ReadonlySet<string>; parts: ReadonlyMap<string, readon
 
 const namesOf = (list: unknown): string[] => (Array.isArray(list) ? list.flatMap((x) => (isRecord(x) && typeof x['name'] === 'string' ? [x['name']] : [])) : []);
 
-/** The names the installed package has. Undefined when it is not installed, or older than its list of parts (0.23.1). */
+/** The names the installed package has. Undefined when it is not installed, or older than its list of parts (0.24.0). */
 function known(cwd: string): Known | undefined {
   const home = ancestors(cwd).map((dir) => join(dir, 'node_modules/@prismora/elements')).find((dir) => existsSync(join(dir, 'components.json')));
   if (!home) return undefined;
