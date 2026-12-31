@@ -2,8 +2,9 @@
 import { parse } from '@babel/parser';
 import type { Node } from '@babel/types';
 import { COMPONENTS } from '@prismora/elements/manifest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { join, posix, relative, sep } from 'node:path';
+import { workspaceOf } from './files';
 import { fyrqoElements } from './fyrqo';
 import { importAliases } from './import-aliases';
 import { roots, skip } from './sources';
@@ -189,9 +190,24 @@ function sourceIndex(root: string) {
     }
   }
   walk('', true);
+  // The other packages of a workspace, by a path that leads out of the app: only a regular file, never through a link.
+  const above = relative(root, workspaceOf(root)).split(sep).join('/');
+  const prefix = above ? `${above}/` : '';
+  function beside(file: string) {
+    if (!prefix || !file.startsWith(prefix) || !extensions.includes(posix.extname(file))) return undefined;
+    const parts = file.slice(prefix.length).split('/');
+    if (parts.some((part) => part === '..' || skip.has(part))) return undefined;
+    const last = parts.length - 1;
+    const real = parts.every((_, i) => {
+      const at = lstatSync(join(root, prefix, ...parts.slice(0, i + 1)), { throwIfNoEntry: false });
+      return i === last ? at?.isFile() : at?.isDirectory();
+    });
+    return real ? load(file) : undefined;
+  }
   function lookup(file: string) {
     const cached = sources.get(file);
     if (cached) return cached;
+    if (file.startsWith('../')) return beside(file);
     try {
       // Only a directory or regular file seen from its parent can be opened.
       for (let i = file.indexOf('/'); i !== -1; i = file.indexOf('/', i + 1)) {

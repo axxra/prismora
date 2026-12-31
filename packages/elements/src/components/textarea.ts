@@ -11,6 +11,7 @@ import inputCss from '../styles/input';
  *
  * Ctrl/⌘+Enter submits the form by pressing its first submit button.
  * @tag pm-textarea
+ * @csspart counter - The character counter (with `show-count`).
  * @example <pm-textarea label="Message" rows="4"></pm-textarea>
  */
 export class PmTextarea extends PmFormControl {

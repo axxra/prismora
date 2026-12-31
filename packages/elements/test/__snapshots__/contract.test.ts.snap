@@ -15,7 +15,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-accordion-item": {
@@ -91,7 +93,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "pm-dismiss",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "body",
+      "title",
+    ],
     "slots": [
       "",
       "actions",
@@ -184,7 +190,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "status",
+    ],
     "slots": [],
   },
   "pm-avatar-group": {
@@ -201,7 +210,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "overflow",
+    ],
     "slots": [
       "",
     ],
@@ -221,7 +233,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -240,7 +254,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-banner": {
@@ -270,7 +286,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "hide",
       "show",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "body",
+    ],
     "slots": [
       "",
       "actions",
@@ -328,7 +347,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -346,7 +367,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "link",
+    ],
     "slots": [
       "",
     ],
@@ -428,7 +451,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -458,7 +483,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [
       "showDate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-card": {
@@ -525,7 +552,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "prev",
       "stop",
     ],
-    "parts": [],
+    "parts": [
+      "bar",
+      "base",
+      "dots",
+      "next",
+      "pause",
+      "prev",
+      "track",
+    ],
     "slots": [
       "",
     ],
@@ -564,7 +599,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+    ],
     "slots": [],
   },
   "pm-chart": {
@@ -594,7 +636,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "pm-select",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "legend",
+      "plot",
+      "tooltip",
+    ],
     "slots": [],
   },
   "pm-chat": {
@@ -611,7 +658,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [
       "scrollToLatest",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -634,7 +683,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "bubble",
+      "status",
+    ],
     "slots": [
       "",
       "actions",
@@ -671,7 +724,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [
       "",
     ],
@@ -708,7 +767,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [],
   },
   "pm-choice": {
@@ -753,7 +817,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "choose",
       "copy",
     ],
-    "parts": [],
+    "parts": [
+      "actions",
+      "bar",
+      "base",
+      "copy",
+      "pre",
+      "switch",
+      "wrap",
+    ],
     "slots": [
       "",
       "actions",
@@ -840,7 +912,17 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toggle",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "area",
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "panel",
+      "popup",
+      "trigger",
+    ],
     "slots": [],
   },
   "pm-combobox": {
@@ -896,7 +978,16 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "search",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "box",
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+      "tag",
+    ],
     "slots": [],
   },
   "pm-command": {
@@ -1037,7 +1128,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "methods": [],
     "parts": [
+      "base",
+      "input",
       "mentions",
+      "send",
+      "stop",
     ],
     "slots": [
       "start",
@@ -1128,7 +1223,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [
       "copy",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-countdown": {
@@ -1149,7 +1246,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "pm-complete",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1223,7 +1322,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toCsv",
       "toggleRow",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "footer",
+      "popup",
+      "scroll",
+      "toolbar",
+    ],
     "slots": [
       "empty",
       "toolbar",
@@ -1277,7 +1383,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toggle",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+      "trigger",
+    ],
     "slots": [],
   },
   "pm-description-item": {
@@ -1292,7 +1406,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "label",
+      "value",
+    ],
     "slots": [
       "",
       "label",
@@ -1313,7 +1431,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1376,7 +1496,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1477,7 +1599,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "actions",
+      "base",
+      "description",
+      "heading",
+      "icon",
+    ],
     "slots": [
       "",
       "icon",
@@ -1562,6 +1690,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "parts": [
       "crop",
+      "dropzone",
+      "error",
+      "field",
+      "file",
+      "hint",
+      "list",
     ],
     "slots": [
       "",
@@ -1637,7 +1771,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-icon": {
@@ -1685,7 +1821,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "pm-load",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "fallback",
+      "img",
+      "zoom",
+    ],
     "slots": [
       "fallback",
     ],
@@ -1798,8 +1939,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "validate",
     ],
     "parts": [
+      "clear",
       "control",
       "counter",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "password-toggle",
+      "strength",
     ],
     "slots": [
       "end",
@@ -1849,7 +1997,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1868,7 +2018,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1901,7 +2053,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "close",
     ],
     "parts": [
+      "actions-end",
+      "actions-start",
+      "base",
+      "description",
+      "end",
+      "heading",
       "more",
+      "start",
+      "swipe",
     ],
     "slots": [
       "",
@@ -2006,7 +2166,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "fill",
+      "label",
+      "track",
+      "value",
+    ],
     "slots": [
       "",
     ],
@@ -2032,7 +2198,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [
       "syncCurrent",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "more",
+    ],
     "slots": [
       "",
     ],
@@ -2081,7 +2250,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "heading",
+    ],
     "slots": [
       "",
     ],
@@ -2112,7 +2284,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "activate",
       "focus",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "count",
+      "end",
+      "icon",
+      "label",
+      "link",
+    ],
     "slots": [
       "",
       "end",
@@ -2197,6 +2376,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "parts": [
       "control",
+      "error",
+      "field",
+      "hint",
+      "label",
     ],
     "slots": [],
   },
@@ -2228,7 +2411,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [
       "goTo",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "page",
+    ],
     "slots": [],
   },
   "pm-phone-input": {
@@ -2269,6 +2455,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "parts": [
       "control",
       "country",
+      "error",
+      "field",
+      "hint",
+      "label",
       "popup",
     ],
     "slots": [],
@@ -2308,7 +2498,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "cell",
+      "error",
+      "field",
+      "group",
+      "hint",
+      "label",
+      "separator",
+    ],
     "slots": [],
   },
   "pm-popover": {
@@ -2355,7 +2553,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-pull-refresh": {
@@ -2378,6 +2578,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "refresh",
     ],
     "parts": [
+      "base",
       "indicator",
     ],
     "slots": [
@@ -2402,7 +2603,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [
       "toSvg",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "caption",
+      "svg",
+    ],
     "slots": [
       "",
     ],
@@ -2450,7 +2655,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [],
   },
   "pm-range-slider": {
@@ -2487,7 +2697,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "thumb-high",
+      "thumb-low",
+    ],
     "slots": [],
   },
   "pm-rating": {
@@ -2519,7 +2737,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "star",
+    ],
     "slots": [],
   },
   "pm-relative-time": {
@@ -2539,7 +2763,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-result": {
@@ -2651,7 +2877,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -2684,7 +2912,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "scroll-button",
+    ],
     "slots": [
       "",
     ],
@@ -2734,7 +2968,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+    ],
     "slots": [],
   },
   "pm-share-button": {
@@ -2797,7 +3038,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toDataURL",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "canvas",
+      "clear",
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [],
   },
   "pm-skeleton": {
@@ -2815,7 +3064,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-slider": {
@@ -2854,7 +3105,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "marks",
+    ],
     "slots": [],
   },
   "pm-sortable": {
@@ -2885,7 +3143,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-spinner": {
@@ -2901,7 +3161,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-splitter": {
@@ -2925,7 +3187,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "pm-resize",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "end",
+      "separator",
+      "start",
+    ],
     "slots": [
       "end",
       "start",
@@ -2951,7 +3218,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "delta",
+      "label",
+      "value",
+    ],
     "slots": [
       "",
       "icon",
@@ -2972,6 +3244,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "events": [],
     "methods": [],
     "parts": [
+      "base",
       "dot",
     ],
     "slots": [
@@ -2994,7 +3267,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "description",
+      "label",
+      "marker",
+    ],
     "slots": [
       "icon",
     ],
@@ -3016,7 +3294,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "pm-change",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -3051,7 +3331,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [
       "",
     ],
@@ -3110,7 +3396,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "pm-sort",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "scroll",
+    ],
     "slots": [
       "empty",
     ],
@@ -3138,7 +3427,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "close",
       "select",
     ],
-    "parts": [],
+    "parts": [
+      "panels",
+      "scroll-button",
+      "tablist",
+    ],
     "slots": [],
   },
   "pm-tag": {
@@ -3165,6 +3458,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [],
     "parts": [
       "base",
+      "remove",
     ],
     "slots": [
       "",
@@ -3206,7 +3500,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "counter",
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [],
   },
   "pm-theme-settings": {
@@ -3227,7 +3528,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "set",
       "tune",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "reset",
+      "select",
+      "slider",
+    ],
     "slots": [],
   },
   "pm-theme-switch": {
@@ -3248,7 +3554,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "pm-change",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-time-picker": {
@@ -3294,7 +3602,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toggle",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+      "trigger",
+    ],
     "slots": [],
   },
   "pm-timeline": {
@@ -3309,7 +3625,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -3329,7 +3647,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "content",
+      "dot",
+      "heading",
+    ],
     "slots": [
       "",
       "icon",
@@ -3402,7 +3725,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "pm-change",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -3437,7 +3762,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+    ],
     "slots": [
       "",
     ],
@@ -3543,7 +3873,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "pane",
+    ],
     "slots": [],
   },
   "pm-tree": {
@@ -3579,7 +3916,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "setChecked",
       "visibleItems",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -3611,7 +3950,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "focus",
       "toggle",
     ],
-    "parts": [],
+    "parts": [
+      "checkbox",
+      "group",
+      "label",
+      "row",
+      "toggle",
+    ],
     "slots": [
       "",
       "end",
@@ -3654,7 +3999,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+    ],
     "slots": [],
   },
   "pm-typewriter": {
@@ -3709,7 +4061,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [
       "scrollToIndex",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "row",
+    ],
     "slots": [],
   },
   "pm-wizard": {

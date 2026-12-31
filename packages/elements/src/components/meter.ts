@@ -14,6 +14,8 @@ import meterCss from '../styles/meter';
  * next to it, red furthest away. Without them it uses the `tone`. `segments` splits the bar into equal steps.
  * @tag pm-meter
  * @slot - Text under the bar (a hint or legend).
+ * @csspart track - The whole bar.
+ * @csspart fill - The filled part of the bar.
  * @example <pm-meter label="Storage" value="72" max="100" low="60" high="85" optimum="20" value-text="72 GB of 100 GB"></pm-meter>
  */
 export class PmMeter extends PmElement {

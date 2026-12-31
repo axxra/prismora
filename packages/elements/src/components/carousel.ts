@@ -33,6 +33,12 @@ export interface PmCarouselEvents { 'pm-change': { index: number }; 'pm-toggle':
  * @slot - Slides (any elements).
  * @fires pm-change - Active slide changed.
  * @fires pm-toggle - Autoplay was paused or resumed (`paused`).
+ * @csspart track - The row of slides, which scrolls.
+ * @csspart bar - The row under the slides, with the dots and the pause button.
+ * @csspart dots - The dots, one for each page.
+ * @csspart prev - The button to the slide before.
+ * @csspart next - The button to the next slide.
+ * @csspart pause - The button that stops and starts the slides that move by themselves.
  * @example <pm-carousel label="Featured" per-view="1"><img src="a.jpg" alt="…"><img src="b.jpg" alt="…"></pm-carousel>
  */
 export class PmCarousel extends PmElement<PmCarouselEvents> {

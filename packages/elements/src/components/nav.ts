@@ -49,6 +49,7 @@ const onSheet = ({ currentTarget: sheet }: Event) => {
  * @attr {boolean} mobile - Native mobile patterns on phones (inherits from ancestors; `mobile="false"` opts out).
  * @tag pm-nav
  * @slot - `pm-nav-group` and/or `pm-nav-item` elements.
+ * @csspart more - The "More" button of the bar on a phone.
  * @example <pm-nav label="Main"><pm-nav-item href="/" label="Home" current></pm-nav-item><pm-nav-item href="/inbox" label="Inbox"></pm-nav-item></pm-nav>
  */
 export class PmNav extends PmElement {
@@ -253,6 +254,8 @@ export interface PmNavItemEvents { 'pm-toggle': { expanded: boolean } }
  * @slot end - Trailing badge or content (the `count` pill comes first).
  * @slot - Child `pm-nav-item` elements (makes this a collapsible parent).
  * @fires pm-toggle - Before a parent opens or closes (cancelable). `detail.expanded` is the new state.
+ * @csspart link - The link, or the button that opens the items under it.
+ * @csspart count - The count beside the label.
  * @example <pm-nav-item href="/inbox" label="Inbox"><pm-icon slot="icon" name="inbox"></pm-icon><pm-badge slot="end">4</pm-badge></pm-nav-item>
  */
 export class PmNavItem extends PmElement<PmNavItemEvents> {

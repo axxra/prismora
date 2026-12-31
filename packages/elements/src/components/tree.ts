@@ -368,6 +368,10 @@ type ItemSignals = Pick<PmTreeEvents, 'pm-load'> & { 'pm-tree-activate': { item:
  * @slot end - Trailing content (count, badge, actions). An element marked `data-reveal` (an item's "more" button) shows
  * while the row is hovered or the item or the element has focus, and always where there is no hover (touch).
  * @fires pm-toggle - Before a branch expands or collapses (cancelable). `detail.expanded` is the new state.
+ * @csspart row - The row: the arrow, the checkbox and the label.
+ * @csspart toggle - The arrow that opens the items under it.
+ * @csspart checkbox - The checkbox (in a tree with several choices).
+ * @csspart group - The box around the items under it.
  * @example <pm-tree-item label="Documents" expanded><pm-tree-item label="Report.pdf"></pm-tree-item></pm-tree-item>
  */
 export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {

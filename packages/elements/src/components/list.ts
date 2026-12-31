@@ -75,6 +75,9 @@ export interface PmListItemEvents {
  * @slot - Extra content under the description.
  * @slot end - Trailing meta, badge or actions.
  * @fires pm-select - An interactive row was activated.
+ * @csspart swipe - The box around a row with swipe actions, which hides what is beside the row.
+ * @csspart actions-start - The actions at the start of the row, seen while it is pulled aside.
+ * @csspart actions-end - The actions at the end of the row, seen while it is pulled aside.
  * @example <pm-list-item heading="Notifications" description="Email and push"><pm-switch slot="end" label="Notifications" hide-label></pm-switch></pm-list-item>
  */
 export class PmListItem extends PmElement<PmListItemEvents> {

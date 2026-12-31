@@ -32,6 +32,9 @@ const widestOf = (srcset = '') => Math.max(0, ...Array.from(srcset.matchAll(/\s(
  * @slot fallback - Shown when the image cannot load (default: the alt text).
  * @fires pm-load - The image loaded. Like the `load` of an `<img>` it does not bubble: listen on the element.
  * @fires pm-error - The image failed to load. It does not bubble.
+ * @csspart img - The `<img>`.
+ * @csspart fallback - What stands in the place of a picture that did not load.
+ * @csspart zoom - The button over the picture that shows it larger.
  * @example <pm-image src="/photos/desk.jpg" alt="A desk with a laptop" ratio="16/9" zoomable></pm-image>
  */
 export class PmImage extends PmElement<PmImageEvents> {

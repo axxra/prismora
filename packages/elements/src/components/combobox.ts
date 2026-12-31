@@ -88,6 +88,8 @@ export interface PmComboboxEvents extends PmFormControlEvents, TransitionEvents 
  * @fires pm-close-start - The list is closing: still on screen while its exit runs.
  * @fires pm-close-end - The list has closed, after its exit transition.
  * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its list opens and closes (default scale, from the field; a phone sheet slides up).
+ * @csspart box - The box around the chosen tags and the field.
+ * @csspart tag - A chosen value (with `multiple`).
  * @example <pm-combobox label="Country" placeholder="Search…"><option value="de">Germany</option><option value="fr">France</option><option value="jp">Japan</option></pm-combobox>
  */
 export class PmCombobox extends PmFormControl<PmComboboxEvents> {

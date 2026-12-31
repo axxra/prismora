@@ -14,6 +14,7 @@ export interface PmRatingEvents { 'pm-change': { value: number } }
  * Star rating. Radio-group keyboard behaviour; form-associated; `readonly` for display.
  * @tag pm-rating
  * @fires pm-change - Value changed.
+ * @csspart star - One star.
  * @example <pm-rating label="Rate this product" value="4"></pm-rating>
  */
 export class PmRating extends PmFieldElement<PmRatingEvents> {

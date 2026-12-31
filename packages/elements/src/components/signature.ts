@@ -25,6 +25,7 @@ export interface PmSignatureEvents { 'pm-change': { empty: boolean } }
  * users cannot draw, so offer a typed-name alternative next to it when a signature is required.
  * @tag pm-signature
  * @fires pm-change - A stroke was finished or the pad was cleared.
+ * @csspart canvas - The area that is drawn on.
  * @example <pm-signature label="Signature" name="signature" required></pm-signature>
  */
 export class PmSignature extends PmFieldElement<PmSignatureEvents> {

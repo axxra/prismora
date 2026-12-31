@@ -81,6 +81,9 @@ const croppable = (f: File) => f.type.startsWith('image/') && f.type !== 'image/
  * @fires pm-change - Files added or removed.
  * @fires pm-reject - A file was refused: wrong type, too large, more files than allowed, or (`unreadable`) a picture for the crop step that the browser cannot open.
  * @fires pm-crop - A picture was cropped: the cropped `file` and the `original`.
+ * @csspart dropzone - The area that files are dropped on; a press opens the file dialog.
+ * @csspart list - The list of the chosen files.
+ * @csspart file - One file in the list.
  * @example <pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880"></pm-file-upload>
  * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its crop dialog opens and closes (default scale).
  */

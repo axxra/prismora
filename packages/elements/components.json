@@ -202,7 +202,12 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [
         "PmAccordionItemEvents"
@@ -397,12 +402,12 @@
           "description": "The `<details>` element."
         },
         {
-          "name": "summary",
-          "description": "The row that opens and closes the item."
-        },
-        {
           "name": "content",
           "description": "The content that opens."
+        },
+        {
+          "name": "summary",
+          "description": "The row that opens and closes the item."
         }
       ],
       "methods": [],
@@ -747,7 +752,20 @@
           "description": "Trailing actions."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "body",
+          "description": "The box around the content."
+        },
+        {
+          "name": "title",
+          "description": "The heading."
+        }
+      ],
       "methods": [],
       "types": [
         "PmAlertEvents"
@@ -1179,20 +1197,20 @@
       ],
       "parts": [
         {
-          "name": "base",
-          "description": "The bar."
+          "name": "back",
+          "description": "The back button."
         },
         {
-          "name": "title",
-          "description": "The title in the bar."
+          "name": "base",
+          "description": "The bar."
         },
         {
           "name": "nav-toggle",
           "description": "The menu button."
         },
         {
-          "name": "back",
-          "description": "The back button."
+          "name": "title",
+          "description": "The title in the bar."
         }
       ],
       "methods": [],
@@ -1355,7 +1373,16 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "status",
+          "description": "The status."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -1498,7 +1525,16 @@
           "description": "`pm-avatar` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "overflow",
+          "description": "The \"+3\" at the end, for those that are not shown (with `max`)."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -1646,7 +1682,12 @@
           "description": "Custom icon or text."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -1785,7 +1826,12 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -1995,7 +2041,16 @@
           "description": "Buttons after the message."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "body",
+          "description": "The box around the content."
+        }
+      ],
       "methods": [
         "hide",
         "show"
@@ -2368,7 +2423,12 @@
           "description": "`pm-breadcrumb-item` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -2498,7 +2558,12 @@
           "description": "Label."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "link",
+          "description": "The link, or the text of the current page."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -2656,12 +2721,12 @@
           "description": "The bar."
         },
         {
-          "name": "count",
-          "description": "The \"3 selected\" text."
-        },
-        {
           "name": "clear",
           "description": "The clear button."
+        },
+        {
+          "name": "count",
+          "description": "The \"3 selected\" text."
         }
       ],
       "methods": [
@@ -3049,7 +3114,12 @@
           "description": "`pm-button` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": []
@@ -3231,7 +3301,12 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [
         "showDate"
       ],
@@ -3406,28 +3481,28 @@
           "description": "The card container."
         },
         {
-          "name": "media",
-          "description": "The box around the media."
-        },
-        {
-          "name": "header",
-          "description": "The header."
-        },
-        {
-          "name": "title",
-          "description": "The heading text."
+          "name": "body",
+          "description": "The body: the part that scrolls in a card with a limited height."
         },
         {
           "name": "description",
           "description": "The description text."
         },
         {
-          "name": "body",
-          "description": "The body: the part that scrolls in a card with a limited height."
-        },
-        {
           "name": "footer",
           "description": "The footer."
+        },
+        {
+          "name": "header",
+          "description": "The header."
+        },
+        {
+          "name": "media",
+          "description": "The box around the media."
+        },
+        {
+          "name": "title",
+          "description": "The heading text."
         }
       ],
       "methods": [],
@@ -3640,7 +3715,36 @@
           "description": "Slides (any elements)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "bar",
+          "description": "The row under the slides, with the dots and the pause button."
+        },
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "dots",
+          "description": "The dots, one for each page."
+        },
+        {
+          "name": "next",
+          "description": "The button to the next slide."
+        },
+        {
+          "name": "pause",
+          "description": "The button that stops and starts the slides that move by themselves."
+        },
+        {
+          "name": "prev",
+          "description": "The button to the slide before."
+        },
+        {
+          "name": "track",
+          "description": "The row of slides, which scrolls."
+        }
+      ],
       "methods": [
         "play",
         "stop",
@@ -3889,7 +3993,32 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        }
+      ],
       "methods": [
         "clear",
         "focus",
@@ -4119,7 +4248,24 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "legend",
+          "description": "The names and colours of the series."
+        },
+        {
+          "name": "plot",
+          "description": "The box around the drawing (focusable, it takes the arrow keys)."
+        },
+        {
+          "name": "tooltip",
+          "description": "The box with the values of the point under the pointer."
+        }
+      ],
       "methods": [],
       "types": [
         "PmChartEvents",
@@ -4248,7 +4394,12 @@
           "description": "`<pm-chat-message>` elements (and `.pm-chat-day` date separators)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [
         "scrollToLatest"
       ],
@@ -4428,7 +4579,20 @@
           "description": "Buttons under the message (copy, retry, feedback)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "bubble",
+          "description": "The box around the message."
+        },
+        {
+          "name": "status",
+          "description": "The status."
+        }
+      ],
       "methods": [],
       "types": [
         "PmComposerEvents",
@@ -4643,7 +4807,28 @@
           "description": "Label text."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -4882,7 +5067,24 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -5149,7 +5351,36 @@
           "description": "Buttons of your own in the bar, before Wrap and Copy (run, open in a playground)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "actions",
+          "description": "The row of buttons."
+        },
+        {
+          "name": "bar",
+          "description": "The bar over the code: the file name or language and the buttons."
+        },
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "copy",
+          "description": "The copy button."
+        },
+        {
+          "name": "pre",
+          "description": "The `<pre>` with the code."
+        },
+        {
+          "name": "switch",
+          "description": "The buttons that change between variants of the code."
+        },
+        {
+          "name": "wrap",
+          "description": "The button that breaks long lines."
+        }
+      ],
       "methods": [
         "choose",
         "copy"
@@ -5374,12 +5605,12 @@
       ],
       "parts": [
         {
-          "name": "trigger",
-          "description": "The button."
-        },
-        {
           "name": "content",
           "description": "The part that opens."
+        },
+        {
+          "name": "trigger",
+          "description": "The button."
         }
       ],
       "methods": [
@@ -5654,7 +5885,44 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "area",
+          "description": "The square in which saturation and brightness are picked."
+        },
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "panel",
+          "description": "What is in the panel: the area, the sliders and the swatches."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        },
+        {
+          "name": "trigger",
+          "description": "The swatch that opens the panel."
+        }
+      ],
       "methods": [
         "show",
         "hide",
@@ -6043,7 +6311,40 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "box",
+          "description": "The box around the chosen tags and the field."
+        },
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        },
+        {
+          "name": "tag",
+          "description": "A chosen value (with `multiple`)."
+        }
+      ],
       "methods": [
         "search",
         "checkValidity",
@@ -6395,36 +6696,36 @@
       "slots": [],
       "parts": [
         {
+          "name": "badge",
+          "description": "An item's badge."
+        },
+        {
           "name": "dialog",
           "description": "The palette's dialog."
-        },
-        {
-          "name": "input",
-          "description": "The search field."
-        },
-        {
-          "name": "icon",
-          "description": "An item's icon before its text."
-        },
-        {
-          "name": "image",
-          "description": "An item's image or avatar."
         },
         {
           "name": "group",
           "description": "An item's group over its label (`group-display=\"inline\"`)."
         },
         {
-          "name": "badge",
-          "description": "An item's badge."
-        },
-        {
-          "name": "meta",
-          "description": "An item's muted text at the end of its row."
+          "name": "icon",
+          "description": "An item's icon before its text."
         },
         {
           "name": "icon-end",
           "description": "An item's icon at the end of its row."
+        },
+        {
+          "name": "image",
+          "description": "An item's image or avatar."
+        },
+        {
+          "name": "input",
+          "description": "The search field."
+        },
+        {
+          "name": "meta",
+          "description": "An item's muted text at the end of its row."
         }
       ],
       "methods": [
@@ -6952,8 +7253,24 @@
       ],
       "parts": [
         {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "input",
+          "description": "The text field."
+        },
+        {
           "name": "mentions",
           "description": "The list of people that opens on `@`."
+        },
+        {
+          "name": "send",
+          "description": "The button that sends."
+        },
+        {
+          "name": "stop",
+          "description": "The button that stops an answer that is being written."
         }
       ],
       "methods": [],
@@ -7508,7 +7825,12 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [
         "copy"
       ],
@@ -7674,7 +7996,12 @@
           "description": "Shown instead of the numbers once the time has passed."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [
         "PmCountdownEvents"
@@ -8149,7 +8476,32 @@
           "description": "Extra content in the toolbar (filters, bulk actions)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "footer",
+          "description": "The row under the table: the count and the pages."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        },
+        {
+          "name": "scroll",
+          "description": "The part that scrolls."
+        },
+        {
+          "name": "toolbar",
+          "description": "The row over the table: search, filters and the menu of the columns."
+        }
+      ],
       "methods": [
         "reload",
         "resetColumns",
@@ -8487,7 +8839,36 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        },
+        {
+          "name": "trigger",
+          "description": "The button that opens the panel."
+        }
+      ],
       "methods": [
         "show",
         "hide",
@@ -8626,7 +9007,20 @@
           "description": "Rich label, instead of the `label` attribute."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "value",
+          "description": "The value."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": []
@@ -8759,7 +9153,12 @@
           "description": "`<pm-description-item>` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -9014,24 +9413,24 @@
       ],
       "parts": [
         {
-          "name": "dialog",
-          "description": "The native `<dialog>` box (size, padding, background)."
-        },
-        {
-          "name": "title",
-          "description": "The heading."
+          "name": "body",
+          "description": "The body: the part that scrolls."
         },
         {
           "name": "close",
           "description": "The close button."
         },
         {
-          "name": "body",
-          "description": "The body: the part that scrolls."
+          "name": "dialog",
+          "description": "The native `<dialog>` box (size, padding, background)."
         },
         {
           "name": "footer",
           "description": "The footer."
+        },
+        {
+          "name": "title",
+          "description": "The heading."
         }
       ],
       "methods": [
@@ -9169,7 +9568,12 @@
           "description": "Optional label, e.g. \"or\"."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -9437,24 +9841,24 @@
       ],
       "parts": [
         {
-          "name": "dialog",
-          "description": "The native `<dialog>` box (size, padding, background)."
-        },
-        {
-          "name": "title",
-          "description": "The heading."
+          "name": "body",
+          "description": "The body: the part that scrolls."
         },
         {
           "name": "close",
           "description": "The close button."
         },
         {
-          "name": "body",
-          "description": "The body: the part that scrolls."
+          "name": "dialog",
+          "description": "The native `<dialog>` box (size, padding, background)."
         },
         {
           "name": "footer",
           "description": "The footer."
+        },
+        {
+          "name": "title",
+          "description": "The heading."
         }
       ],
       "methods": [
@@ -9808,7 +10212,28 @@
           "description": "Actions (buttons)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "actions",
+          "description": "The row of buttons."
+        },
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "description",
+          "description": "The description text."
+        },
+        {
+          "name": "heading",
+          "description": "The heading."
+        },
+        {
+          "name": "icon",
+          "description": "The box around the icon."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -10020,12 +10445,12 @@
       ],
       "parts": [
         {
-          "name": "button",
-          "description": "The main button."
-        },
-        {
           "name": "actions",
           "description": "The list of actions."
+        },
+        {
+          "name": "button",
+          "description": "The main button."
         }
       ],
       "methods": [
@@ -10295,6 +10720,30 @@
         {
           "name": "crop",
           "description": "The crop dialog."
+        },
+        {
+          "name": "dropzone",
+          "description": "The area that files are dropped on; a press opens the file dialog."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "file",
+          "description": "One file in the list."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "list",
+          "description": "The list of the chosen files."
         }
       ],
       "methods": [
@@ -10496,12 +10945,12 @@
           "description": "The row."
         },
         {
-          "name": "search",
-          "description": "The search field."
-        },
-        {
           "name": "clear",
           "description": "The \"Clear all\" button."
+        },
+        {
+          "name": "search",
+          "description": "The search field."
         }
       ],
       "methods": [
@@ -10728,7 +11177,12 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -11084,7 +11538,24 @@
           "description": "Shown when the image cannot load (default: the alt text)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "fallback",
+          "description": "What stands in the place of a picture that did not load."
+        },
+        {
+          "name": "img",
+          "description": "The `<img>`."
+        },
+        {
+          "name": "zoom",
+          "description": "The button over the picture that shows it larger."
+        }
+      ],
       "methods": [],
       "types": [
         "PmImageEvents"
@@ -11808,12 +12279,40 @@
       ],
       "parts": [
         {
+          "name": "clear",
+          "description": "The button that empties it."
+        },
+        {
           "name": "control",
           "description": "The native input."
         },
         {
           "name": "counter",
           "description": "Character counter (with `show-count`)."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "password-toggle",
+          "description": "The button that shows and hides the password."
+        },
+        {
+          "name": "strength",
+          "description": "The bars and the word for how strong the password is."
         }
       ],
       "methods": [
@@ -12007,12 +12506,12 @@
           "description": "The scrolling row of columns."
         },
         {
-          "name": "column",
-          "description": "A column."
-        },
-        {
           "name": "card",
           "description": "A card."
+        },
+        {
+          "name": "column",
+          "description": "A column."
         }
       ],
       "methods": [
@@ -12149,7 +12648,12 @@
           "description": "Key label, e.g. ⌘ or Ctrl."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -12287,7 +12791,12 @@
           "description": "`pm-list-item` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [
         "PmListItemEvents"
@@ -12514,8 +13023,40 @@
       ],
       "parts": [
         {
+          "name": "actions-end",
+          "description": "The actions at the end of the row, seen while it is pulled aside."
+        },
+        {
+          "name": "actions-start",
+          "description": "The actions at the start of the row, seen while it is pulled aside."
+        },
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "description",
+          "description": "The description text."
+        },
+        {
+          "name": "end",
+          "description": "The box around the `end` slot."
+        },
+        {
+          "name": "heading",
+          "description": "The heading."
+        },
+        {
           "name": "more",
           "description": "The \"…\" button of a row with swipe actions."
+        },
+        {
+          "name": "start",
+          "description": "The box around the `start` slot."
+        },
+        {
+          "name": "swipe",
+          "description": "The box around a row with swipe actions, which hides what is beside the row."
         }
       ],
       "methods": [
@@ -13183,7 +13724,28 @@
           "description": "Text under the bar (a hint or legend)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "fill",
+          "description": "The filled part of the bar."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "track",
+          "description": "The whole bar."
+        },
+        {
+          "name": "value",
+          "description": "The value."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -13365,7 +13927,16 @@
           "description": "`pm-nav-group` and/or `pm-nav-item` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "more",
+          "description": "The \"More\" button of the bar on a phone."
+        }
+      ],
       "methods": [
         "syncCurrent"
       ],
@@ -13536,6 +14107,10 @@
       ],
       "parts": [
         {
+          "name": "clear",
+          "description": "The button that empties the field when nothing matches."
+        },
+        {
           "name": "controls",
           "description": "The field and the status line together, above the links (to keep them in sight as the links scroll)."
         },
@@ -13546,10 +14121,6 @@
         {
           "name": "status",
           "description": "The line under the field that says how many links are left."
-        },
-        {
-          "name": "clear",
-          "description": "The button that empties the field when nothing matches."
         }
       ],
       "methods": [
@@ -13680,7 +14251,16 @@
           "description": "`pm-nav-item` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "heading",
+          "description": "The heading."
+        }
+      ],
       "methods": [],
       "types": [
         "NavPresentation",
@@ -13881,7 +14461,32 @@
           "description": "Child `pm-nav-item` elements (makes this a collapsible parent)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "count",
+          "description": "The count beside the label."
+        },
+        {
+          "name": "end",
+          "description": "The box around the `end` slot."
+        },
+        {
+          "name": "icon",
+          "description": "The box around the icon."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "link",
+          "description": "The link, or the button that opens the items under it."
+        }
+      ],
       "methods": [
         "focus",
         "activate"
@@ -14085,20 +14690,20 @@
       ],
       "parts": [
         {
-          "name": "trigger",
-          "description": "The bell button."
-        },
-        {
           "name": "badge",
           "description": "The unread count on the bell."
+        },
+        {
+          "name": "item",
+          "description": "One notification."
         },
         {
           "name": "panel",
           "description": "The panel."
         },
         {
-          "name": "item",
-          "description": "One notification."
+          "name": "trigger",
+          "description": "The bell button."
         }
       ],
       "methods": [
@@ -14366,6 +14971,22 @@
         {
           "name": "control",
           "description": "The native input."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
         }
       ],
       "methods": [
@@ -14590,7 +15211,16 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "page",
+          "description": "A page button, and the buttons to the page before and the next one."
+        }
+      ],
       "methods": [
         "goTo"
       ],
@@ -14851,6 +15481,22 @@
           "description": "The country button."
         },
         {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
           "name": "popup",
           "description": "The list of countries."
         }
@@ -15102,7 +15748,36 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "cell",
+          "description": "The box of one character."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "group",
+          "description": "The row of boxes."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "separator",
+          "description": "The mark between two groups of boxes."
+        }
+      ],
       "methods": [
         "focus",
         "checkValidity",
@@ -15461,7 +16136,12 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -15614,6 +16294,10 @@
         }
       ],
       "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
         {
           "name": "indicator",
           "description": "The circle with the arrow or spinner."
@@ -15780,7 +16464,20 @@
           "description": "Caption under the code."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "caption",
+          "description": "The text under the code."
+        },
+        {
+          "name": "svg",
+          "description": "The `<svg>` with the code."
+        }
+      ],
       "methods": [
         "toSvg"
       ],
@@ -16038,7 +16735,24 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -16275,7 +16989,36 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "thumb-high",
+          "description": "The native slider of the higher value."
+        },
+        {
+          "name": "thumb-low",
+          "description": "The native slider of the lower value."
+        }
+      ],
       "methods": [
         "focus",
         "checkValidity",
@@ -16481,7 +17224,28 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "star",
+          "description": "One star."
+        }
+      ],
       "methods": [
         "focus",
         "checkValidity",
@@ -16659,7 +17423,12 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -16830,20 +17599,20 @@
       ],
       "parts": [
         {
-          "name": "base",
-          "description": "The block."
-        },
-        {
-          "name": "icon",
-          "description": "The icon circle."
-        },
-        {
           "name": "actions",
           "description": "The row of actions (drawn only when there are any)."
         },
         {
+          "name": "base",
+          "description": "The block."
+        },
+        {
           "name": "extra",
           "description": "The details under the actions (drawn only when there are any)."
+        },
+        {
+          "name": "icon",
+          "description": "The icon circle."
         }
       ],
       "methods": [],
@@ -17049,12 +17818,12 @@
       "slots": [],
       "parts": [
         {
-          "name": "base",
-          "description": "The whole calendar."
-        },
-        {
           "name": "bar",
           "description": "The row with Today, previous/next and the view switch."
+        },
+        {
+          "name": "base",
+          "description": "The whole calendar."
         },
         {
           "name": "day",
@@ -17240,16 +18009,16 @@
       ],
       "parts": [
         {
-          "name": "frame",
-          "description": "The box around the scrolling part, which holds the edge shadows."
+          "name": "arrow",
+          "description": "The buttons at each side that move a row (with `arrows`)."
         },
         {
           "name": "base",
           "description": "The scrolling part."
         },
         {
-          "name": "arrow",
-          "description": "The buttons at each side that move a row (with `arrows`)."
+          "name": "frame",
+          "description": "The box around the scrolling part, which holds the edge shadows."
         }
       ],
       "methods": [
@@ -17394,7 +18163,12 @@
           "description": "Label (text and/or icon)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [
         "PmSegmentedEvents"
@@ -17593,7 +18367,28 @@
           "description": "`pm-segment` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "scroll-button",
+          "description": "The arrow at each end of a row that is too long."
+        }
+      ],
       "methods": [
         "focus",
         "checkValidity",
@@ -17906,7 +18701,32 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        }
+      ],
       "methods": [
         "reload",
         "checkValidity",
@@ -18314,7 +19134,36 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "canvas",
+          "description": "The area that is drawn on."
+        },
+        {
+          "name": "clear",
+          "description": "The button that empties it."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
       "methods": [
         "clear",
         "toDataURL",
@@ -18465,7 +19314,12 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -18710,7 +19564,32 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "marks",
+          "description": "The row of marks under the track."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -18900,7 +19779,12 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -19031,7 +19915,12 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -19221,7 +20110,24 @@
           "description": "Second pane."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "end",
+          "description": "The box around the `end` slot."
+        },
+        {
+          "name": "separator",
+          "description": "The bar between the panes, which is dragged."
+        },
+        {
+          "name": "start",
+          "description": "The box around the `start` slot."
+        }
+      ],
       "methods": [],
       "types": [
         "PmSplitterEvents"
@@ -19415,7 +20321,24 @@
           "description": "Extra footer content (sparkline, link)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "delta",
+          "description": "The change, with its arrow."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "value",
+          "description": "The value."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -19559,6 +20482,10 @@
         }
       ],
       "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
         {
           "name": "dot",
           "description": "The dot."
@@ -19719,7 +20646,24 @@
           "description": "Replaces the number in the marker."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "description",
+          "description": "The description text."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "marker",
+          "description": "The circle with the number, tick or icon."
+        }
+      ],
       "methods": [],
       "types": [
         "PmStepsEvents"
@@ -19877,7 +20821,12 @@
           "description": "`pm-step` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [
         "PmStepsEvents"
@@ -20091,7 +21040,28 @@
           "description": "Label text."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -20172,12 +21142,12 @@
       ],
       "parts": [
         {
-          "name": "count",
-          "description": "The count badge."
-        },
-        {
           "name": "close",
           "description": "The close button."
+        },
+        {
+          "name": "count",
+          "description": "The count badge."
         }
       ],
       "methods": [],
@@ -20412,7 +21382,16 @@
           "description": "Content when there are no rows."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "scroll",
+          "description": "The part that scrolls."
+        }
+      ],
       "methods": [],
       "types": [
         "PmTableEvents",
@@ -20596,7 +21575,20 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "panels",
+          "description": "The box around the open panel."
+        },
+        {
+          "name": "scroll-button",
+          "description": "The arrow at each end of a row that is too long."
+        },
+        {
+          "name": "tablist",
+          "description": "The row of tabs."
+        }
+      ],
       "methods": [
         "close",
         "select"
@@ -20802,6 +21794,10 @@
         {
           "name": "base",
           "description": "The tag."
+        },
+        {
+          "name": "remove",
+          "description": "The button that removes it."
         }
       ],
       "methods": [],
@@ -21042,7 +22038,32 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "counter",
+          "description": "The character counter (with `show-count`)."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -21184,7 +22205,24 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "reset",
+          "description": "The button that goes back to the defaults."
+        },
+        {
+          "name": "select",
+          "description": "Every select. The second name of each is what it sets (`part=\"select surface\"`)."
+        },
+        {
+          "name": "slider",
+          "description": "Every slider. The second name of each is its token without `--pm-` (`part=\"slider radius\"`)."
+        }
+      ],
       "methods": [
         "set",
         "tune",
@@ -21357,7 +22395,12 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [
         "ThemeSwitchController",
@@ -21636,7 +22679,36 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        },
+        {
+          "name": "trigger",
+          "description": "The button that opens the panel."
+        }
+      ],
       "methods": [
         "show",
         "hide",
@@ -21771,7 +22843,12 @@
           "description": "`pm-timeline-item` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -21917,7 +22994,24 @@
           "description": "Icon inside the dot."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "content",
+          "description": "The box around the content."
+        },
+        {
+          "name": "dot",
+          "description": "The mark on the line."
+        },
+        {
+          "name": "heading",
+          "description": "The heading."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -22222,12 +23316,12 @@
       ],
       "parts": [
         {
-          "name": "toggle",
-          "description": "The disclosure's button (with `collapse`)."
-        },
-        {
           "name": "list",
           "description": "The box of the links, which draws the indicator."
+        },
+        {
+          "name": "toggle",
+          "description": "The disclosure's button (with `collapse`)."
         }
       ],
       "methods": [
@@ -22408,7 +23502,12 @@
           "description": "Label (text and/or icon). Icon-only toggles need `label`."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [],
       "types": [
         "PmToggleGroupEvents",
@@ -22636,7 +23735,24 @@
           "description": "`pm-toggle` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        }
+      ],
       "methods": [
         "focus",
         "checkValidity",
@@ -23290,7 +24406,32 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "pane",
+          "description": "One of the two lists, with its head."
+        }
+      ],
       "methods": [
         "move",
         "focus",
@@ -23531,7 +24672,12 @@
           "description": "`pm-tree-item` elements (nest them for children)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
       "methods": [
         "setChecked",
         "appendItems",
@@ -23744,7 +24890,28 @@
           "description": "Trailing content (count, badge, actions). An element marked `data-reveal` (an item's \"more\" button) shows while the row is hovered or the item or the element has focus, and always where there is no hover (touch)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "checkbox",
+          "description": "The checkbox (in a tree with several choices)."
+        },
+        {
+          "name": "group",
+          "description": "The box around the items under it."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "row",
+          "description": "The row: the arrow, the checkbox and the label."
+        },
+        {
+          "name": "toggle",
+          "description": "The arrow that opens the items under it."
+        }
+      ],
       "methods": [
         "childItems",
         "toggle",
@@ -24007,7 +25174,32 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        }
+      ],
       "methods": [
         "focus",
         "checkValidity",
@@ -24377,7 +25569,16 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "row",
+          "description": "One row."
+        }
+      ],
       "methods": [
         "scrollToIndex"
       ],
@@ -24542,20 +25743,20 @@
           "description": "The whole wizard."
         },
         {
-          "name": "steps",
-          "description": "The step indicator (`<pm-steps>`)."
-        },
-        {
           "name": "body",
           "description": "The current step: its count, title and fields."
         },
         {
-          "name": "title",
-          "description": "The current step's title."
-        },
-        {
           "name": "footer",
           "description": "The row of buttons."
+        },
+        {
+          "name": "steps",
+          "description": "The step indicator (`<pm-steps>`)."
+        },
+        {
+          "name": "title",
+          "description": "The current step's title."
         }
       ],
       "methods": [

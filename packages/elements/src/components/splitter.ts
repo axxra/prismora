@@ -22,6 +22,7 @@ export interface PmSplitterEvents { 'pm-resize': { position: number } }
  * @attr {'start' | 'end'} collapse - The pane folded away; the other fills the box.
  * @attr {boolean} flush - No border or background of its own.
  * @fires pm-resize - Position changed. `detail.position` is the percent of the first pane.
+ * @csspart separator - The bar between the panes, which is dragged.
  * @example <pm-splitter position="30" label="Sidebar"><nav slot="start">…</nav><main slot="end">…</main></pm-splitter>
  */
 export class PmSplitter extends PmElement<PmSplitterEvents> {

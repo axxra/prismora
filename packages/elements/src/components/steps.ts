@@ -143,6 +143,7 @@ type StepSignals = { 'pm-step-click': { index: number } };
  * One step in a `<pm-steps>` progress indicator.
  * @tag pm-step
  * @slot icon - Replaces the number in the marker.
+ * @csspart marker - The circle with the number, tick or icon.
  * @example <pm-step label="Shipping" description="Address and method"></pm-step>
  */
 export class PmStep extends PmElement<StepSignals> {

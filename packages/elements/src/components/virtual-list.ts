@@ -32,6 +32,7 @@ const VIEW = 320;
  * @tag pm-virtual-list
  * @fires pm-end - The end of the list is in view: load more. Once for the items that are there, also when they do not fill the list, and again when the reader comes back to the end. `detail.count` is how many items there are.
  * @fires pm-select - A row was activated by click or Enter.
+ * @csspart row - One row.
  * @example <pm-virtual-list label="Log lines" item-height="36"></pm-virtual-list>
  */
 export class PmVirtualList extends PmElement<PmVirtualListEvents> {

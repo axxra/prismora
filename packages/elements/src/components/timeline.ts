@@ -32,6 +32,8 @@ export class PmTimeline extends PmElement {
  * @tag pm-timeline-item
  * @slot - Details.
  * @slot icon - Icon inside the dot.
+ * @csspart dot - The mark on the line.
+ * @csspart content - The box around the content.
  * @example <pm-timeline-item heading="Deployed" time="2 min ago" tone="success">Production is live.</pm-timeline-item>
  */
 export class PmTimelineItem extends PmElement {
