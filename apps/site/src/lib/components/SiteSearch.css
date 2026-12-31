@@ -3,7 +3,7 @@
   /* Prismora's search trigger: the word and the shortcut where there is room. */
   :is(:scope, :scope *):is(.pm-search-trigger-text) { min-inline-size: var(--pm-space-20); }
   /* This bar holds more than a site header's usual parts, so the trigger is an icon button sooner (its name is the hidden word). */
-  @media (width < 68rem) {
+  @media (width < 75rem) {
     :is(:scope, :scope *):is(.search-btn) { justify-content: center; inline-size: var(--pm-control-height-md); padding-inline: 0; border-color: transparent; background: var(--pm-sf-neutral); box-shadow: var(--pm-sf-raise); --pm-icon-size: var(--pm-icon-md); }
     :is(:scope, :scope *):is(.search-btn kbd, .pm-search-trigger-text) { display: none; }
   }

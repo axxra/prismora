@@ -553,10 +553,11 @@
   }
   :where(.pm-range, .pm-slider):where([data-size="xs"], [data-size="sm"]) { --_groove: var(--pm-space-1); }
   :where(.pm-range, .pm-slider):where([data-size="lg"], [data-size="xl"]) { --_groove: var(--pm-space-2); }
-  /* A slider has one box for its groove and what is filled of it. From the top: the filled part, and under it the lit edge
+  /* A slider has one box for its groove and what is filled of it: --pm-value, a share of the track that the page or the
+     element sets (Firefox knows it itself). From the top: the filled part, and under it the lit edge
      of the groove, which would wash the colour out if it lay over it. */
   :where(.pm-slider)::-webkit-slider-runnable-track {
-    --_part: var(--_fill-from, left) / var(--pm-value, 50%) 100% no-repeat;
+    --_part: var(--_fill-from, left) / var(--pm-value, 0%) 100% no-repeat;
     background: var(--pm-sf-solid-image) var(--_part), linear-gradient(var(--pm-tone-mark, var(--pm-tone-text)) 0 0) var(--_part), linear-gradient(to top, var(--pm-sf-groove-lit), transparent 60%), var(--pm-sf-active);
     box-shadow: var(--pm-sf-solid-press), inset 0 0 0 var(--pm-border-width, 1px) color-mix(in oklab, var(--pm-sf-control-border) var(--pm-sf-soft-line), transparent);
   }
@@ -755,7 +756,7 @@
   :where(.pm-checkbox, .pm-code-btn, .pm-dt-expand, .pm-kanban-add, .pm-list-more, .pm-radio) { --_hover: var(--pm-tone-quiet-hover); --_active: var(--pm-tone-quiet-active); }
   /* What floats over other content, or is raised out of its well as the chosen one, stays opaque where the surface's fills are see-through. */
   :where(.pm-carousel-nav, .pm-carousel-pause, .pm-marquee-toggle, .pm-typewriter-toggle, .pm-row-arrow, .pm-scroll-arrow),
-  :where(.pm-segment):where([aria-checked="true"], [data-checked]), :where(.pm-code-switch > button, .pm-scheduler-views button):where([aria-pressed="true"]) {
+  :where(.pm-segment):where([aria-checked="true"], [data-checked], :has(> :checked)), :where(.pm-code-switch > button, .pm-scheduler-views button):where([aria-pressed="true"]) {
     --_hover: color-mix(in oklab, var(--pm-sf-raise-bg), var(--pm-color-fg) 6%); --_active: color-mix(in oklab, var(--pm-sf-raise-bg), var(--pm-color-fg) 12%);
   }
   /* On a neutral ground a step towards the text, as a neutral tone has it: a row's fill can be weaker than the ground. */
@@ -920,7 +921,7 @@
      system's highlight is what says that it is on, and stays. */
   @media not (forced-colors: active) {
     :where(.pm-check-label[data-card]):has(:checked:not(:disabled, [aria-readonly="true"])),
-    :where(.pm-segment):is([aria-checked="true"], [data-checked]):--on,
+    :where(.pm-segment):is([aria-checked="true"], [data-checked], :has(> :checked)):--on,
     :where(.pm-code-switch > button, .pm-scheduler-views button)[aria-pressed="true"]:--on,
     :where(.pm-checkbox, .pm-radio, .pm-switch):is(:checked, :indeterminate:not([role="switch"], [type="radio"])):--on {
       @media (hover: hover) { &:hover { background-color: var(--_hover); &:where(input) { border-color: var(--_rim); } } }
@@ -1004,7 +1005,7 @@
     ):is([aria-pressed="true"], [data-pressed]),
     :where(.pm-calendar-cell, .pm-day, .pm-time-col [role="option"]):is([aria-selected="true"], [data-in-range]),
     :where(.pm-page-btn, .pm-pagination > .pm-page)[aria-current="page"],
-    :where(.pm-segment):is([aria-checked="true"], [data-checked]),
+    :where(.pm-segment):is([aria-checked="true"], [data-checked], :has(> :checked)),
     :where(.pm-step[data-status="current"]) > .pm-step-marker {
       forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; box-shadow: none;
       --_seg-mark: Highlight; --pm-tone-border-strong: Highlight; --pm-color-fg: HighlightText; --pm-color-fg-muted: HighlightText;
@@ -1012,7 +1013,7 @@
     :where(button.pm-tag)[aria-pressed="true"]::before { background: HighlightText; }
     :where(.pm-be-tool, .pm-code .pm-code-btn, .pm-code-switch > button, .pm-editor-toolbar > button, .pm-scheduler-views button)[aria-pressed="true"],
     :where(.pm-time-col [role="option"])[aria-selected="true"],
-    :where(.pm-segment):is([aria-checked="true"], [data-checked]) { outline-color: HighlightText; }
+    :where(.pm-segment):is([aria-checked="true"], [data-checked], :has(> :checked)) { outline-color: HighlightText; }
     :where(
       .pm-list-item[data-selected], .pm-menu a[aria-current], .pm-nav-link[aria-current], .pm-site-nav a[aria-current], .pm-toc a[aria-current],
       .pm-tree-row:is([aria-selected="true"], [data-selected])

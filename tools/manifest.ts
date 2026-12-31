@@ -3,7 +3,8 @@
  * a compact, framework-neutral, AI-friendly API description used by wrapper codegen,
  * the docs site, llms.txt and the MCP server.
  */
-import { isRecord } from '../packages/elements/src/utils/validate';
+import { PLAIN_HTML } from '../packages/elements/src/plain';
+import { isKey, isRecord } from '../packages/elements/src/utils/validate';
 import { readJson } from './json';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -557,10 +558,13 @@ for (const mod of cem.modules) {
       // An element that fires what its base class does (pm-switch, pm-drawer) lists the map it inherits.
       types: [...new Set([...exportedTypes(file), ...(events.length && typed && typed.file !== file ? [typed.name] : []), ...dataTypes.flatMap((t) => importedTypes(t, file))])],
       examples,
+      ...(isKey(PLAIN_HTML, d.tagName) ? { plainHtml: PLAIN_HTML[d.tagName] } : {}),
     });
   }
 }
 components.sort((a, b) => a.tag.localeCompare(b.tag));
+const unknown = Object.keys(PLAIN_HTML).filter((tag) => !components.some((c) => c.tag === tag));
+if (unknown.length) throw new Error(`packages/elements/src/plain.ts names what is no element: ${unknown.join(', ')}.`);
 if (unlisted.length) throw new Error(`An app can set what is in no manifest and in no wrapper. Make it a \`get\` and a \`set\`, or private (\`#name\`):\n  ${unlisted.join('\n  ')}`);
 if (drift.length) throw new Error(`The events of ${drift.length === 1 ? 'an element' : 'some elements'} are not the same in the \`@fires\` tags and in the \`Pm…Events\` interface:\n  ${drift.join('\n  ')}`);
 

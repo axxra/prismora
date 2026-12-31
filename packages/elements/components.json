@@ -223,6 +223,10 @@
       "examples": [
         "<pm-accordion single><pm-accordion-item heading=\"Shipping\">…</pm-accordion-item></pm-accordion>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-accordion\">\n  <details class=\"pm-accordion-item\" name=\"faq\" open><summary>Can I change plans?</summary><p>Yes, at any time.</p></details>\n  <details class=\"pm-accordion-item\" name=\"faq\"><summary>Is there a trial?</summary><p>14 days, without a card.</p></details>\n</div>",
+        "adds": "several open sections at once by one attribute, headings of a chosen level and events"
+      },
       "themed": {
         "name": "accordion",
         "props": [
@@ -785,6 +789,10 @@
         "<pm-alert tone=\"warning\" heading=\"Heads up\">Your trial ends in 3 days.</pm-alert>",
         "<pm-alert tone=\"info\" heading=\"Before you import\"><ul><li>Export your contacts as CSV.</li><li>Keep the header row.</li><li>Use one row per contact.</li></ul></pm-alert>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-alert\" data-tone=\"success\" role=\"status\">\n  <strong class=\"pm-alert-title\">Payment received</strong>\n  <div class=\"pm-alert-body\">We sent the invoice to your address.</div>\n</div>",
+        "adds": "the icon of its tone and a close button"
+      },
       "themed": {
         "name": "alert",
         "props": [
@@ -1452,6 +1460,10 @@
       "examples": [
         "<pm-avatar name=\"Ada Lovelace\" src=\"/ada.jpg\"></pm-avatar>"
       ],
+      "plainHtml": {
+        "html": "<span class=\"pm-avatar\" role=\"img\" aria-label=\"Ada Lovelace\">AL</span>",
+        "adds": "initials from the name, and the picture with a fallback when it does not load"
+      },
       "themed": {
         "name": "avatar",
         "props": [
@@ -1904,6 +1916,10 @@
       "examples": [
         "<pm-badge tone=\"success\" dot>Active</pm-badge>"
       ],
+      "plainHtml": {
+        "html": "<span class=\"pm-badge\" data-tone=\"success\">Active</span>\n<span class=\"pm-badge\" data-variant=\"outline\">Draft</span>",
+        "adds": "icons and a dot"
+      },
       "themed": {
         "name": "badge",
         "props": [
@@ -2567,6 +2583,10 @@
       "examples": [
         "<pm-breadcrumb><pm-breadcrumb-item href=\"/\">Home</pm-breadcrumb-item><pm-breadcrumb-item href=\"/projects\">Projects</pm-breadcrumb-item><pm-breadcrumb-item>Prismora</pm-breadcrumb-item></pm-breadcrumb>"
       ],
+      "plainHtml": {
+        "html": "<nav aria-label=\"Breadcrumb\">\n  <ol class=\"pm-breadcrumb\">\n    <li><a class=\"pm-breadcrumb-link\" href=\"#home\">Home</a></li>\n    <li><a class=\"pm-breadcrumb-link\" href=\"#projects\">Projects</a></li>\n    <li><span class=\"pm-breadcrumb-link\" aria-current=\"page\">Website</span></li>\n  </ol>\n</nav>",
+        "adds": "a menu for the middle of a long path"
+      },
       "themed": {
         "name": "breadcrumb",
         "props": [
@@ -3137,6 +3157,10 @@
       "examples": [
         "<pm-button variant=\"soft\" tone=\"danger\">Delete</pm-button>"
       ],
+      "plainHtml": {
+        "html": "<button class=\"pm-button\">Save</button>\n<button class=\"pm-button\" data-variant=\"soft\" data-tone=\"danger\">Delete</button>\n<a class=\"pm-button\" data-variant=\"outline\" href=\"#docs\">Read the docs</a>",
+        "adds": "icons by name and the loading state"
+      },
       "themed": {
         "name": "button",
         "props": [
@@ -3656,6 +3680,10 @@
       "examples": [
         "<pm-card heading=\"Usage\" description=\"Last 30 days\" surface=\"glass\">…</pm-card>"
       ],
+      "plainHtml": {
+        "html": "<article class=\"pm-card\">\n  <h3 class=\"pm-card-title\">Team plan</h3>\n  <p class=\"pm-card-description\">For up to 20 people.</p>\n</article>",
+        "adds": "slots for media, header and footer, and a link over the whole card"
+      },
       "themed": {
         "name": "card",
         "props": [
@@ -5038,6 +5066,10 @@
       "examples": [
         "<pm-checkbox name=\"terms\" required>I agree</pm-checkbox>"
       ],
+      "plainHtml": {
+        "html": "<label class=\"pm-check-label\"><input type=\"checkbox\" class=\"pm-checkbox\" name=\"terms\" checked> I accept the terms</label>",
+        "adds": "a hint, an error text and the mixed state as an attribute"
+      },
       "themed": {
         "name": "checkbox",
         "props": [
@@ -9463,6 +9495,10 @@
       "examples": [
         "<pm-description-list divided><pm-description-item label=\"Plan\">Pro</pm-description-item><pm-description-item label=\"Renews\">1 March 2027</pm-description-item></pm-description-list>"
       ],
+      "plainHtml": {
+        "html": "<dl class=\"pm-dl\"><div><dt>Plan</dt><dd>Team</dd></div><div><dt>Seats</dt><dd>12</dd></div></dl>",
+        "adds": "columns and a copy button for a value"
+      },
       "themed": {
         "name": "description-list",
         "props": [
@@ -9950,6 +9986,10 @@
       "examples": [
         "<pm-divider>or continue with</pm-divider>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-separator\" role=\"separator\">or</div>",
+        "adds": "the vertical line by one attribute"
+      },
       "themed": {
         "name": "divider",
         "props": [
@@ -10691,6 +10731,10 @@
       "examples": [
         "<pm-empty-state heading=\"No projects yet\" description=\"Create your first project to get started.\"><pm-button>New project</pm-button></pm-empty-state>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-empty-state\"><h3>No invoices yet</h3><p>They appear here after your first payment.</p><button class=\"pm-button\">Add a card</button></div>",
+        "adds": "an icon by name"
+      },
       "themed": {
         "name": "empty-state",
         "props": [
@@ -12837,6 +12881,10 @@
       "examples": [
         "<pm-input label=\"Email\" type=\"email\" name=\"email\" required></pm-input>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-field\">\n  <label for=\"email\">Email</label>\n  <input class=\"pm-input\" id=\"email\" type=\"email\" name=\"email\" autocomplete=\"email\" aria-describedby=\"email-hint\">\n  <span class=\"pm-hint\" id=\"email-hint\">We only write about your account.</span>\n</div>",
+        "adds": "label, hint and error as attributes, prefix and suffix, a clear button and the password switch"
+      },
       "themed": {
         "name": "input",
         "props": [
@@ -13190,6 +13238,10 @@
       "examples": [
         "<pm-kbd>⌘</pm-kbd> <pm-kbd>K</pm-kbd>"
       ],
+      "plainHtml": {
+        "html": "<kbd><kbd class=\"pm-kbd\">Ctrl</kbd> <kbd class=\"pm-kbd\">K</kbd></kbd>",
+        "adds": "the keys of the visitor's own system"
+      },
       "themed": {
         "name": "kbd",
         "props": [
@@ -15843,6 +15895,10 @@
       "examples": [
         "<pm-pagination page=\"4\" pages=\"12\"></pm-pagination>"
       ],
+      "plainHtml": {
+        "html": "<nav class=\"pm-pagination\" aria-label=\"Pages\"><a class=\"pm-page-btn\" href=\"#1\">1</a><a class=\"pm-page-btn\" href=\"#2\" aria-current=\"page\">2</a><a class=\"pm-page-btn\" href=\"#3\">3</a></nav>",
+        "adds": "the pages worked out from a count, and events"
+      },
       "themed": {
         "name": "pagination",
         "props": [
@@ -16795,6 +16851,10 @@
       "examples": [
         "<pm-progress label=\"Uploading\" value=\"40\"></pm-progress>"
       ],
+      "plainHtml": {
+        "html": "<progress class=\"pm-progress\" value=\"64\" max=\"100\" aria-label=\"Upload\"></progress>",
+        "adds": "a label with the value beside it, and the circle"
+      },
       "themed": {
         "name": "progress",
         "props": [
@@ -17437,6 +17497,10 @@
       "examples": [
         "<pm-radio-group label=\"Plan\" name=\"plan\" value=\"pro\"><pm-radio value=\"free\">Free</pm-radio><pm-radio value=\"pro\">Pro</pm-radio></pm-radio-group>"
       ],
+      "plainHtml": {
+        "html": "<fieldset class=\"pm-field\">\n  <legend class=\"pm-label\">Delivery</legend>\n  <label class=\"pm-check-label\"><input type=\"radio\" class=\"pm-radio\" name=\"delivery\" value=\"standard\" checked> Standard</label>\n  <label class=\"pm-check-label\"><input type=\"radio\" class=\"pm-radio\" name=\"delivery\" value=\"express\"> Express</label>\n</fieldset>",
+        "adds": "a hint, an error text and one value for the group"
+      },
       "themed": {
         "name": "radio-group",
         "props": [
@@ -19114,6 +19178,10 @@
       "examples": [
         "<pm-segmented label=\"View\" value=\"grid\"><pm-segment value=\"list\">List</pm-segment><pm-segment value=\"grid\">Grid</pm-segment><pm-segment value=\"board\">Board</pm-segment></pm-segmented>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-segmented\" role=\"radiogroup\" aria-label=\"View\">\n  <label class=\"pm-segment\"><input type=\"radio\" name=\"view\" value=\"list\" checked> List</label>\n  <label class=\"pm-segment\"><input type=\"radio\" name=\"view\" value=\"board\"> Board</label>\n  <label class=\"pm-segment\"><input type=\"radio\" name=\"view\" value=\"calendar\"> Calendar</label>\n</div>",
+        "adds": "the mark that slides, and arrows for a row that is too long"
+      },
       "themed": {
         "name": "segmented",
         "props": [
@@ -19510,6 +19578,10 @@
       "examples": [
         "<pm-select label=\"Plan\"><option value=\"pro\">Pro</option><option value=\"team\">Team</option></pm-select>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-field\">\n  <label for=\"country\">Country</label>\n  <select class=\"pm-select\" id=\"country\" name=\"country\"><option>India</option><option>Japan</option><option>Norway</option></select>\n</div>",
+        "adds": "label, hint and error as attributes, options from data and icons in them"
+      },
       "themed": {
         "name": "select",
         "props": [
@@ -20097,6 +20169,10 @@
       "examples": [
         "<pm-skeleton shape=\"text\" lines=\"3\"></pm-skeleton>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-skeleton\" data-shape=\"heading\"></div>\n<div class=\"pm-skeleton\" data-shape=\"text\"></div>\n<div class=\"pm-skeleton\" data-shape=\"text\" data-width=\"long\"></div>",
+        "adds": "several lines by a number"
+      },
       "themed": {
         "name": "skeleton",
         "props": [
@@ -20388,6 +20464,10 @@
       "examples": [
         "<pm-slider label=\"Volume\" min=\"0\" max=\"100\" value=\"40\" show-value unit=\"%\"></pm-slider>\n<pm-slider label=\"Size\" min=\"0\" max=\"4\" marks='[{\"value\":0,\"label\":\"XS\"},{\"value\":1,\"label\":\"S\"},{\"value\":2,\"label\":\"M\"},{\"value\":3,\"label\":\"L\"},{\"value\":4,\"label\":\"XL\"}]'></pm-slider>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-field\">\n  <label for=\"volume\">Volume</label>\n  <input type=\"range\" class=\"pm-slider\" id=\"volume\" name=\"volume\" min=\"0\" max=\"100\" value=\"40\">\n</div>",
+        "adds": "the filled part of the track (without it only Firefox draws one, or your script sets `--pm-value: 40%`), the value beside it and marks"
+      },
       "themed": {
         "name": "slider",
         "props": [
@@ -20728,6 +20808,10 @@
       "examples": [
         "<pm-spinner label=\"Loading results\"></pm-spinner>"
       ],
+      "plainHtml": {
+        "html": "<span class=\"pm-spinner\" role=\"status\" aria-label=\"Loading\"></span>",
+        "adds": "sizes and a translated label"
+      },
       "themed": {
         "name": "spinner",
         "props": [
@@ -21149,6 +21233,10 @@
         "<pm-stat label=\"Revenue\" value=\"$48.2k\" delta=\"+12%\" description=\"vs last month\"></pm-stat>",
         "<pm-stat align=\"center\" size=\"xl\" label=\"Uptime\" value=\"99.98%\" description=\"last 90 days\"></pm-stat>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-stat\">\n  <span class=\"pm-stat-label\">Revenue</span>\n  <span class=\"pm-stat-value\">$48,200</span>\n  <span class=\"pm-stat-footer\"><span class=\"pm-stat-delta\" data-trend=\"up\">+12%</span></span>\n</div>",
+        "adds": "numbers written for the language of the page, and a small chart"
+      },
       "themed": {
         "name": "stat",
         "props": [
@@ -21641,6 +21729,10 @@
       "examples": [
         "<pm-steps current=\"1\"><pm-step label=\"Account\"></pm-step><pm-step label=\"Profile\" description=\"Tell us about you\"></pm-step><pm-step label=\"Done\"></pm-step></pm-steps>"
       ],
+      "plainHtml": {
+        "html": "<ol class=\"pm-steps\">\n  <li class=\"pm-step\" data-status=\"complete\"><span class=\"pm-step-marker\">1</span><span class=\"pm-step-text\"><span class=\"pm-step-label\">Cart</span></span></li>\n  <li class=\"pm-step\" data-status=\"current\" aria-current=\"step\"><span class=\"pm-step-marker\">2</span><span class=\"pm-step-text\"><span class=\"pm-step-label\">Payment</span></span></li>\n  <li class=\"pm-step\" data-status=\"upcoming\"><span class=\"pm-step-marker\">3</span><span class=\"pm-step-text\"><span class=\"pm-step-label\">Done</span></span></li>\n</ol>",
+        "adds": "the state of every step from one number"
+      },
       "themed": {
         "name": "steps",
         "props": [
@@ -21895,6 +21987,10 @@
       "examples": [
         "<pm-switch name=\"notifications\" checked>Notifications</pm-switch>"
       ],
+      "plainHtml": {
+        "html": "<label class=\"pm-check-label\"><input type=\"checkbox\" switch role=\"switch\" class=\"pm-switch\" name=\"alerts\" checked> Email alerts</label>",
+        "adds": "a hint, an error text and icons in the thumb"
+      },
       "themed": {
         "name": "switch",
         "props": [
@@ -22238,6 +22334,10 @@
       "examples": [
         "<pm-table label=\"Plans\" columns='[{\"key\":\"name\",\"label\":\"Plan\",\"sortable\":true},{\"key\":\"price\",\"label\":\"Price\",\"type\":\"currency\"}]' rows='[{\"name\":\"Pro\",\"price\":12}]'></pm-table>"
       ],
+      "plainHtml": {
+        "html": "<table class=\"pm-table\">\n  <thead><tr><th>Invoice</th><th>Amount</th></tr></thead>\n  <tbody><tr><td>INV-204</td><td>$120.00</td></tr><tr><td>INV-203</td><td>$80.00</td></tr></tbody>\n</table>",
+        "adds": "a frame that scrolls on a small screen, and a header that stays"
+      },
       "themed": {
         "name": "table",
         "props": [
@@ -22646,6 +22746,10 @@
       "examples": [
         "<pm-tag tone=\"success\" removable>Design</pm-tag>"
       ],
+      "plainHtml": {
+        "html": "<span class=\"pm-tag\">Design</span>\n<button class=\"pm-tag\" aria-pressed=\"true\">Open</button>",
+        "adds": "the button that removes it and the chosen state"
+      },
       "themed": {
         "name": "tag",
         "props": [
@@ -22916,6 +23020,10 @@
       "examples": [
         "<pm-textarea label=\"Message\" rows=\"4\"></pm-textarea>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-field\">\n  <label for=\"note\">Note</label>\n  <textarea class=\"pm-input\" id=\"note\" name=\"note\" rows=\"3\"></textarea>\n</div>",
+        "adds": "a height that grows with the text and a counter"
+      },
       "themed": {
         "name": "textarea",
         "props": [
@@ -23698,6 +23806,10 @@
       "examples": [
         "<pm-timeline><pm-timeline-item heading=\"Order placed\" time=\"09:12\" tone=\"success\"></pm-timeline-item><pm-timeline-item heading=\"Shipped\" time=\"14:30\">Tracking number sent by email.</pm-timeline-item></pm-timeline>"
       ],
+      "plainHtml": {
+        "html": "<ol class=\"pm-timeline\">\n  <li class=\"pm-timeline-item\" data-tone=\"success\"><span class=\"pm-timeline-dot\"></span><div class=\"pm-timeline-body\"><div class=\"pm-timeline-head\"><span>Delivered</span><time datetime=\"2026-12-30\">30 Dec</time></div></div></li>\n  <li class=\"pm-timeline-item\"><span class=\"pm-timeline-dot\"></span><div class=\"pm-timeline-body\"><div class=\"pm-timeline-head\"><span>Shipped</span><time datetime=\"2026-12-28\">28 Dec</time></div></div></li>\n</ol>",
+        "adds": "an icon by name for each entry"
+      },
       "themed": {
         "name": "timeline",
         "props": [

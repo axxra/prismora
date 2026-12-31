@@ -170,6 +170,7 @@
   :where(.pm-nav-link[data-rail]) { inline-size: 4.25rem; min-block-size: var(--pm-control-height-xl); }
   :where(.pm-nav-link[data-top]) {
     inline-size: auto;
+    flex: none; /* too many for the bar: they go past its end, never into each other */
     padding-inline: var(--pm-space-3);
     white-space: nowrap;
     &:where([aria-current]:not([aria-current="false"]))::before { inset-inline: var(--pm-space-3); inset-block: auto 0; inline-size: auto; block-size: var(--pm-current-mark-width, 2px); }

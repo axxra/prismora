@@ -118,6 +118,7 @@ function componentBlock(c: ApiComponent): string {
   if (c.cssProperties.length) lines.push('CSS custom properties:', ...c.cssProperties.map((p) => `  - ${p.name}${p.default ? ` = ${p.default}` : ''}${p.description ? ` — ${p.description}` : ''}`));
   if (c.methods.length) lines.push(`Methods: ${c.methods.map((m) => `${m}()`).join(', ')}`);
   if (entry && !entry.childOf) lines.push('Example:', '```html', entry.demo, '```');
+  if (c.plainHtml) lines.push(`Without JavaScript (only the element has ${c.plainHtml.adds}):`, '```html', c.plainHtml.html, '```');
   return lines.join('\n');
 }
 

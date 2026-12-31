@@ -49,7 +49,7 @@ const desktopControls = '[data-site-chrome] .site-wide-only';
 let wide: MediaQueryList | undefined;
 
 /** The CSS breakpoint for the header's version menu and theme switch. */
-export const wideHeader = () => (wide ??= matchMedia('(width >= 60rem)'));
+export const wideHeader = () => (wide ??= matchMedia('(width >= 64rem)'));
 
 async function request(roots: Iterable<Document | Element>): Promise<void> {
   const tags = new Set<string>();

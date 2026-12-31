@@ -6,6 +6,9 @@
  * @example import type { ApiComponent } from '@prismora/elements/manifest';
  */
 import data from '../components.json' with { type: 'json' };
+import type { PlainHtml } from './plain';
+
+export type { PlainHtml };
 
 /**
  * Attribute value kinds:
@@ -87,6 +90,8 @@ export interface ApiComponent {
   /** Types for the element's data (options, rows, event details): exports of `@prismora/elements` and of the wrapper packages. */
   types: string[];
   examples: string[];
+  /** The same as native HTML with classes, without JavaScript, and what only the element does (plain.ts). */
+  plainHtml?: PlainHtml | undefined;
 }
 
 export interface ApiCssProperty extends ApiMember {

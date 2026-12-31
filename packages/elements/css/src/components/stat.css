@@ -1,4 +1,4 @@
-/* Stat / KPI — <div class="pm-stat"><span class="pm-stat-label">…</span><span class="pm-stat-value">…</span><span class="pm-stat-delta" data-trend="up">…</span></div> */
+/* Stat / KPI — <div class="pm-stat"><span class="pm-stat-label">…</span><span class="pm-stat-value">…</span><span class="pm-stat-footer"><span class="pm-stat-delta" data-trend="up">…</span></span></div> */
 @layer pm.components {
   :where(.pm-stat) {
     display: grid;

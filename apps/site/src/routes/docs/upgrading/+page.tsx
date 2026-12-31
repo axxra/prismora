@@ -14,6 +14,9 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
 <p>A plain <code>npm update</code>, or a bot that raises versions, leaves your theme CSS as an older version built it. Run <code>npx @prismora/cli theme build</code> after it, so the file has every colour that the new styles use. A theme that you downloaded from the generator is downloaded again. <code>doctor</code> says when the file is out of date.</p>
+<h2 id="v0-24">0.23 to 0.24</h2>
+<h3 id="v0-24-plain">Plain HTML and one stylesheet per theme</h3>
+<p>Nothing to change. With several named themes, <code>npx @prismora/cli theme build --split</code> writes <a href="/docs/theming#a-stylesheet-for-each-theme">a stylesheet for each</a>. A <code>{'<input type="range" class="pm-slider">'}</code> of your own shows how far it is set when your page writes <code>--pm-value: 40%</code> on it. Without that it was drawn half full at every value, except in Firefox, and is now drawn without a filled part.</p>
 <h2 id="v0-23">0.22 to 0.23</h2>
 <h3 id="v0-23-press">Presses count to the last pixel, and an open button stays pressed</h3>
 <p>Nothing to change in your pages. Build your theme CSS again with <code>npx @prismora/cli theme build</code>: it has two new tokens, <code>--pm-sf-press-image</code> (a quiet button that is pressed) and <code>--pm-sf-float-solid</code> (what opens from inside a blurred piece). If you moved a menu by hand so that it begins where its button begins, that rule can go.</p>

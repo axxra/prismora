@@ -4623,6 +4623,7 @@ exports[`public API contract package exports 1`] = `
       "attrSelector",
       "auditTheme",
       "buildThemeCss",
+      "buildThemeFiles",
       "cleanTune",
       "controlDefault",
       "controlValue",
