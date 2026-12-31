@@ -57,6 +57,8 @@
     /* The marks of a list, also after a reset that takes every list's (Tailwind's). A list with a class is its own. */
     & :where(ul, ol):where(:not([class], [role="list"], [type])) { list-style: revert; }
     & :where(li + li, li > ul, li > ol) { margin-block-start: 0.4em; }
+    /* A list item, a quote or a definition of several parts: a text after its code, two paragraphs. */
+    & :where(li, blockquote, dd) > :where(* + :is(p, pre, pm-code-block, .pm-code, table, figure, blockquote)) { margin-block-start: 0.7em; }
     & :where(blockquote) {
       margin-inline: 0;
       padding-inline-start: 1em;
