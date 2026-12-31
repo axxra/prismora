@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.24.1 (2026-12-31)
 
 ### Added
 - `autofocus` in what opens: a dialog, a drawer, a popover, a menu and a detail pane that covers the page give the focus to the first element in them that has it, also `<pm-input autofocus>` and a field inside an element of your own. Without one nothing changes: a dialog starts at its close button.

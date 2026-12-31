@@ -21,7 +21,9 @@ export default defineConfig({
   // not jump (measured: 19.1 before, 23.6 after).
   // 51.4 → 51.8: Fyrqo 0.33.1 keeps the state of a component that starts with a fragment, a `<Show>` or a condition.
   // (Measured: 51.53, and 51.72 when Bun 1.5 packs it.)
-  budgets: { clientJs: 51.9, css: 24.7 },
+  // 51.9 → 52.3: one press of a key does one thing, and `autofocus` works in a dialog, through shadow roots and slots
+  // (measured: 52.21).
+  budgets: { clientJs: 52.3, css: 24.7 },
   css: { split: true, shared: 1 },
   app: {
     lang: 'en',
