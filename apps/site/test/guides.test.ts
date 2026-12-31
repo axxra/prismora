@@ -11,8 +11,8 @@ test('every guide of the menu has its description, for the list of the assistant
 });
 
 test('text: emphasis, code, and links with their whole address', () => {
-  expect(guide('<p>A <strong>bold</strong>  word, <code>a`b</code>, <a href="#part">here</a>, <a href="/generator"><code>there</code></a> and pm-*.</p>'))
-    .toBe('A **bold** word, `` a`b ``, [here](https://www.prismora.design/docs/theming#part), [`there`](https://www.prismora.design/generator) and pm-\\*.\n');
+  expect(guide('<p>A <strong>bold</strong>  word, <code>a`b</code>, <a href="#part">here</a>, <a href="/generator"><code>there</code></a>, pm-* and a \\ too.</p>'))
+    .toBe('A **bold** word, `` a`b ``, [here](https://www.prismora.design/docs/theming#part), [`there`](https://www.prismora.design/generator), pm-\\* and a \\\\ too.\n');
 });
 
 test('lists, one in the other, and text beside blocks', () => {

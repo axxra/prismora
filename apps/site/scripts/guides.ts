@@ -41,7 +41,7 @@ function fence(code: string, named?: string): string {
 
 /** The text of a line: links with their whole address, code and emphasis. */
 function inline(node: Tree.Node, page: string): string {
-  if (tree.isTextNode(node)) return node.value.replace(/\s+/g, ' ').replace(/([*_[\]<])/g, '\\$1');
+  if (tree.isTextNode(node)) return node.value.replace(/\s+/g, ' ').replace(/([\\*_[\]<])/g, '\\$1');
   if (!tree.isElementNode(node)) return childrenOf(node).map((child) => inline(child, page)).join('');
   if (LEFT_OUT.has(node.tagName) || isDemo(node)) return '';
   if (node.tagName === 'br') return '\n';
