@@ -132,7 +132,7 @@ function OwnStyles() {
 
 /* Your own classes, and changes to one component: outside a layer, over everything. */
 .hero { padding-block: var(--pm-space-12); }
-.checkout .pm-button { inline-size: 100%; }`} label="app.css" />
+.checkout .pm-button { inline-size: 100%; }`} lang="css" label="app.css" />
 <p>Use the <code>--pm-*</code> tokens for colours, spacing and corners, and your rules follow the theme and the mode. With Tailwind CSS, add <a href="/docs/troubleshooting#using-prismora-with-tailwind-css">its layer order</a> first.</p></>
   )
 }
