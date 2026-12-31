@@ -6,7 +6,7 @@ import { deep, started } from '#lib/reactive.ts';
  * date; until it has run (and on the server) it describes a wide screen in web mode.
  */
 export const chrome = deep({
-  /** Wide enough for the main nav as a row in the app bar (60rem and up). */
+  /** Wide enough for the main nav as a row in the app bar (64rem and up). */
   wide: true,
   /** Wide enough for the docs and component sidebars beside the page (52rem and up). */
   sidebar: true,

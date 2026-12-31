@@ -55,6 +55,9 @@ const GROUPS: { key: ThemeSettingKey; label: MessageKey }[] = [
  * (a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.
  * @tag pm-theme-settings
  * @fires pm-change - A setting changed (`key`, and `value`, or null for the default; a slider's key is its custom property).
+ * @csspart select - Every select. The second name of each is what it sets (`part="select surface"`).
+ * @csspart slider - Every slider. The second name of each is its token without `--pm-` (`part="slider radius"`).
+ * @csspart reset - The button that goes back to the defaults.
  * @example <pm-theme-settings themes="ocean, forest"></pm-theme-settings>
  */
 export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {

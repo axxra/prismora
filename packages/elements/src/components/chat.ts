@@ -113,6 +113,7 @@ export class PmChat extends PmElement {
  * @slot - Message content.
  * @slot avatar - A `<pm-avatar>` for the sender.
  * @slot actions - Buttons under the message (copy, retry, feedback).
+ * @csspart bubble - The box around the message.
  * @example <pm-chat-message name="Ada" time="09:41">Is the invoice ready?</pm-chat-message>
  */
 export class PmChatMessage extends PmElement {
@@ -176,6 +177,9 @@ export interface PmComposerEvents {
  * @fires pm-stop - Stop was pressed while busy.
  * @fires pm-input - The text changed.
  * @fires pm-mention - Someone was chosen from the mention list and written into the text.
+ * @csspart input - The text field.
+ * @csspart send - The button that sends.
+ * @csspart stop - The button that stops an answer that is being written.
  * @example <pm-composer label="Message Ada" placeholder="Write a message"></pm-composer>
  * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its mention list opens and closes (default scale, from the text).
  */

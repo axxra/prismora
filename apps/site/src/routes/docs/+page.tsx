@@ -94,8 +94,10 @@ export default defineTheme({
 <p>For a smaller base with a complete custom theme, load <code>@prismora/elements/css/base.css</code> before
 your generated theme and import only the elements you use. It keeps the reset, focus and accessibility rules,
 motion, surface helpers and tones. For classes in your own markup, add <code>@prismora/elements/css/layout.css</code> (layout helpers)
-or <code>@prismora/elements/css/typography.css</code> (prose). Fonts are separate.</p>
+or <code>@prismora/elements/css/typography.css</code> (prose). Fonts are separate. A page with classes and no elements needs only
+<a href="/docs/theming#stylesheets"><code>base-classes.css</code></a>, a third of it.</p>
 <p>When you load this complete theme, switch the base import in step 2 to <code>@prismora/elements/css/foundation-core.css</code>, then import your <code>prismora.theme.css</code>. See <a href="/docs/theming#stylesheets">the stylesheet guide</a> for plain HTML and partial themes.</p>
+<OwnStyles />
 <p>Next, check <a href="/docs/mobile">phone layouts</a>, set <a href="/docs/localization">component languages</a> and run <a href="/docs/cli"><code>prismora doctor --imports</code></a> before changing registrations.</p>
 <h2 id="prevent-theme-flashing">Prevent theme flashing</h2>
 <p>Inline the no-flash script near the top of{' '}<code>&lt;head&gt;</code>{' '}(after{' '}<code>&lt;meta charset&gt;</code>) so the saved mode, theme and phone layout apply before the first paint. It must be inline, not a module or deferred script:</p>
@@ -113,5 +115,25 @@ or <code>@prismora/elements/css/typography.css</code> (prose). Fonts are separat
 <tr><td><code>density</code></td><td>compact · comfortable · spacious (deprecated:{' '}<code>style="--pm-density: 0.9"</code>)</td></tr>
 <tr><td><code>motion</code></td><td>none · reduced · full</td></tr></tbody></table>
 <p><code>tone</code>,{' '}<code>surface</code>,{' '}<code>radius</code>,{' '}<code>density</code>{' '}and{' '}<code>motion</code>{' '}are contextual. Set them on an ancestor with <code>data-*</code>. Elements that support the setting inherit the nearest value. For the corners and the density of a section, write the numbers with <a href="/docs/theming#parameters"><code>data-tune</code></a>: <code>{'<section data-tune style="--pm-radius: 12px">'}</code>.</p></>
+  )
+}
+
+function OwnStyles() {
+  return (
+    <><h3 id="your-own-styles">5. Add your own styles</h3>
+<p>Every rule of Prismora is in a cascade layer, and CSS outside a layer goes over all of them, however short its selector. So the place of a rule depends on what it is for:</p>
+<Code code={`/* app.css, loaded after the Prismora styles */
+
+/* Rules for bare elements: over Prismora's reset, under its components.
+   Outside a layer, this link colour would also paint every <a class="pm-button">. */
+@layer pm.base {
+  h2 { margin-block: 2rem 1rem; }
+  a { color: var(--pm-color-secondary-text); }
+}
+
+/* Your own classes, and changes to one component: outside a layer, over everything. */
+.hero { padding-block: var(--pm-space-12); }
+.checkout .pm-button { inline-size: 100%; }`} lang="css" label="app.css" />
+<p>Use the <code>--pm-*</code> tokens for colours, spacing and corners, and your rules follow the theme and the mode. With Tailwind CSS, add <a href="/docs/troubleshooting#using-prismora-with-tailwind-css">its layer order</a> first.</p></>
   )
 }

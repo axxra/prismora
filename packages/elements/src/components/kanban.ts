@@ -72,8 +72,6 @@ export interface PmKanbanEvents {
  * @csspart base - The scrolling row of columns.
  * @csspart column - A column.
  * @csspart card - A card.
- * @cssprop --pm-kanban-column - Smallest width of a column (default 17rem).
- * @cssprop --pm-kanban-height - Greatest height of a column's list; longer lists scroll.
  * @example <pm-kanban label="Tasks" columns='[{"id":"todo","title":"To do"},{"id":"doing","title":"In progress","limit":2},{"id":"done","title":"Done","tone":"success"}]' items='[{"id":"1","column":"todo","title":"Write the brief"},{"id":"2","column":"doing","title":"Design the page","assignee":"Ada Lovelace"}]'></pm-kanban>
  */
 export class PmKanban extends PmElement<PmKanbanEvents> {

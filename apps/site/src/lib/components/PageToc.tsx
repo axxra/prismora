@@ -75,6 +75,6 @@ export function PageToc(props: {
 <div class="pm-nav-list" role="list">{each(tree.value, ({ h, children }) => (<>{/* A section holding the one being read stays marked; Prismora's nav fills only the deepest. */}
 <div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={`#${h.id}`} aria-current={active.value === h.id || children.some((c) => c.id === active.value) ? 'location' : undefined}><span class="pm-nav-label">{h.text}</span></a>
 {(children.length) ? (<><div class="pm-nav-children" data-guide role="list" aria-label={h.text}>{each(children, (c) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={`#${c.id}`} aria-current={active.value === c.id ? 'location' : undefined}><span class="pm-nav-label">{c.text}</span></a></div></>))}</div></>) : null}</div></>))}</div></nav></PanelSheet>
-<pm-fab class="doc-toc-btn site-below-80" label="On this page" extended position="start" variant="soft" ref={attach(press(() => openSheet('doc-toc-sheet')))}><span slot="icon" innerHTML={icon(tableOfContents)} /></pm-fab></>) : null}</>
+<pm-fab class="site-toc-btn site-below-80" label="On this page" extended position="start" variant="soft" ref={attach(press(() => openSheet('doc-toc-sheet')))}><span slot="icon" innerHTML={icon(tableOfContents)} /></pm-fab></>) : null}</>
   )
 }

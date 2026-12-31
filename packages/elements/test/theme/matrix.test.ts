@@ -5,7 +5,8 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
-import { SURFACES, type ThemeConfig, auditTheme, buildThemeCss, decodeTheme, encodeTheme, parseThemeConfig, resolveThemes } from '../../src/theme';
+import { type BuildOptions, SURFACES, THEME_SWITCHES, type ThemeConfig, auditTheme, buildThemeCss, buildThemeFiles, decodeTheme, encodeTheme, parseThemeConfig, resolveThemes } from '../../src/theme';
+import { styleRules } from '../../../../tools/css-rules';
 
 const SEEDS = ['#7c5cff', '#e11d48', '#f59e0b', '#facc15', '#16a34a', '#06b6d4', '#2563eb', '#111827', '#f8fafc', '#ff00ff'];
 const HARMONIES = ['mono', 'analogous', 'complementary', 'triadic', 'split'] as const;
@@ -113,5 +114,20 @@ describe('theme matrix: every non-colour option changes the compiled CSS', () =>
     expect(buildThemeCss({ seed: '#7c5cff' }, { layer: false })).not.toContain('@layer pm.themes');
     expect(buildThemeCss({ seed: '#7c5cff' }, { selector: '.brand' })).toContain('.brand');
     expect(buildThemeCss({ seed: '#7c5cff' }, { includeSurfaces: false }).length).toBeLessThan(base.length);
+  });
+  test('without switches: every rule but those of the switching attributes, and all that people ask their system for', () => {
+    const config: ThemeConfig = { seed: '#7c5cff', surface: 'glass', themes: { ocean: { seed: '#0277bd' }, soft: { seed: '#b26a00', surface: 'neumorphic', motion: { speed: 0.8 } } } };
+    const rules = (options: BuildOptions) => styleRules(buildThemeCss(config, options)).map((rule) => `${rule.at.join(' ')} ${rule.selector} { ${rule.declarations.map((d) => `${d.property}: ${d.value}`).join('; ')} }`);
+    const [all, fixed] = [rules({}), rules({ switches: false })];
+    // Nothing of its own, and what is left out begins with an attribute that switches (or stands in the @scope of one).
+    expect(fixed.filter((rule) => !all.includes(rule))).toEqual([]);
+    const left = all.filter((rule) => !fixed.includes(rule));
+    const begins = new RegExp(`^(?:@scope \\()? ?\\[(${THEME_SWITCHES.join('|')})[=\\]]`);
+    expect(left.filter((rule) => !begins.test(rule))).toEqual([]);
+    expect(new Set(left.map((rule) => begins.exec(rule)?.[1]))).toEqual(new Set(THEME_SWITCHES));
+    for (const asked of ['prefers-reduced-motion: reduce', 'prefers-contrast: more', 'prefers-reduced-transparency: reduce', 'forced-colors: active']) expect(fixed.join('\n')).toContain(asked);
+    // In stylesheets of their own the named themes have nothing to give way to.
+    const files = buildThemeFiles(config, { switches: false });
+    for (const { css } of files.themes) expect(css).not.toMatch(/:not\(\[data-(?:surface|radius|font)/);
   });
 });

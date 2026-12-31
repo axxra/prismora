@@ -54,6 +54,7 @@ type ItemSignals = { 'pm-expand': void };
  * Breadcrumb entry (a link, or plain text for the current page).
  * @tag pm-breadcrumb-item
  * @slot - Label.
+ * @csspart link - The link, or the text of the current page.
  * @example <pm-breadcrumb-item href="/projects">Projects</pm-breadcrumb-item>
  */
 export class PmBreadcrumbItem extends PmElement<ItemSignals> {

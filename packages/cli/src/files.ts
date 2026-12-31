@@ -89,6 +89,14 @@ function isRoot(dir: string): boolean {
   const file = join(dir, 'package.json');
   try { const pkg: unknown = existsSync(file) && JSON.parse(plain(readFileSync(file, 'utf8'))); return isRecord(pkg) && !!pkg['workspaces']; } catch { return false; }
 }
+/** The folder of the repository or workspace that `dir` is in, or `dir` itself where there is none around it. */
+export function workspaceOf(dir: string): string {
+  for (let at = resolve(dir); ; at = dirname(at)) {
+    if (isRoot(at)) return at;
+    if (at === dirname(at)) return resolve(dir);
+  }
+}
+
 /**
  * Where a file is written, with every link on the way followed, also one whose target is not there yet: writing makes
  * that target. Undefined for links that lead in a circle.

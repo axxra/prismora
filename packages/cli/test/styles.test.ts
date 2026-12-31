@@ -3,6 +3,8 @@
  * that no loaded sheet styles. cli.test.ts adds a page to every kind of project; here are the special cases.
  */
 import { describe, expect, test } from 'bun:test';
+import { mkdirSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { cli, doctor, init, pkg, read, tree, workspace, write } from './workspace';
 
 const { project } = workspace('styles');
@@ -54,6 +56,27 @@ describe('prismora add', () => {
 });
 
 describe('prismora doctor', () => {
+  test('the small bases: they are the styles of an app, and what they leave out is named', () => {
+    const code = 'export const App = () => <main className="pm-stack pm-lead"><a className="pm-card" href="/">a</a></main>;\n';
+    for (const base of ['base', 'base-classes']) {
+      const dir = project(`small-${base}`, { ...react, 'src/main.tsx': `import '@prismora/elements/css/${base}.css';\n`, 'src/app.tsx': code });
+      const say = () => doctor(dir).filter((c) => /set up|wired|loaded style sheet|no room/.test(c.message)).map((c) => c.message);
+      expect(say().filter((message) => message.includes('styles') && message.includes('set up'))).toEqual([]);
+      expect(say().filter((message) => message.startsWith('no loaded'))).toEqual([
+        "no loaded style sheet has .pm-stack (src/app.tsx) — import '@prismora/elements/css/layout.css'",
+        "no loaded style sheet has .pm-lead (src/app.tsx) — import '@prismora/elements/css/typography.css'",
+        `no loaded style sheet has .pm-card (src/app.tsx) — import '${sheet('card')}'`,
+      ]);
+      write(dir, 'src/main.tsx', ['base', 'layout', 'typography', 'components/card'].map((name) => `import '@prismora/elements/css/${name === 'base' ? base : name}.css';\n`).join(''));
+      expect(say().filter((message) => message.startsWith('no loaded'))).toEqual([]);
+      // Elements hold no room with the base for classes alone.
+      write(dir, 'src/other.tsx', 'export const Other = () => <pm-button>Go</pm-button>;\n');
+      expect(say().filter((message) => message.includes('no room'))).toEqual(base === 'base' ? [] : ["base-classes.css keeps no room for elements before their script has run (src/other.tsx) — load '@prismora/elements/css/base-elements.css' too"]);
+      write(dir, 'src/other.tsx', "import '@prismora/elements/css/base-elements.css';\nexport const Other = () => <pm-button>Go</pm-button>;\n");
+      expect(say().filter((message) => message.includes('no room'))).toEqual([]);
+    }
+  });
+
   test('a class without its sheet is named once for each import, with the files that use it', () => {
     const dir = project('missing', {
       ...react, 'src/main.tsx': FOUNDATION,
@@ -103,5 +126,40 @@ describe('prismora doctor', () => {
 
   test('a project that loads nothing of Prismora is told to set it up, not about its classes', () => {
     expect(unstyled(project('nothing', { ...react, 'src/a.tsx': '<p className="pm-card" />' }))).toEqual([]);
+  });
+});
+
+describe('names that Prismora does not have', () => {
+  const names = (label: string, files: Record<string, string>, installed = true) => {
+    const dir = project(`names-${label}`, { ...react, 'src/main.tsx': FOUNDATION, ...files });
+    if (installed) {
+      mkdirSync(join(dir, 'node_modules/@prismora'), { recursive: true });
+      symlinkSync(join(import.meta.dir, '../../elements'), join(dir, 'node_modules/@prismora/elements'), 'junction');
+    }
+    return doctor(dir).filter((c) => / custom property | part /.test(c.message)).map((c) => `${c.level}: ${c.message}`);
+  };
+
+  test('a property a letter off and a part that is not drawn', () => {
+    expect(names('wrong', {
+      'src/a.css': 'pm-dialog { --pm-dialog-widht: 40rem; } p { color: var(--pm-color-fg-mutd); }\npm-dialog pm-badge[dot]::part(bas) { color: red; } pm-badge::part(label), pm-menu::part(item) { color: red; }',
+      'src/b.tsx': "export const B = () => <pm-dialog style={{ '--pm-dialog-widht': '30rem' }} />;",
+    })).toEqual([
+      'warn: --pm-dialog-widht is no custom property of Prismora (src/a.css, src/b.tsx) — did you mean --pm-dialog-width?',
+      'warn: --pm-color-fg-mutd is no custom property of Prismora (src/a.css) — did you mean --pm-color-fg-muted?',
+      'warn: pm-badge::part(bas): <pm-badge> draws no such part (src/a.css) — did you mean base?',
+      'warn: pm-badge::part(label): <pm-badge> draws no such part (src/a.css) — it has base',
+      'warn: pm-menu::part(item): <pm-menu> draws no such part (src/a.css) — it has none: style its classes',
+    ]);
+  });
+
+  test('says nothing of right names, of a project\'s own ones and of what is put together', () => {
+    expect(names('right', {
+      'src/a.css': ':root { --pm-dialog-width: 40rem; --pm-default-button-variant: soft; --pm-shop-banner: 2rem; --pm-dialog-widths: 3; } p { order: var(--pm-dialog-widths); }\npm-badge::part(base), my-card::part(label) { color: var(--pm-color-fg-muted, red); } /* --pm-dialog-widht */',
+      'src/b.ts': 'export const c = (n: string) => `var(--pm-color-${n}) var(--pm-space-${n})`;',
+    })).toEqual([]);
+  });
+
+  test('says nothing when the package is not there to ask', () => {
+    expect(names('absent', { 'src/a.css': 'pm-dialog { --pm-dialog-widht: 40rem; }' }, false)).toEqual([]);
   });
 });

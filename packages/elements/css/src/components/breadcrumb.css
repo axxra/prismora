@@ -1,4 +1,4 @@
-/* Breadcrumb — <nav aria-label="Breadcrumb"><ol class="pm-breadcrumb"><li><a href>…</a></li><li><a aria-current="page">…</a></li></ol></nav> */
+/* Breadcrumb — <nav aria-label="Breadcrumb"><ol class="pm-breadcrumb"><li><a class="pm-breadcrumb-link" href>…</a></li><li><span class="pm-breadcrumb-link" aria-current="page">…</span></li></ol></nav> */
 @layer pm.components {
   /* State (motion.css's words): a link's colour changes smoothly. */
   :where(.pm-breadcrumb a) { transition: var(--pm-transition-state); }

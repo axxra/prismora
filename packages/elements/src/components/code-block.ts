@@ -80,6 +80,11 @@ const VARIANT_EVENT = 'pm-code-variant';
  * @slot actions - Buttons of your own in the bar, before Wrap and Copy (run, open in a playground).
  * @fires pm-copy - The code was copied.
  * @fires pm-change - The reader chose another variant (not fired in the other blocks that follow it with `sync`).
+ * @csspart bar - The bar over the code: the file name or language and the buttons.
+ * @csspart pre - The `<pre>` with the code.
+ * @csspart copy - The copy button.
+ * @csspart wrap - The button that breaks long lines.
+ * @csspart switch - The buttons that change between variants of the code.
  * @example <pm-code-block label="install" language="shell">npm install @prismora/elements</pm-code-block>
  * @example <pm-code-block compact prompt="$" language="shell">npm create acme@latest</pm-code-block>
  * @example <pm-code-block sync="pm"><pre data-variant="npm">npm install @prismora/elements</pre><pre data-variant="bun">bun add @prismora/elements</pre></pm-code-block>

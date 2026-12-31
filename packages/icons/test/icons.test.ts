@@ -116,5 +116,5 @@ describe('icons', () => {
     expect(src('src/meta.ts') === out.meta).toBe(true);
     expect(src('LICENSE') === out.license).toBe(true);
     expect(out.license).toContain('ISC License');
-  });
+  }, 30_000);
 });

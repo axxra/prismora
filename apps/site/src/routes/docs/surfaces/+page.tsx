@@ -61,7 +61,7 @@ export default function SurfacesPage() {
 <button class="pm-button">Send invite</button></div></div></div></>))}
 <h2 class="s-surfaces-page" id="controls">Controls</h2>
 <p class="s-surfaces-page">Nothing about a surface is fixed. Where the light comes from, how far, soft and dark shadows are, how wide borders are, and what glass, gradient and neumorphic surfaces are made of: each is a control you set, or leave to the theme. Try them:</p>
-<div class="play s-surfaces-page"><div class="play-controls"><div class="pm-field"><label for="play-surface">Surface</label>
+<div class="play s-surfaces-page" data-demo><div class="play-controls"><div class="pm-field"><label for="play-surface">Surface</label>
 <select class="pm-select" id="play-surface" data-size="sm" value={surface.value} onChange={(e) => (surface.value = e.currentTarget.value)}>{each(surfaces, ([s]) => (<><option value={s}>{s}</option></>))}</select></div>
 <StyleControls id="play" surface={surface.value} get={get} set={set} getColor={getColor} setColor={setColor} />
 <button class="pm-button" type="button" data-variant="soft" data-size="sm" disabled={!declared.value.length} onClick={() => { values.value = {}; colors.value = {}; }}>Back to the theme's values</button></div>

@@ -18,6 +18,7 @@ export interface PmTagEvents {
  * @fires pm-remove - Remove button pressed (call `event.preventDefault()` to keep the tag).
  * @fires pm-change - Filter chip toggled.
  * @csspart base - The tag.
+ * @csspart remove - The button that removes it.
  * @example <pm-tag tone="success" removable>Design</pm-tag>
  */
 export class PmTag extends PmElement<PmTagEvents> {

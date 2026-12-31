@@ -22,6 +22,8 @@ export interface PmInputEvents extends PmFormControlEvents { 'pm-clear': void }
  * @csspart control - The native input.
  * @csspart counter - Character counter (with `show-count`).
  * @fires pm-clear - The clear button was pressed.
+ * @csspart password-toggle - The button that shows and hides the password.
+ * @csspart strength - The bars and the word for how strong the password is.
  * @example <pm-input label="Email" type="email" name="email" required></pm-input>
  */
 export class PmInput extends PmFormControl<PmInputEvents> {

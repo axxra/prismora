@@ -80,6 +80,8 @@ let wells = 0;
  * same data is offered to screen readers as a table.
  * @tag pm-chart
  * @fires pm-select - A data point was clicked or chosen with Enter. `detail.values` has one value per series; in a heat map, scatter or bubble chart it holds the point's values (`[x, y, size]` for a point) and `detail.series` the row or series.
+ * @csspart plot - The box around the drawing (focusable, it takes the arrow keys).
+ * @csspart legend - The names and colours of the series.
  * @example <pm-chart type="bar" label="Orders per day" labels="Mon,Tue,Wed,Thu,Fri" values="32,45,38,51,60"></pm-chart>
  */
 export class PmChart extends PmElement<PmChartEvents> {

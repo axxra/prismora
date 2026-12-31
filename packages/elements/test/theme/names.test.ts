@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { transform } from 'lightningcss';
-import { EXPORT_FORMATS, type ThemeConfig, auditTheme, buildThemeCss, decodeTheme, encodeTheme, exportTheme, parseThemeConfig } from '../../src/theme';
+import { EXPORT_FORMATS, type ThemeConfig, auditTheme, buildThemeCss, buildThemeFiles, decodeTheme, encodeTheme, exportTheme, parseThemeConfig } from '../../src/theme';
 
 const seed = '#7c5cff';
 const NAMES = [
@@ -121,4 +121,14 @@ describe('values', () => {
       expect(() => buildThemeCss(loaded(config))).toThrow(message);
     }
   });
+});
+
+test('a stylesheet for each named theme keeps any name to its quotes', () => {
+  const themes = Object.fromEntries(NAMES.map((name) => [name, { seed }]));
+  const files = buildThemeFiles({ seed, themes });
+  expect(files.themes.map((theme) => theme.name)).toEqual(Object.keys(themes));
+  for (const { name, css } of files.themes) {
+    expect(css, name).not.toContain('</');
+    transform({ filename: 'theme.css', code: Buffer.from(css), errorRecovery: false });
+  }
 });

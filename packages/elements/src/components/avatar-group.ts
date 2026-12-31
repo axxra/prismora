@@ -7,6 +7,7 @@ import avatarCss from '../styles/avatar';
  * Overlapping avatars with an overflow count.
  * @tag pm-avatar-group
  * @slot - `pm-avatar` elements.
+ * @csspart overflow - The "+3" at the end, for those that are not shown (with `max`).
  * @example <pm-avatar-group max="3"><pm-avatar name="Ada Lovelace"></pm-avatar><pm-avatar name="Alan Turing"></pm-avatar><pm-avatar name="Grace Hopper"></pm-avatar><pm-avatar name="Linus Torvalds"></pm-avatar></pm-avatar-group>
  */
 export class PmAvatarGroup extends PmElement {

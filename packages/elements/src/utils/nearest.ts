@@ -20,13 +20,13 @@ const plain = (name: string) => name.toLowerCase().replace(/[\s_-]/g, '');
 
 /**
  * The name that a mistyped one most likely stands for (`sufrace` → `surface`, `Inter` → `inter`), for a message that
- * asks "did you mean…". Undefined when none is close: at most one slip in every three letters.
+ * asks "did you mean…". Undefined when none is close: at most one slip in every three letters, or `most` of them.
  */
-export function nearest(name: string, names: Iterable<string>): string | undefined {
+export function nearest(name: string, names: Iterable<string>, most = Infinity): string | undefined {
   const given = plain(name);
   if (!given || given.length > 60) return undefined;
   let found: string | undefined;
-  let least = Math.max(1, Math.floor(given.length / 3)) + 1;
+  let least = Math.min(most, Math.max(1, Math.floor(given.length / 3))) + 1;
   for (const candidate of names) {
     const word = plain(candidate);
     if (Math.abs(word.length - given.length) >= least) continue;

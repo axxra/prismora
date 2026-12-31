@@ -15,10 +15,6 @@ import drawerCss from '../styles/drawer';
  * `mobile-variant` says: a bottom sheet (`sheet`, the default), the whole screen (`fullscreen`) or a dialog in the
  * middle (`center`). `mobile="false"` keeps it at its side.
  * @tag pm-drawer
- * @cssprop --pm-drawer-size - Width of a start or end drawer without `size` (default 24rem).
- * @cssprop --pm-drawer-max-size - Tallest a top or bottom drawer grows (default 85dvh); below that it is as tall as its content.
- * @cssprop --pm-dialog-backdrop - Colour over the page behind it (default the theme's overlay; `transparent` keeps the page clear).
- * @cssprop --pm-dialog-backdrop-filter - Filter on the page behind it (default a small blur; `none` keeps it sharp).
  * @example <pm-drawer heading="Filters" side="end">…</pm-drawer>
  */
 export class PmDrawer extends PmDialog {

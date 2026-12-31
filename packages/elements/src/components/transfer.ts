@@ -37,6 +37,7 @@ export interface PmTransferEvents { 'pm-change': { value: string; values: string
  * stays in `values`, and is listed again when an option has it.
  * @tag pm-transfer
  * @fires pm-change - The selection changed. `detail.value` is `detail.values` joined with commas.
+ * @csspart pane - One of the two lists, with its head.
  * @example <pm-transfer label="Columns" name="columns" options='[{"value":"name","label":"Name"},{"value":"email","label":"Email"}]' value="name"></pm-transfer>
  */
 export class PmTransfer extends PmFieldElement<PmTransferEvents> {

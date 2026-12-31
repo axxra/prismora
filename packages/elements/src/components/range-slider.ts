@@ -21,6 +21,8 @@ export interface PmRangeSliderEvents {
  * @tag pm-range-slider
  * @fires pm-input - While dragging.
  * @fires pm-change - When committed.
+ * @csspart thumb-low - The native slider of the lower value.
+ * @csspart thumb-high - The native slider of the higher value.
  * @example <pm-range-slider label="Price" min="0" max="500" value="100,350" step="10" show-value></pm-range-slider>
  */
 export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {

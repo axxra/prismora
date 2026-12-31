@@ -31,7 +31,6 @@ const DRAG_SLOP = 4;
  * @csspart base - The view (focusable, it takes the keyboard).
  * @csspart content - The part that is scaled and moved.
  * @csspart controls - The bar with the buttons and the zoom level.
- * @cssprop --pm-zoom-bg - Background of the view (default transparent).
  * @cssprop --pm-zoom-radius - Corner radius of the view.
  * @fires pm-zoom-change - The zoom level changed (`detail.scale`).
  * @example <pm-zoom label="Floor plan" max="6"><img src="/plans/floor-2.svg" alt="Second floor plan" width="800" height="500"></pm-zoom>

@@ -202,7 +202,20 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-transition-easing",
+          "syntax": "*",
+          "default": "var(--pm-ease-standard) | var(--pm-ease-emphasized, var(--pm-ease-decelerate)) | var(--pm-ease-decelerate) | var(--pm-ease-spring) | var(--pm-ease-accelerate)",
+          "description": "The easing a part enters with (an easing function)."
+        }
+      ],
       "methods": [],
       "types": [
         "PmAccordionItemEvents"
@@ -210,6 +223,10 @@
       "examples": [
         "<pm-accordion single><pm-accordion-item heading=\"Shipping\">…</pm-accordion-item></pm-accordion>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-accordion\">\n  <details class=\"pm-accordion-item\" name=\"faq\" open><summary>Can I change plans?</summary><p>Yes, at any time.</p></details>\n  <details class=\"pm-accordion-item\" name=\"faq\"><summary>Is there a trial?</summary><p>14 days, without a card.</p></details>\n</div>",
+        "adds": "several open sections at once by one attribute, headings of a chosen level and events"
+      },
       "themed": {
         "name": "accordion",
         "props": [
@@ -397,14 +414,15 @@
           "description": "The `<details>` element."
         },
         {
-          "name": "summary",
-          "description": "The row that opens and closes the item."
-        },
-        {
           "name": "content",
           "description": "The content that opens."
+        },
+        {
+          "name": "summary",
+          "description": "The row that opens and closes the item."
         }
       ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmAccordionItemEvents"
@@ -566,6 +584,7 @@
       ],
       "slots": [],
       "parts": [],
+      "cssProperties": [],
       "methods": [
         "write"
       ],
@@ -747,7 +766,21 @@
           "description": "Trailing actions."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "body",
+          "description": "The box around the content."
+        },
+        {
+          "name": "title",
+          "description": "The heading."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmAlertEvents"
@@ -756,6 +789,10 @@
         "<pm-alert tone=\"warning\" heading=\"Heads up\">Your trial ends in 3 days.</pm-alert>",
         "<pm-alert tone=\"info\" heading=\"Before you import\"><ul><li>Export your contacts as CSV.</li><li>Keep the header row.</li><li>Use one row per contact.</li></ul></pm-alert>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-alert\" data-tone=\"success\" role=\"status\">\n  <strong class=\"pm-alert-title\">Payment received</strong>\n  <div class=\"pm-alert-body\">We sent the invoice to your address.</div>\n</div>",
+        "adds": "the icon of its tone and a close button"
+      },
       "themed": {
         "name": "alert",
         "props": [
@@ -977,6 +1014,50 @@
         }
       ],
       "parts": [],
+      "cssProperties": [
+        {
+          "name": "--pm-app-side",
+          "syntax": "<length>",
+          "default": "16rem",
+          "description": "The width of the side navigation."
+        },
+        {
+          "name": "--pm-app-side-bg",
+          "syntax": "<color>",
+          "default": "var(--pm-sf-region-bg)",
+          "description": "The side navigation's background."
+        },
+        {
+          "name": "--pm-app-rail",
+          "syntax": "<length>",
+          "default": "4rem | 5rem",
+          "description": "The width of a side navigation drawn as icons (4rem) or as a rail with labels (5rem)."
+        },
+        {
+          "name": "--pm-app-detail",
+          "syntax": "<length>",
+          "default": "24rem",
+          "description": "The width of the detail pane beside the content."
+        },
+        {
+          "name": "--pm-app-bar-height",
+          "syntax": "<length>",
+          "default": "3.5rem",
+          "description": "The height of the bar at the top of the shell (the bar publishes it), so what the page scrolls to stops below it."
+        },
+        {
+          "name": "--pm-bottom-inset",
+          "syntax": "<length>",
+          "default": "0px | 4.5rem | 4.75rem",
+          "description": "The height of a bar fixed to the bottom of the screen (a tab bar publishes it), so floating parts stay above it; a tab bar's own height when one is shown and has not published it."
+        },
+        {
+          "name": "--pm-keyboard-inset",
+          "syntax": "<length>",
+          "default": "0px",
+          "description": "The height of the on-screen keyboard, so a bar at the bottom stays above it."
+        }
+      ],
       "methods": [
         "toggleNav",
         "showDetail",
@@ -1179,20 +1260,28 @@
       ],
       "parts": [
         {
-          "name": "base",
-          "description": "The bar."
+          "name": "back",
+          "description": "The back button."
         },
         {
-          "name": "title",
-          "description": "The title in the bar."
+          "name": "base",
+          "description": "The bar."
         },
         {
           "name": "nav-toggle",
           "description": "The menu button."
         },
         {
-          "name": "back",
-          "description": "The back button."
+          "name": "title",
+          "description": "The title in the bar."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-app-bar-bg",
+          "syntax": "<color>",
+          "default": "var(--pm-sf-region-bg)",
+          "description": "The app bar's background."
         }
       ],
       "methods": [],
@@ -1355,12 +1444,26 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "status",
+          "description": "The status."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-avatar name=\"Ada Lovelace\" src=\"/ada.jpg\"></pm-avatar>"
       ],
+      "plainHtml": {
+        "html": "<span class=\"pm-avatar\" role=\"img\" aria-label=\"Ada Lovelace\">AL</span>",
+        "adds": "initials from the name, and the picture with a fallback when it does not load"
+      },
       "themed": {
         "name": "avatar",
         "props": [
@@ -1498,7 +1601,17 @@
           "description": "`pm-avatar` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "overflow",
+          "description": "The \"+3\" at the end, for those that are not shown (with `max`)."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -1646,7 +1759,13 @@
           "description": "Custom icon or text."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -1785,12 +1904,22 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-badge tone=\"success\" dot>Active</pm-badge>"
       ],
+      "plainHtml": {
+        "html": "<span class=\"pm-badge\" data-tone=\"success\">Active</span>\n<span class=\"pm-badge\" data-variant=\"outline\">Draft</span>",
+        "adds": "icons and a dot"
+      },
       "themed": {
         "name": "badge",
         "props": [
@@ -1995,7 +2124,48 @@
           "description": "Buttons after the message."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "body",
+          "description": "The box around the content."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-transition-duration",
+          "syntax": "<time>",
+          "default": "var(--_t-fade) | var(--_t-span)",
+          "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+        },
+        {
+          "name": "--pm-exit-duration",
+          "syntax": "<time>",
+          "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+          "description": "How long a part takes to leave; as it entered when not set."
+        },
+        {
+          "name": "--pm-exit-easing",
+          "syntax": "*",
+          "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+          "description": "The easing a part leaves with."
+        },
+        {
+          "name": "--pm-exit-distance",
+          "syntax": "<length>",
+          "default": "var(--pm-enter-distance, 0.5rem)",
+          "description": "How far a part moves as it leaves; as far as it came when not set."
+        },
+        {
+          "name": "--pm-exit-scale",
+          "syntax": "<number>",
+          "default": "var(--pm-enter-scale, 0.95)",
+          "description": "The scale a part shrinks to as it leaves."
+        }
+      ],
       "methods": [
         "hide",
         "show"
@@ -2233,6 +2403,32 @@
       ],
       "slots": [],
       "parts": [],
+      "cssProperties": [
+        {
+          "name": "--pm-listbox-max",
+          "syntax": "<length>",
+          "default": "18rem | 20rem | 16rem | 22rem",
+          "description": "How tall a list of options grows before it scrolls (each kind of list has its own default)."
+        },
+        {
+          "name": "--pm-block-editor-min",
+          "syntax": "<length>",
+          "default": "16rem",
+          "description": "The least height of a block editor."
+        },
+        {
+          "name": "--pm-block-editor-max",
+          "syntax": "*",
+          "default": "none",
+          "description": "How tall a block editor grows before it scrolls (none: it grows)."
+        },
+        {
+          "name": "--pm-block-editor-sticky",
+          "syntax": "<length>",
+          "default": "0",
+          "description": "Where the block editor's toolbar sticks, from the top."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -2368,12 +2564,29 @@
           "description": "`pm-breadcrumb-item` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-breadcrumb-separator",
+          "syntax": "<string>",
+          "default": "\"/\"",
+          "description": "What stands between the steps of a breadcrumb."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-breadcrumb><pm-breadcrumb-item href=\"/\">Home</pm-breadcrumb-item><pm-breadcrumb-item href=\"/projects\">Projects</pm-breadcrumb-item><pm-breadcrumb-item>Prismora</pm-breadcrumb-item></pm-breadcrumb>"
       ],
+      "plainHtml": {
+        "html": "<nav aria-label=\"Breadcrumb\">\n  <ol class=\"pm-breadcrumb\">\n    <li><a class=\"pm-breadcrumb-link\" href=\"/\">Home</a></li>\n    <li><a class=\"pm-breadcrumb-link\" href=\"/docs\">Docs</a></li>\n    <li><span class=\"pm-breadcrumb-link\" aria-current=\"page\">Installation</span></li>\n  </ol>\n</nav>",
+        "adds": "a menu for the middle of a long path"
+      },
       "themed": {
         "name": "breadcrumb",
         "props": [
@@ -2498,7 +2711,13 @@
           "description": "Label."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "link",
+          "description": "The link, or the text of the current page."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -2656,14 +2875,15 @@
           "description": "The bar."
         },
         {
-          "name": "count",
-          "description": "The \"3 selected\" text."
-        },
-        {
           "name": "clear",
           "description": "The clear button."
+        },
+        {
+          "name": "count",
+          "description": "The \"3 selected\" text."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "clear"
       ],
@@ -2924,11 +3144,23 @@
           "description": "The native button / anchor."
         }
       ],
+      "cssProperties": [
+        {
+          "name": "--pm-corner-control",
+          "syntax": "*",
+          "default": "round",
+          "description": "The older name of --pm-corner-shape, for these controls. Read until 0.18."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-button variant=\"soft\" tone=\"danger\">Delete</pm-button>"
       ],
+      "plainHtml": {
+        "html": "<button class=\"pm-button\">Save</button>\n<button class=\"pm-button\" data-variant=\"soft\" data-tone=\"danger\">Delete</button>\n<a class=\"pm-button\" data-variant=\"outline\" href=\"/docs\">Read the docs</a>",
+        "adds": "icons by name and the loading state"
+      },
       "themed": {
         "name": "button",
         "props": [
@@ -3049,7 +3281,13 @@
           "description": "`pm-button` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": []
@@ -3231,7 +3469,13 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "showDate"
       ],
@@ -3406,35 +3650,40 @@
           "description": "The card container."
         },
         {
-          "name": "media",
-          "description": "The box around the media."
-        },
-        {
-          "name": "header",
-          "description": "The header."
-        },
-        {
-          "name": "title",
-          "description": "The heading text."
+          "name": "body",
+          "description": "The body: the part that scrolls in a card with a limited height."
         },
         {
           "name": "description",
           "description": "The description text."
         },
         {
-          "name": "body",
-          "description": "The body: the part that scrolls in a card with a limited height."
-        },
-        {
           "name": "footer",
           "description": "The footer."
+        },
+        {
+          "name": "header",
+          "description": "The header."
+        },
+        {
+          "name": "media",
+          "description": "The box around the media."
+        },
+        {
+          "name": "title",
+          "description": "The heading text."
         }
       ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-card heading=\"Usage\" description=\"Last 30 days\" surface=\"glass\">…</pm-card>"
       ],
+      "plainHtml": {
+        "html": "<article class=\"pm-card\">\n  <h3 class=\"pm-card-title\">Team plan</h3>\n  <p class=\"pm-card-description\">For up to 20 people.</p>\n</article>",
+        "adds": "slots for media, header and footer, and a link over the whole card"
+      },
       "themed": {
         "name": "card",
         "props": [
@@ -3640,7 +3889,50 @@
           "description": "Slides (any elements)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "bar",
+          "description": "The row under the slides, with the dots and the pause button."
+        },
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "dots",
+          "description": "The dots, one for each page."
+        },
+        {
+          "name": "next",
+          "description": "The button to the next slide."
+        },
+        {
+          "name": "pause",
+          "description": "The button that stops and starts the slides that move by themselves."
+        },
+        {
+          "name": "prev",
+          "description": "The button to the slide before."
+        },
+        {
+          "name": "track",
+          "description": "The row of slides, which scrolls."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-carousel-per-view",
+          "syntax": "<number>",
+          "default": "1",
+          "description": "How many slides show at once."
+        },
+        {
+          "name": "--pm-carousel-gap",
+          "syntax": "<length>",
+          "default": "var(--pm-space-4)",
+          "description": "The space between slides."
+        }
+      ],
       "methods": [
         "play",
         "stop",
@@ -3889,7 +4181,46 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-dash-mask",
+          "syntax": "<image>",
+          "default": "var(--_dash-mask)",
+          "description": "The dash drawn in a box that is partly checked."
+        },
+        {
+          "name": "--pm-listbox-max",
+          "syntax": "<length>",
+          "default": "18rem | 20rem | 16rem | 22rem",
+          "description": "How tall a list of options grows before it scrolls (each kind of list has its own default)."
+        }
+      ],
       "methods": [
         "clear",
         "focus",
@@ -4119,7 +4450,25 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "legend",
+          "description": "The names and colours of the series."
+        },
+        {
+          "name": "plot",
+          "description": "The box around the drawing (focusable, it takes the arrow keys)."
+        },
+        {
+          "name": "tooltip",
+          "description": "The box with the values of the point under the pointer."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmChartEvents",
@@ -4248,7 +4597,13 @@
           "description": "`<pm-chat-message>` elements (and `.pm-chat-day` date separators)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "scrollToLatest"
       ],
@@ -4428,7 +4783,21 @@
           "description": "Buttons under the message (copy, retry, feedback)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "bubble",
+          "description": "The box around the message."
+        },
+        {
+          "name": "status",
+          "description": "The status."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmComposerEvents",
@@ -4643,7 +5012,48 @@
           "description": "Label text."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-check-size",
+          "syntax": "<length>",
+          "default": "1.125rem",
+          "description": "The size of a checkbox or radio (sizes scale it)."
+        },
+        {
+          "name": "--pm-check-mask",
+          "syntax": "<image>",
+          "default": "var(--_check-mask) | var(--_tick)",
+          "description": "The tick of a checked box, a chosen option or a pressed tag (an image used as a mask)."
+        },
+        {
+          "name": "--pm-dash-mask",
+          "syntax": "<image>",
+          "default": "var(--_dash-mask)",
+          "description": "The dash drawn in a box that is partly checked."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -4656,6 +5066,10 @@
       "examples": [
         "<pm-checkbox name=\"terms\" required>I agree</pm-checkbox>"
       ],
+      "plainHtml": {
+        "html": "<label class=\"pm-check-label\"><input type=\"checkbox\" class=\"pm-checkbox\" name=\"terms\" checked> I accept the terms</label>",
+        "adds": "a hint, an error text and the mixed state as an attribute"
+      },
       "themed": {
         "name": "checkbox",
         "props": [
@@ -4882,7 +5296,25 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -4943,6 +5375,14 @@
         }
       ],
       "parts": [],
+      "cssProperties": [
+        {
+          "name": "--pm-choice-min",
+          "syntax": "<length>",
+          "default": "9rem",
+          "description": "The narrowest a choice card gets before the row wraps."
+        }
+      ],
       "methods": [],
       "types": [
         "PmCheckboxGroupEvents"
@@ -5149,7 +5589,37 @@
           "description": "Buttons of your own in the bar, before Wrap and Copy (run, open in a playground)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "actions",
+          "description": "The row of buttons."
+        },
+        {
+          "name": "bar",
+          "description": "The bar over the code: the file name or language and the buttons."
+        },
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "copy",
+          "description": "The copy button."
+        },
+        {
+          "name": "pre",
+          "description": "The `<pre>` with the code."
+        },
+        {
+          "name": "switch",
+          "description": "The buttons that change between variants of the code."
+        },
+        {
+          "name": "wrap",
+          "description": "The button that breaks long lines."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "choose",
         "copy"
@@ -5374,14 +5844,15 @@
       ],
       "parts": [
         {
-          "name": "trigger",
-          "description": "The button."
-        },
-        {
           "name": "content",
           "description": "The part that opens."
+        },
+        {
+          "name": "trigger",
+          "description": "The button."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "show",
         "hide",
@@ -5654,7 +6125,45 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "area",
+          "description": "The square in which saturation and brightness are picked."
+        },
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "panel",
+          "description": "What is in the panel: the area, the sliders and the swatches."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        },
+        {
+          "name": "trigger",
+          "description": "The swatch that opens the panel."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "show",
         "hide",
@@ -6043,7 +6552,48 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "box",
+          "description": "The box around the chosen tags and the field."
+        },
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        },
+        {
+          "name": "tag",
+          "description": "A chosen value (with `multiple`)."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-listbox-max",
+          "syntax": "<length>",
+          "default": "18rem | 20rem | 16rem | 22rem",
+          "description": "How tall a list of options grows before it scrolls (each kind of list has its own default)."
+        }
+      ],
       "methods": [
         "search",
         "checkValidity",
@@ -6395,36 +6945,68 @@
       "slots": [],
       "parts": [
         {
+          "name": "badge",
+          "description": "An item's badge."
+        },
+        {
           "name": "dialog",
           "description": "The palette's dialog."
-        },
-        {
-          "name": "input",
-          "description": "The search field."
-        },
-        {
-          "name": "icon",
-          "description": "An item's icon before its text."
-        },
-        {
-          "name": "image",
-          "description": "An item's image or avatar."
         },
         {
           "name": "group",
           "description": "An item's group over its label (`group-display=\"inline\"`)."
         },
         {
-          "name": "badge",
-          "description": "An item's badge."
-        },
-        {
-          "name": "meta",
-          "description": "An item's muted text at the end of its row."
+          "name": "icon",
+          "description": "An item's icon before its text."
         },
         {
           "name": "icon-end",
           "description": "An item's icon at the end of its row."
+        },
+        {
+          "name": "image",
+          "description": "An item's image or avatar."
+        },
+        {
+          "name": "input",
+          "description": "The search field."
+        },
+        {
+          "name": "meta",
+          "description": "An item's muted text at the end of its row."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-command-width",
+          "syntax": "<length>",
+          "default": "36rem",
+          "description": "The command palette's width."
+        },
+        {
+          "name": "--pm-command-top",
+          "syntax": "<length>",
+          "default": "min(15vh, 8rem)",
+          "description": "How far below the top of the screen the command palette opens."
+        },
+        {
+          "name": "--pm-command-list-height",
+          "syntax": "<length>",
+          "default": "var(--pm-listbox-max, 22rem) | 60dvh",
+          "description": "How tall the palette's results grow before they scroll (60dvh on a phone)."
+        },
+        {
+          "name": "--pm-command-image-radius",
+          "syntax": "<length-percentage>",
+          "default": "50%",
+          "description": "The corner of a result's picture (a circle by default)."
+        },
+        {
+          "name": "--pm-listbox-max",
+          "syntax": "<length>",
+          "default": "18rem | 20rem | 16rem | 22rem",
+          "description": "How tall a list of options grows before it scrolls (each kind of list has its own default)."
         }
       ],
       "methods": [
@@ -6556,6 +7138,7 @@
         }
       ],
       "parts": [],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "CommandItem",
@@ -6726,6 +7309,14 @@
         {
           "name": "handle",
           "description": "The round handle."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-compare-radius",
+          "syntax": "<length>",
+          "default": "min(var(--pm-radius-surface), var(--pm-space-12))",
+          "description": "The corner of a before-and-after comparison."
         }
       ],
       "methods": [],
@@ -6952,10 +7543,27 @@
       ],
       "parts": [
         {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "input",
+          "description": "The text field."
+        },
+        {
           "name": "mentions",
           "description": "The list of people that opens on `@`."
+        },
+        {
+          "name": "send",
+          "description": "The button that sends."
+        },
+        {
+          "name": "stop",
+          "description": "The button that stops an answer that is being written."
         }
       ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmComposerEvents",
@@ -7106,6 +7714,7 @@
         }
       ],
       "parts": [],
+      "cssProperties": [],
       "methods": [
         "openAt",
         "hide"
@@ -7314,6 +7923,7 @@
           "description": "The notice."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "show",
         "reset"
@@ -7508,7 +8118,13 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "copy"
       ],
@@ -7674,7 +8290,13 @@
           "description": "Shown instead of the numbers once the time has passed."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmCountdownEvents"
@@ -8149,7 +8771,52 @@
           "description": "Extra content in the toolbar (filters, bulk actions)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "footer",
+          "description": "The row under the table: the count and the pages."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        },
+        {
+          "name": "scroll",
+          "description": "The part that scrolls."
+        },
+        {
+          "name": "toolbar",
+          "description": "The row over the table: search, filters and the menu of the columns."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-chevron",
+          "syntax": "<image>",
+          "default": "var(--_chevron)",
+          "description": "The arrow of a select and of a summary (an image used as a mask)."
+        },
+        {
+          "name": "--pm-data-table-max-height",
+          "syntax": "*",
+          "default": "none",
+          "description": "How tall a data table grows before it scrolls (none: as tall as its rows)."
+        },
+        {
+          "name": "--pm-dt-detail-width",
+          "syntax": "<length>",
+          "default": "100cqi",
+          "description": "The width of a row's detail panel."
+        }
+      ],
       "methods": [
         "reload",
         "resetColumns",
@@ -8487,7 +9154,37 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        },
+        {
+          "name": "trigger",
+          "description": "The button that opens the panel."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "show",
         "hide",
@@ -8626,7 +9323,21 @@
           "description": "Rich label, instead of the `label` attribute."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "value",
+          "description": "The value."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": []
@@ -8759,12 +9470,35 @@
           "description": "`<pm-description-item>` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-dl-columns",
+          "syntax": "<integer>",
+          "default": "1",
+          "description": "How many columns of pairs a description list takes."
+        },
+        {
+          "name": "--pm-dl-label",
+          "syntax": "<length>",
+          "default": "11rem",
+          "description": "The width of the labels of a description list."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-description-list divided><pm-description-item label=\"Plan\">Pro</pm-description-item><pm-description-item label=\"Renews\">1 March 2027</pm-description-item></pm-description-list>"
       ],
+      "plainHtml": {
+        "html": "<dl class=\"pm-dl\"><div><dt>Plan</dt><dd>Team</dd></div><div><dt>Seats</dt><dd>12</dd></div></dl>",
+        "adds": "columns and a copy button for a value"
+      },
       "themed": {
         "name": "description-list",
         "props": [
@@ -9014,24 +9748,88 @@
       ],
       "parts": [
         {
-          "name": "dialog",
-          "description": "The native `<dialog>` box (size, padding, background)."
-        },
-        {
-          "name": "title",
-          "description": "The heading."
+          "name": "body",
+          "description": "The body: the part that scrolls."
         },
         {
           "name": "close",
           "description": "The close button."
         },
         {
-          "name": "body",
-          "description": "The body: the part that scrolls."
+          "name": "dialog",
+          "description": "The native `<dialog>` box (size, padding, background)."
         },
         {
           "name": "footer",
           "description": "The footer."
+        },
+        {
+          "name": "title",
+          "description": "The heading."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-dialog-width",
+          "syntax": "<length>",
+          "default": "32rem",
+          "description": "A dialog's width (sizes sm and lg are 0.75 and 1.5 times it)."
+        },
+        {
+          "name": "--pm-dialog-backdrop",
+          "syntax": "<color>",
+          "default": "var(--pm-color-overlay)",
+          "description": "The colour over the page behind it (`transparent` keeps the page clear)."
+        },
+        {
+          "name": "--pm-dialog-backdrop-filter",
+          "syntax": "*",
+          "default": "blur(var(--pm-blur-sm))",
+          "description": "The filter on the page behind it (a backdrop-filter value; `none` keeps the page sharp)."
+        },
+        {
+          "name": "--pm-sheet-top",
+          "syntax": "<length>",
+          "default": "1.75rem",
+          "description": "The room a sheet leaves at the top of the screen."
+        },
+        {
+          "name": "--pm-transition-duration",
+          "syntax": "<time>",
+          "default": "var(--_t-fade) | var(--_t-span)",
+          "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+        },
+        {
+          "name": "--pm-exit-duration",
+          "syntax": "<time>",
+          "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+          "description": "How long a part takes to leave; as it entered when not set."
+        },
+        {
+          "name": "--pm-exit-easing",
+          "syntax": "*",
+          "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+          "description": "The easing a part leaves with."
+        },
+        {
+          "name": "--pm-exit-distance",
+          "syntax": "<length>",
+          "default": "var(--pm-enter-distance, 0.5rem)",
+          "description": "How far a part moves as it leaves; as far as it came when not set."
+        },
+        {
+          "name": "--pm-exit-scale",
+          "syntax": "<number>",
+          "default": "var(--pm-enter-scale, 0.95)",
+          "description": "The scale a part shrinks to as it leaves."
+        },
+        {
+          "description": "How far it travels as it enters (slides); `--pm-exit-distance` as it leaves.",
+          "name": "--pm-enter-distance"
+        },
+        {
+          "description": "The scale it enters from (`scale`); `--pm-exit-scale` the one it leaves to.",
+          "name": "--pm-enter-scale"
         }
       ],
       "methods": [
@@ -9169,12 +9967,29 @@
           "description": "Optional label, e.g. \"or\"."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-divider-space",
+          "syntax": "<length>",
+          "default": "var(--pm-space-4) | var(--pm-space-3)",
+          "description": "The space on each side of a divider (less for a vertical one)."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-divider>or continue with</pm-divider>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-separator\" role=\"separator\">or</div>",
+        "adds": "the vertical line by one attribute"
+      },
       "themed": {
         "name": "divider",
         "props": [
@@ -9437,24 +10252,90 @@
       ],
       "parts": [
         {
-          "name": "dialog",
-          "description": "The native `<dialog>` box (size, padding, background)."
-        },
-        {
-          "name": "title",
-          "description": "The heading."
+          "name": "body",
+          "description": "The body: the part that scrolls."
         },
         {
           "name": "close",
           "description": "The close button."
         },
         {
-          "name": "body",
-          "description": "The body: the part that scrolls."
+          "name": "dialog",
+          "description": "The native `<dialog>` box (size, padding, background)."
         },
         {
           "name": "footer",
           "description": "The footer."
+        },
+        {
+          "name": "title",
+          "description": "The heading."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-drawer-size",
+          "syntax": "<length>",
+          "default": "24rem",
+          "description": "The width of a drawer from the start or end that has no `size`."
+        },
+        {
+          "name": "--pm-drawer-max-size",
+          "syntax": "<length>",
+          "default": "85dvh",
+          "description": "The tallest a drawer from the top or bottom grows; below that it is as tall as its content."
+        },
+        {
+          "name": "--pm-transition-duration",
+          "syntax": "<time>",
+          "default": "var(--_t-fade) | var(--_t-span)",
+          "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+        },
+        {
+          "name": "--pm-transition-easing",
+          "syntax": "*",
+          "default": "var(--pm-ease-standard) | var(--pm-ease-emphasized, var(--pm-ease-decelerate)) | var(--pm-ease-decelerate) | var(--pm-ease-spring) | var(--pm-ease-accelerate)",
+          "description": "The easing a part enters with (an easing function)."
+        },
+        {
+          "name": "--pm-exit-duration",
+          "syntax": "<time>",
+          "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+          "description": "How long a part takes to leave; as it entered when not set."
+        },
+        {
+          "name": "--pm-exit-easing",
+          "syntax": "*",
+          "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+          "description": "The easing a part leaves with."
+        },
+        {
+          "name": "--pm-exit-distance",
+          "syntax": "<length>",
+          "default": "var(--pm-enter-distance, 0.5rem)",
+          "description": "How far a part moves as it leaves; as far as it came when not set."
+        },
+        {
+          "name": "--pm-exit-scale",
+          "syntax": "<number>",
+          "default": "var(--pm-enter-scale, 0.95)",
+          "description": "The scale a part shrinks to as it leaves."
+        },
+        {
+          "description": "How far it travels as it enters (slides); `--pm-exit-distance` as it leaves.",
+          "name": "--pm-enter-distance",
+          "inheritedFrom": {
+            "name": "PmDialog",
+            "module": "src/components/dialog.ts"
+          }
+        },
+        {
+          "description": "The scale it enters from (`scale`); `--pm-exit-scale` the one it leaves to.",
+          "name": "--pm-enter-scale",
+          "inheritedFrom": {
+            "name": "PmDialog",
+            "module": "src/components/dialog.ts"
+          }
         }
       ],
       "methods": [
@@ -9659,6 +10540,20 @@
       ],
       "slots": [],
       "parts": [],
+      "cssProperties": [
+        {
+          "name": "--pm-editor-min",
+          "syntax": "<length>",
+          "default": "8rem",
+          "description": "The least height of a text editor."
+        },
+        {
+          "name": "--pm-editor-max",
+          "syntax": "<length>",
+          "default": "24rem",
+          "description": "How tall a text editor grows before it scrolls."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -9808,12 +10703,38 @@
           "description": "Actions (buttons)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "actions",
+          "description": "The row of buttons."
+        },
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "description",
+          "description": "The description text."
+        },
+        {
+          "name": "heading",
+          "description": "The heading."
+        },
+        {
+          "name": "icon",
+          "description": "The box around the icon."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-empty-state heading=\"No projects yet\" description=\"Create your first project to get started.\"><pm-button>New project</pm-button></pm-empty-state>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-empty-state\"><h3>No invoices yet</h3><p>They appear here after your first payment.</p><button class=\"pm-button\">Add a card</button></div>",
+        "adds": "an icon by name"
+      },
       "themed": {
         "name": "empty-state",
         "props": [
@@ -10020,12 +10941,20 @@
       ],
       "parts": [
         {
-          "name": "button",
-          "description": "The main button."
-        },
-        {
           "name": "actions",
           "description": "The list of actions."
+        },
+        {
+          "name": "button",
+          "description": "The main button."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-bottom-inset",
+          "syntax": "<length>",
+          "default": "0px | 4.5rem | 4.75rem",
+          "description": "The height of a bar fixed to the bottom of the screen (a tab bar publishes it), so floating parts stay above it; a tab bar's own height when one is shown and has not published it."
         }
       ],
       "methods": [
@@ -10295,6 +11224,38 @@
         {
           "name": "crop",
           "description": "The crop dialog."
+        },
+        {
+          "name": "dropzone",
+          "description": "The area that files are dropped on; a press opens the file dialog."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "file",
+          "description": "One file in the list."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "list",
+          "description": "The list of the chosen files."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-crop-width",
+          "syntax": "<length>",
+          "default": "32rem",
+          "description": "The width of the dialog that crops a picture."
         }
       ],
       "methods": [
@@ -10496,12 +11457,20 @@
           "description": "The row."
         },
         {
-          "name": "search",
-          "description": "The search field."
-        },
-        {
           "name": "clear",
           "description": "The \"Clear all\" button."
+        },
+        {
+          "name": "search",
+          "description": "The search field."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-filter-min",
+          "syntax": "<length>",
+          "default": "26rem",
+          "description": "The width under which a filter bar folds its filters away."
         }
       ],
       "methods": [
@@ -10573,6 +11542,7 @@
         }
       ],
       "parts": [],
+      "cssProperties": [],
       "methods": [
         "validate",
         "setErrors"
@@ -10728,7 +11698,13 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -10885,6 +11861,7 @@
           "description": "The SVG element."
         }
       ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "IconDefinition",
@@ -11084,7 +12061,38 @@
           "description": "Shown when the image cannot load (default: the alt text)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "fallback",
+          "description": "What stands in the place of a picture that did not load."
+        },
+        {
+          "name": "img",
+          "description": "The `<img>`."
+        },
+        {
+          "name": "zoom",
+          "description": "The button over the picture that shows it larger."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-image-fit",
+          "syntax": "*",
+          "default": "cover",
+          "description": "How a picture fills its frame (an object-fit value)."
+        },
+        {
+          "name": "--pm-ratio",
+          "syntax": "*",
+          "default": "16 / 9 | auto",
+          "description": "The shape of a frame (an aspect-ratio value)."
+        }
+      ],
       "methods": [],
       "types": [
         "PmImageEvents"
@@ -11291,6 +12299,7 @@
           "description": "The count or dot."
         }
       ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -11479,6 +12488,14 @@
         {
           "name": "input",
           "description": "The input shown while editing."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-inline-edit-width",
+          "syntax": "<length>",
+          "default": "16rem",
+          "description": "The width of the field an inline edit opens."
         }
       ],
       "methods": [
@@ -11808,12 +12825,48 @@
       ],
       "parts": [
         {
+          "name": "clear",
+          "description": "The button that empties it."
+        },
+        {
           "name": "control",
           "description": "The native input."
         },
         {
           "name": "counter",
           "description": "Character counter (with `show-count`)."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "password-toggle",
+          "description": "The button that shows and hides the password."
+        },
+        {
+          "name": "strength",
+          "description": "The bars and the word for how strong the password is."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-corner-control",
+          "syntax": "*",
+          "default": "round",
+          "description": "The older name of --pm-corner-shape, for these controls. Read until 0.18."
         }
       ],
       "methods": [
@@ -11828,6 +12881,10 @@
       "examples": [
         "<pm-input label=\"Email\" type=\"email\" name=\"email\" required></pm-input>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-field\">\n  <label for=\"email\">Email</label>\n  <input class=\"pm-input\" id=\"email\" type=\"email\" name=\"email\" autocomplete=\"email\" aria-describedby=\"email-hint\">\n  <span class=\"pm-hint\" id=\"email-hint\">We only write about your account.</span>\n</div>",
+        "adds": "label, hint and error as attributes, prefix and suffix, a clear button and the password switch"
+      },
       "themed": {
         "name": "input",
         "props": [
@@ -12007,12 +13064,32 @@
           "description": "The scrolling row of columns."
         },
         {
-          "name": "column",
-          "description": "A column."
-        },
-        {
           "name": "card",
           "description": "A card."
+        },
+        {
+          "name": "column",
+          "description": "A column."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-kanban-column",
+          "syntax": "<length>",
+          "default": "17rem",
+          "description": "A board column's width before the columns share what room is left."
+        },
+        {
+          "name": "--pm-kanban-column-max",
+          "syntax": "<length>",
+          "default": "24rem",
+          "description": "The widest a board column gets."
+        },
+        {
+          "name": "--pm-kanban-height",
+          "syntax": "*",
+          "default": "none",
+          "description": "How tall a column's list of cards grows before it scrolls (none: as tall as its cards)."
         }
       ],
       "methods": [
@@ -12149,12 +13226,22 @@
           "description": "Key label, e.g. ⌘ or Ctrl."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-kbd>⌘</pm-kbd> <pm-kbd>K</pm-kbd>"
       ],
+      "plainHtml": {
+        "html": "<kbd><kbd class=\"pm-kbd\">Ctrl</kbd> <kbd class=\"pm-kbd\">K</kbd></kbd>",
+        "adds": "the keys of the visitor's own system"
+      },
       "themed": {
         "name": "kbd",
         "props": [
@@ -12287,7 +13374,13 @@
           "description": "`pm-list-item` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmListItemEvents"
@@ -12514,10 +13607,43 @@
       ],
       "parts": [
         {
+          "name": "actions-end",
+          "description": "The actions at the end of the row, seen while it is pulled aside."
+        },
+        {
+          "name": "actions-start",
+          "description": "The actions at the start of the row, seen while it is pulled aside."
+        },
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "description",
+          "description": "The description text."
+        },
+        {
+          "name": "end",
+          "description": "The box around the `end` slot."
+        },
+        {
+          "name": "heading",
+          "description": "The heading."
+        },
+        {
           "name": "more",
           "description": "The \"…\" button of a row with swipe actions."
+        },
+        {
+          "name": "start",
+          "description": "The box around the `start` slot."
+        },
+        {
+          "name": "swipe",
+          "description": "The box around a row with swipe actions, which hides what is beside the row."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "close"
       ],
@@ -12715,6 +13841,38 @@
           "description": "One run of the items."
         }
       ],
+      "cssProperties": [
+        {
+          "name": "--pm-marquee-duration",
+          "syntax": "<time>",
+          "default": "30s",
+          "description": "How long one pass of a marquee takes."
+        },
+        {
+          "name": "--pm-marquee-gap",
+          "syntax": "<length>",
+          "default": "var(--pm-space-8)",
+          "description": "The space between the items of a marquee."
+        },
+        {
+          "name": "--pm-marquee-size",
+          "syntax": "<length>",
+          "default": "16rem",
+          "description": "The height of a vertical marquee."
+        },
+        {
+          "name": "--pm-marquee-fade",
+          "syntax": "<percentage>",
+          "default": "10%",
+          "description": "How far the fade at each end reaches, as a share of the width."
+        },
+        {
+          "name": "--pm-marquee-room",
+          "syntax": "<length>",
+          "default": "max(var(--pm-space-4), var(--pm-sf-room, 0px))",
+          "description": "The room above and below the items."
+        }
+      ],
       "methods": [
         "stop",
         "play",
@@ -12887,6 +14045,38 @@
         }
       ],
       "parts": [],
+      "cssProperties": [
+        {
+          "name": "--pm-transition-duration",
+          "syntax": "<time>",
+          "default": "var(--_t-fade) | var(--_t-span)",
+          "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+        },
+        {
+          "name": "--pm-exit-duration",
+          "syntax": "<time>",
+          "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+          "description": "How long a part takes to leave; as it entered when not set."
+        },
+        {
+          "name": "--pm-exit-easing",
+          "syntax": "*",
+          "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+          "description": "The easing a part leaves with."
+        },
+        {
+          "name": "--pm-exit-distance",
+          "syntax": "<length>",
+          "default": "var(--pm-enter-distance, 0.5rem)",
+          "description": "How far a part moves as it leaves; as far as it came when not set."
+        },
+        {
+          "name": "--pm-exit-scale",
+          "syntax": "<number>",
+          "default": "var(--pm-enter-scale, 0.95)",
+          "description": "The scale a part shrinks to as it leaves."
+        }
+      ],
       "methods": [],
       "types": [
         "PmMenuEvents"
@@ -13003,6 +14193,7 @@
         }
       ],
       "parts": [],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -13183,7 +14374,36 @@
           "description": "Text under the bar (a hint or legend)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "fill",
+          "description": "The filled part of the bar."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "track",
+          "description": "The whole bar."
+        },
+        {
+          "name": "value",
+          "description": "The value."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-value",
+          "syntax": "<length-percentage>",
+          "default": "0% | 0",
+          "description": "How far a slider or a meter is filled (the element writes it from its value)."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -13365,7 +14585,17 @@
           "description": "`pm-nav-group` and/or `pm-nav-item` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "more",
+          "description": "The \"More\" button of the bar on a phone."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "syncCurrent"
       ],
@@ -13536,6 +14766,10 @@
       ],
       "parts": [
         {
+          "name": "clear",
+          "description": "The button that empties the field when nothing matches."
+        },
+        {
           "name": "controls",
           "description": "The field and the status line together, above the links (to keep them in sight as the links scroll)."
         },
@@ -13546,12 +14780,9 @@
         {
           "name": "status",
           "description": "The line under the field that says how many links are left."
-        },
-        {
-          "name": "clear",
-          "description": "The button that empties the field when nothing matches."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "clear",
         "focus"
@@ -13680,7 +14911,17 @@
           "description": "`pm-nav-item` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "heading",
+          "description": "The heading."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "NavPresentation",
@@ -13881,7 +15122,33 @@
           "description": "Child `pm-nav-item` elements (makes this a collapsible parent)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "count",
+          "description": "The count beside the label."
+        },
+        {
+          "name": "end",
+          "description": "The box around the `end` slot."
+        },
+        {
+          "name": "icon",
+          "description": "The box around the icon."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "link",
+          "description": "The link, or the button that opens the items under it."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "focus",
         "activate"
@@ -14085,22 +15352,23 @@
       ],
       "parts": [
         {
-          "name": "trigger",
-          "description": "The bell button."
-        },
-        {
           "name": "badge",
           "description": "The unread count on the bell."
+        },
+        {
+          "name": "item",
+          "description": "One notification."
         },
         {
           "name": "panel",
           "description": "The panel."
         },
         {
-          "name": "item",
-          "description": "One notification."
+          "name": "trigger",
+          "description": "The bell button."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "show",
         "hide",
@@ -14366,8 +15634,25 @@
         {
           "name": "control",
           "description": "The native input."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "stepBy",
         "checkValidity",
@@ -14590,7 +15875,17 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "page",
+          "description": "A page button, and the buttons to the page before and the next one."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "goTo"
       ],
@@ -14600,6 +15895,10 @@
       "examples": [
         "<pm-pagination page=\"4\" pages=\"12\"></pm-pagination>"
       ],
+      "plainHtml": {
+        "html": "<nav class=\"pm-pagination\" aria-label=\"Pages\"><a class=\"pm-page-btn\" href=\"?page=1\">1</a><a class=\"pm-page-btn\" href=\"?page=2\" aria-current=\"page\">2</a><a class=\"pm-page-btn\" href=\"?page=3\">3</a></nav>",
+        "adds": "the pages worked out from a count, and events"
+      },
       "themed": {
         "name": "pagination",
         "props": [
@@ -14851,10 +16150,27 @@
           "description": "The country button."
         },
         {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
           "name": "popup",
           "description": "The list of countries."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -15102,7 +16418,37 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "cell",
+          "description": "The box of one character."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "group",
+          "description": "The row of boxes."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "separator",
+          "description": "The mark between two groups of boxes."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "focus",
         "checkValidity",
@@ -15304,6 +16650,38 @@
         }
       ],
       "parts": [],
+      "cssProperties": [
+        {
+          "name": "--pm-transition-duration",
+          "syntax": "<time>",
+          "default": "var(--_t-fade) | var(--_t-span)",
+          "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+        },
+        {
+          "name": "--pm-exit-duration",
+          "syntax": "<time>",
+          "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+          "description": "How long a part takes to leave; as it entered when not set."
+        },
+        {
+          "name": "--pm-exit-easing",
+          "syntax": "*",
+          "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+          "description": "The easing a part leaves with."
+        },
+        {
+          "name": "--pm-exit-distance",
+          "syntax": "<length>",
+          "default": "var(--pm-enter-distance, 0.5rem)",
+          "description": "How far a part moves as it leaves; as far as it came when not set."
+        },
+        {
+          "name": "--pm-exit-scale",
+          "syntax": "<number>",
+          "default": "var(--pm-enter-scale, 0.95)",
+          "description": "The scale a part shrinks to as it leaves."
+        }
+      ],
       "methods": [],
       "types": [
         "PmPopoverEvents"
@@ -15461,12 +16839,22 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-progress label=\"Uploading\" value=\"40\"></pm-progress>"
       ],
+      "plainHtml": {
+        "html": "<progress class=\"pm-progress\" value=\"64\" max=\"100\" aria-label=\"Upload\"></progress>",
+        "adds": "a label with the value beside it, and the circle"
+      },
       "themed": {
         "name": "progress",
         "props": [
@@ -15615,10 +17003,15 @@
       ],
       "parts": [
         {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
           "name": "indicator",
           "description": "The circle with the arrow or spinner."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "refresh"
       ],
@@ -15780,7 +17173,34 @@
           "description": "Caption under the code."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "caption",
+          "description": "The text under the code."
+        },
+        {
+          "name": "svg",
+          "description": "The `<svg>` with the code."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-qr-fg",
+          "syntax": "<color>",
+          "default": "#000",
+          "description": "The colour of a QR code's dots (dark on light reads best)."
+        },
+        {
+          "name": "--pm-qr-bg",
+          "syntax": "<color>",
+          "default": "#fff",
+          "description": "The colour behind a QR code's dots."
+        }
+      ],
       "methods": [
         "toSvg"
       ],
@@ -15836,6 +17256,14 @@
         }
       ],
       "parts": [],
+      "cssProperties": [
+        {
+          "name": "--pm-check-size",
+          "syntax": "<length>",
+          "default": "1.125rem",
+          "description": "The size of a checkbox or radio (sizes scale it)."
+        }
+      ],
       "methods": [],
       "types": [
         "PmRadioGroupEvents"
@@ -16038,7 +17466,25 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -16051,6 +17497,10 @@
       "examples": [
         "<pm-radio-group label=\"Plan\" name=\"plan\" value=\"pro\"><pm-radio value=\"free\">Free</pm-radio><pm-radio value=\"pro\">Pro</pm-radio></pm-radio-group>"
       ],
+      "plainHtml": {
+        "html": "<fieldset class=\"pm-field\">\n  <legend class=\"pm-label\">Delivery</legend>\n  <label class=\"pm-check-label\"><input type=\"radio\" class=\"pm-radio\" name=\"delivery\" value=\"standard\" checked> Standard</label>\n  <label class=\"pm-check-label\"><input type=\"radio\" class=\"pm-radio\" name=\"delivery\" value=\"express\"> Express</label>\n</fieldset>",
+        "adds": "a hint, an error text and one value for the group"
+      },
       "themed": {
         "name": "radio-group",
         "props": [
@@ -16275,7 +17725,44 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "thumb-high",
+          "description": "The native slider of the higher value."
+        },
+        {
+          "name": "thumb-low",
+          "description": "The native slider of the lower value."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-slider-thumb",
+          "syntax": "<length>",
+          "default": "1.125rem",
+          "description": "The size of a slider's thumbs (sizes scale it)."
+        }
+      ],
       "methods": [
         "focus",
         "checkValidity",
@@ -16481,7 +17968,36 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "star",
+          "description": "One star."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-rating-color",
+          "syntax": "<color>",
+          "default": "var(--pm-color-warning-mark, var(--pm-color-warning-text))",
+          "description": "The colour of a filled star."
+        }
+      ],
       "methods": [
         "focus",
         "checkValidity",
@@ -16659,7 +18175,13 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -16830,22 +18352,23 @@
       ],
       "parts": [
         {
-          "name": "base",
-          "description": "The block."
-        },
-        {
-          "name": "icon",
-          "description": "The icon circle."
-        },
-        {
           "name": "actions",
           "description": "The row of actions (drawn only when there are any)."
         },
         {
+          "name": "base",
+          "description": "The block."
+        },
+        {
           "name": "extra",
           "description": "The details under the actions (drawn only when there are any)."
+        },
+        {
+          "name": "icon",
+          "description": "The icon circle."
         }
       ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -17049,12 +18572,12 @@
       "slots": [],
       "parts": [
         {
-          "name": "base",
-          "description": "The whole calendar."
-        },
-        {
           "name": "bar",
           "description": "The row with Today, previous/next and the view switch."
+        },
+        {
+          "name": "base",
+          "description": "The whole calendar."
         },
         {
           "name": "day",
@@ -17065,6 +18588,7 @@
           "description": "An event button."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "step",
         "today"
@@ -17240,16 +18764,36 @@
       ],
       "parts": [
         {
-          "name": "frame",
-          "description": "The box around the scrolling part, which holds the edge shadows."
+          "name": "arrow",
+          "description": "The buttons at each side that move a row (with `arrows`)."
         },
         {
           "name": "base",
           "description": "The scrolling part."
         },
         {
-          "name": "arrow",
-          "description": "The buttons at each side that move a row (with `arrows`)."
+          "name": "frame",
+          "description": "The box around the scrolling part, which holds the edge shadows."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-scroll-height",
+          "syntax": "<length>",
+          "default": "20rem",
+          "description": "How tall the box grows before it scrolls."
+        },
+        {
+          "name": "--pm-scroll-fade",
+          "syntax": "<length>",
+          "default": "1.5rem",
+          "description": "How far the fade at a scrolled edge reaches."
+        },
+        {
+          "name": "--pm-scroll-shadow",
+          "syntax": "<length>",
+          "default": "0.75rem",
+          "description": "How far the shadow at a scrolled edge reaches."
         }
       ],
       "methods": [
@@ -17394,7 +18938,13 @@
           "description": "Label (text and/or icon)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmSegmentedEvents"
@@ -17593,7 +19143,29 @@
           "description": "`pm-segment` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "scroll-button",
+          "description": "The arrow at each end of a row that is too long."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "focus",
         "checkValidity",
@@ -17606,6 +19178,10 @@
       "examples": [
         "<pm-segmented label=\"View\" value=\"grid\"><pm-segment value=\"list\">List</pm-segment><pm-segment value=\"grid\">Grid</pm-segment><pm-segment value=\"board\">Board</pm-segment></pm-segmented>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-segmented\" role=\"radiogroup\" aria-label=\"View\">\n  <label class=\"pm-segment\"><input type=\"radio\" name=\"view\" value=\"list\" checked> List</label>\n  <label class=\"pm-segment\"><input type=\"radio\" name=\"view\" value=\"board\"> Board</label>\n  <label class=\"pm-segment\"><input type=\"radio\" name=\"view\" value=\"calendar\"> Calendar</label>\n</div>",
+        "adds": "the mark that slides, and arrows for a row that is too long"
+      },
       "themed": {
         "name": "segmented",
         "props": [
@@ -17906,7 +19482,88 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-corner-control",
+          "syntax": "*",
+          "default": "round",
+          "description": "The older name of --pm-corner-shape, for these controls. Read until 0.18."
+        },
+        {
+          "name": "--pm-transition-duration",
+          "syntax": "<time>",
+          "default": "var(--_t-fade) | var(--_t-span)",
+          "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+        },
+        {
+          "name": "--pm-transition-origin",
+          "syntax": "*",
+          "default": "var(--_t-origin, center) | var(--_t-origin, top)",
+          "description": "Where a part grows from as it enters (a transform-origin value)."
+        },
+        {
+          "name": "--pm-exit-duration",
+          "syntax": "<time>",
+          "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+          "description": "How long a part takes to leave; as it entered when not set."
+        },
+        {
+          "name": "--pm-exit-easing",
+          "syntax": "*",
+          "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+          "description": "The easing a part leaves with."
+        },
+        {
+          "name": "--pm-exit-distance",
+          "syntax": "<length>",
+          "default": "var(--pm-enter-distance, 0.5rem)",
+          "description": "How far a part moves as it leaves; as far as it came when not set."
+        },
+        {
+          "name": "--pm-exit-scale",
+          "syntax": "<number>",
+          "default": "var(--pm-enter-scale, 0.95)",
+          "description": "The scale a part shrinks to as it leaves."
+        },
+        {
+          "name": "--pm-chevron",
+          "syntax": "<image>",
+          "default": "var(--_chevron)",
+          "description": "The arrow of a select and of a summary (an image used as a mask)."
+        },
+        {
+          "name": "--pm-listbox-max",
+          "syntax": "<length>",
+          "default": "18rem | 20rem | 16rem | 22rem",
+          "description": "How tall a list of options grows before it scrolls (each kind of list has its own default)."
+        }
+      ],
       "methods": [
         "reload",
         "checkValidity",
@@ -17921,6 +19578,10 @@
       "examples": [
         "<pm-select label=\"Plan\"><option value=\"pro\">Pro</option><option value=\"team\">Team</option></pm-select>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-field\">\n  <label for=\"country\">Country</label>\n  <select class=\"pm-select\" id=\"country\" name=\"country\"><option>India</option><option>Japan</option><option>Norway</option></select>\n</div>",
+        "adds": "label, hint and error as attributes, options from data and icons in them"
+      },
       "themed": {
         "name": "select",
         "props": [
@@ -18110,6 +19771,7 @@
           "description": "The button."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "share"
       ],
@@ -18314,7 +19976,37 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "canvas",
+          "description": "The area that is drawn on."
+        },
+        {
+          "name": "clear",
+          "description": "The button that empties it."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "clear",
         "toDataURL",
@@ -18465,12 +20157,22 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-skeleton shape=\"text\" lines=\"3\"></pm-skeleton>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-skeleton\" data-shape=\"heading\"></div>\n<div class=\"pm-skeleton\" data-shape=\"text\"></div>\n<div class=\"pm-skeleton\" data-shape=\"text\" data-width=\"long\"></div>",
+        "adds": "several lines by a number"
+      },
       "themed": {
         "name": "skeleton",
         "props": [
@@ -18710,7 +20412,46 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "marks",
+          "description": "The row of marks under the track."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-slider-thumb",
+          "syntax": "<length>",
+          "default": "1.125rem",
+          "description": "The size of a slider's thumbs (sizes scale it)."
+        },
+        {
+          "name": "--pm-value",
+          "syntax": "<length-percentage>",
+          "default": "0% | 0",
+          "description": "How far a slider or a meter is filled (the element writes it from its value)."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -18723,6 +20464,10 @@
       "examples": [
         "<pm-slider label=\"Volume\" min=\"0\" max=\"100\" value=\"40\" show-value unit=\"%\"></pm-slider>\n<pm-slider label=\"Size\" min=\"0\" max=\"4\" marks='[{\"value\":0,\"label\":\"XS\"},{\"value\":1,\"label\":\"S\"},{\"value\":2,\"label\":\"M\"},{\"value\":3,\"label\":\"L\"},{\"value\":4,\"label\":\"XL\"}]'></pm-slider>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-field\">\n  <label for=\"volume\">Volume</label>\n  <input type=\"range\" class=\"pm-slider\" id=\"volume\" name=\"volume\" min=\"0\" max=\"100\" value=\"40\">\n</div>",
+        "adds": "the filled part of the track (without it only Firefox draws one, or your script sets `--pm-value: 40%`), the value beside it and marks"
+      },
       "themed": {
         "name": "slider",
         "props": [
@@ -18772,6 +20517,7 @@
         }
       ],
       "parts": [],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmSortableEvents"
@@ -18900,7 +20646,26 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-sparkline-width",
+          "syntax": "<length>",
+          "default": "6rem",
+          "description": "A sparkline's width."
+        },
+        {
+          "name": "--pm-sparkline-height",
+          "syntax": "<length>",
+          "default": "1.75rem",
+          "description": "A sparkline's height."
+        }
+      ],
       "methods": [],
       "types": [],
       "examples": [
@@ -19031,12 +20796,22 @@
       "properties": [],
       "events": [],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-spinner label=\"Loading results\"></pm-spinner>"
       ],
+      "plainHtml": {
+        "html": "<span class=\"pm-spinner\" role=\"status\" aria-label=\"Loading\"></span>",
+        "adds": "sizes and a translated label"
+      },
       "themed": {
         "name": "spinner",
         "props": [
@@ -19221,7 +20996,25 @@
           "description": "Second pane."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "end",
+          "description": "The box around the `end` slot."
+        },
+        {
+          "name": "separator",
+          "description": "The bar between the panes, which is dragged."
+        },
+        {
+          "name": "start",
+          "description": "The box around the `start` slot."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmSplitterEvents"
@@ -19415,13 +21208,35 @@
           "description": "Extra footer content (sparkline, link)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "delta",
+          "description": "The change, with its arrow."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "value",
+          "description": "The value."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-stat label=\"Revenue\" value=\"$48.2k\" delta=\"+12%\" description=\"vs last month\"></pm-stat>",
         "<pm-stat align=\"center\" size=\"xl\" label=\"Uptime\" value=\"99.98%\" description=\"last 90 days\"></pm-stat>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-stat\">\n  <span class=\"pm-stat-label\">Revenue</span>\n  <span class=\"pm-stat-value\">$48,200</span>\n  <span class=\"pm-stat-footer\"><span class=\"pm-stat-delta\" data-trend=\"up\">+12%</span></span>\n</div>",
+        "adds": "numbers written for the language of the page, and a small chart"
+      },
       "themed": {
         "name": "stat",
         "props": [
@@ -19560,10 +21375,15 @@
       ],
       "parts": [
         {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
           "name": "dot",
           "description": "The dot."
         }
       ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -19719,7 +21539,25 @@
           "description": "Replaces the number in the marker."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "description",
+          "description": "The description text."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "marker",
+          "description": "The circle with the number, tick or icon."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmStepsEvents"
@@ -19877,7 +21715,13 @@
           "description": "`pm-step` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmStepsEvents"
@@ -19885,6 +21729,10 @@
       "examples": [
         "<pm-steps current=\"1\"><pm-step label=\"Account\"></pm-step><pm-step label=\"Profile\" description=\"Tell us about you\"></pm-step><pm-step label=\"Done\"></pm-step></pm-steps>"
       ],
+      "plainHtml": {
+        "html": "<ol class=\"pm-steps\">\n  <li class=\"pm-step\" data-status=\"complete\"><span class=\"pm-step-marker\">1</span><span class=\"pm-step-text\"><span class=\"pm-step-label\">Cart</span></span></li>\n  <li class=\"pm-step\" data-status=\"current\" aria-current=\"step\"><span class=\"pm-step-marker\">2</span><span class=\"pm-step-text\"><span class=\"pm-step-label\">Payment</span></span></li>\n  <li class=\"pm-step\" data-status=\"upcoming\"><span class=\"pm-step-marker\">3</span><span class=\"pm-step-text\"><span class=\"pm-step-label\">Done</span></span></li>\n</ol>",
+        "adds": "the state of every step from one number"
+      },
       "themed": {
         "name": "steps",
         "props": [
@@ -20091,7 +21939,42 @@
           "description": "Label text."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-switch-width",
+          "syntax": "<length>",
+          "default": "2.5rem",
+          "description": "A switch's width (sizes scale it)."
+        },
+        {
+          "name": "--pm-switch-height",
+          "syntax": "<length>",
+          "default": "1.4rem",
+          "description": "A switch's height (sizes scale it)."
+        }
+      ],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -20104,6 +21987,10 @@
       "examples": [
         "<pm-switch name=\"notifications\" checked>Notifications</pm-switch>"
       ],
+      "plainHtml": {
+        "html": "<label class=\"pm-check-label\"><input type=\"checkbox\" switch role=\"switch\" class=\"pm-switch\" name=\"alerts\" checked> Email alerts</label>",
+        "adds": "a hint, an error text and icons in the thumb"
+      },
       "themed": {
         "name": "switch",
         "props": [
@@ -20172,14 +22059,15 @@
       ],
       "parts": [
         {
-          "name": "count",
-          "description": "The count badge."
-        },
-        {
           "name": "close",
           "description": "The close button."
+        },
+        {
+          "name": "count",
+          "description": "The count badge."
         }
       ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "TabsAlign",
@@ -20204,6 +22092,7 @@
         }
       ],
       "parts": [],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "TabsAlign",
@@ -20412,7 +22301,30 @@
           "description": "Content when there are no rows."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "scroll",
+          "description": "The part that scrolls."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-data-table-max-height",
+          "syntax": "*",
+          "default": "none",
+          "description": "How tall a data table grows before it scrolls (none: as tall as its rows)."
+        },
+        {
+          "name": "--pm-table-max-height",
+          "syntax": "*",
+          "default": "var(--pm-data-table-max-height, none)",
+          "description": "How tall a table grows before it scrolls."
+        }
+      ],
       "methods": [],
       "types": [
         "PmTableEvents",
@@ -20422,6 +22334,10 @@
       "examples": [
         "<pm-table label=\"Plans\" columns='[{\"key\":\"name\",\"label\":\"Plan\",\"sortable\":true},{\"key\":\"price\",\"label\":\"Price\",\"type\":\"currency\"}]' rows='[{\"name\":\"Pro\",\"price\":12}]'></pm-table>"
       ],
+      "plainHtml": {
+        "html": "<table class=\"pm-table\">\n  <thead><tr><th>Invoice</th><th>Amount</th></tr></thead>\n  <tbody><tr><td>INV-204</td><td>$120.00</td></tr><tr><td>INV-203</td><td>$80.00</td></tr></tbody>\n</table>",
+        "adds": "a frame that scrolls on a small screen, and a header that stays"
+      },
       "themed": {
         "name": "table",
         "props": [
@@ -20596,7 +22512,21 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "panels",
+          "description": "The box around the open panel."
+        },
+        {
+          "name": "scroll-button",
+          "description": "The arrow at each end of a row that is too long."
+        },
+        {
+          "name": "tablist",
+          "description": "The row of tabs."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "close",
         "select"
@@ -20802,8 +22732,13 @@
         {
           "name": "base",
           "description": "The tag."
+        },
+        {
+          "name": "remove",
+          "description": "The button that removes it."
         }
       ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmTagEvents"
@@ -20811,6 +22746,10 @@
       "examples": [
         "<pm-tag tone=\"success\" removable>Design</pm-tag>"
       ],
+      "plainHtml": {
+        "html": "<span class=\"pm-tag\">Design</span>\n<button class=\"pm-tag\" aria-pressed=\"true\">Open</button>",
+        "adds": "the button that removes it and the chosen state"
+      },
       "themed": {
         "name": "tag",
         "props": [
@@ -21042,7 +22981,33 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "counter",
+          "description": "The character counter (with `show-count`)."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "checkValidity",
         "reportValidity",
@@ -21055,6 +23020,10 @@
       "examples": [
         "<pm-textarea label=\"Message\" rows=\"4\"></pm-textarea>"
       ],
+      "plainHtml": {
+        "html": "<div class=\"pm-field\">\n  <label for=\"note\">Note</label>\n  <textarea class=\"pm-input\" id=\"note\" name=\"note\" rows=\"3\"></textarea>\n</div>",
+        "adds": "a height that grows with the text and a counter"
+      },
       "themed": {
         "name": "textarea",
         "props": [
@@ -21184,7 +23153,25 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "reset",
+          "description": "The button that goes back to the defaults."
+        },
+        {
+          "name": "select",
+          "description": "Every select. The second name of each is what it sets (`part=\"select surface\"`)."
+        },
+        {
+          "name": "slider",
+          "description": "Every slider. The second name of each is its token without `--pm-` (`part=\"slider radius\"`)."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "set",
         "tune",
@@ -21357,7 +23344,13 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "ThemeSwitchController",
@@ -21636,7 +23629,37 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native control."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        },
+        {
+          "name": "trigger",
+          "description": "The button that opens the panel."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "show",
         "hide",
@@ -21771,12 +23794,22 @@
           "description": "`pm-timeline-item` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
         "<pm-timeline><pm-timeline-item heading=\"Order placed\" time=\"09:12\" tone=\"success\"></pm-timeline-item><pm-timeline-item heading=\"Shipped\" time=\"14:30\">Tracking number sent by email.</pm-timeline-item></pm-timeline>"
       ],
+      "plainHtml": {
+        "html": "<ol class=\"pm-timeline\">\n  <li class=\"pm-timeline-item\" data-tone=\"success\"><span class=\"pm-timeline-dot\"></span><div class=\"pm-timeline-body\"><div class=\"pm-timeline-head\"><span>Delivered</span><time datetime=\"2026-12-30\">30 Dec</time></div></div></li>\n  <li class=\"pm-timeline-item\"><span class=\"pm-timeline-dot\"></span><div class=\"pm-timeline-body\"><div class=\"pm-timeline-head\"><span>Shipped</span><time datetime=\"2026-12-28\">28 Dec</time></div></div></li>\n</ol>",
+        "adds": "an icon by name for each entry"
+      },
       "themed": {
         "name": "timeline",
         "props": [
@@ -21917,7 +23950,25 @@
           "description": "Icon inside the dot."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "content",
+          "description": "The box around the content."
+        },
+        {
+          "name": "dot",
+          "description": "The mark on the line."
+        },
+        {
+          "name": "heading",
+          "description": "The heading."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -22080,6 +24131,7 @@
       "events": [],
       "slots": [],
       "parts": [],
+      "cssProperties": [],
       "methods": [
         "show"
       ],
@@ -22222,14 +24274,15 @@
       ],
       "parts": [
         {
-          "name": "toggle",
-          "description": "The disclosure's button (with `collapse`)."
-        },
-        {
           "name": "list",
           "description": "The box of the links, which draws the indicator."
+        },
+        {
+          "name": "toggle",
+          "description": "The disclosure's button (with `collapse`)."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "toggle"
       ],
@@ -22408,7 +24461,13 @@
           "description": "Label (text and/or icon). Icon-only toggles need `label`."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "PmToggleGroupEvents",
@@ -22636,7 +24695,25 @@
           "description": "`pm-toggle` elements."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "focus",
         "checkValidity",
@@ -22786,6 +24863,7 @@
         }
       ],
       "parts": [],
+      "cssProperties": [],
       "methods": [],
       "types": [],
       "examples": [
@@ -22937,6 +25015,38 @@
         }
       ],
       "parts": [],
+      "cssProperties": [
+        {
+          "name": "--pm-transition-duration",
+          "syntax": "<time>",
+          "default": "var(--_t-fade) | var(--_t-span)",
+          "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+        },
+        {
+          "name": "--pm-exit-duration",
+          "syntax": "<time>",
+          "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+          "description": "How long a part takes to leave; as it entered when not set."
+        },
+        {
+          "name": "--pm-exit-easing",
+          "syntax": "*",
+          "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+          "description": "The easing a part leaves with."
+        },
+        {
+          "name": "--pm-exit-distance",
+          "syntax": "<length>",
+          "default": "var(--pm-enter-distance, 0.5rem)",
+          "description": "How far a part moves as it leaves; as far as it came when not set."
+        },
+        {
+          "name": "--pm-exit-scale",
+          "syntax": "<number>",
+          "default": "var(--pm-enter-scale, 0.95)",
+          "description": "The scale a part shrinks to as it leaves."
+        }
+      ],
       "methods": [],
       "types": [
         "PmTooltipEvents"
@@ -23070,6 +25180,7 @@
       ],
       "slots": [],
       "parts": [],
+      "cssProperties": [],
       "methods": [
         "start",
         "next",
@@ -23290,7 +25401,33 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "pane",
+          "description": "One of the two lists, with its head."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "move",
         "focus",
@@ -23531,7 +25668,20 @@
           "description": "`pm-tree-item` elements (nest them for children)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-tree-indent",
+          "syntax": "<length>",
+          "default": "1.25rem",
+          "description": "How far each level of a tree is indented."
+        }
+      ],
       "methods": [
         "setChecked",
         "appendItems",
@@ -23744,7 +25894,29 @@
           "description": "Trailing content (count, badge, actions). An element marked `data-reveal` (an item's \"more\" button) shows while the row is hovered or the item or the element has focus, and always where there is no hover (touch)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "checkbox",
+          "description": "The checkbox (in a tree with several choices)."
+        },
+        {
+          "name": "group",
+          "description": "The box around the items under it."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "row",
+          "description": "The row: the arrow, the checkbox and the label."
+        },
+        {
+          "name": "toggle",
+          "description": "The arrow that opens the items under it."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "childItems",
         "toggle",
@@ -24007,7 +26179,40 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "error",
+          "description": "The error message under the control."
+        },
+        {
+          "name": "field",
+          "description": "The box around the label, the control and the text under it."
+        },
+        {
+          "name": "hint",
+          "description": "The help text under the control."
+        },
+        {
+          "name": "label",
+          "description": "The label."
+        },
+        {
+          "name": "popup",
+          "description": "The panel that opens."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-dash-mask",
+          "syntax": "<image>",
+          "default": "var(--_dash-mask)",
+          "description": "The dash drawn in a box that is partly checked."
+        }
+      ],
       "methods": [
         "focus",
         "checkValidity",
@@ -24201,6 +26406,7 @@
           "description": "The blinking cursor."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "stop",
         "play"
@@ -24377,7 +26583,17 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The outer box of the element."
+        },
+        {
+          "name": "row",
+          "description": "One row."
+        }
+      ],
+      "cssProperties": [],
       "methods": [
         "scrollToIndex"
       ],
@@ -24542,22 +26758,23 @@
           "description": "The whole wizard."
         },
         {
-          "name": "steps",
-          "description": "The step indicator (`<pm-steps>`)."
-        },
-        {
           "name": "body",
           "description": "The current step: its count, title and fields."
         },
         {
-          "name": "title",
-          "description": "The current step's title."
-        },
-        {
           "name": "footer",
           "description": "The row of buttons."
+        },
+        {
+          "name": "steps",
+          "description": "The step indicator (`<pm-steps>`)."
+        },
+        {
+          "name": "title",
+          "description": "The current step's title."
         }
       ],
+      "cssProperties": [],
       "methods": [
         "validate",
         "goTo",
@@ -24698,6 +26915,7 @@
         }
       ],
       "parts": [],
+      "cssProperties": [],
       "methods": [],
       "types": [
         "WizardStrings",
@@ -24909,6 +27127,18 @@
         {
           "name": "controls",
           "description": "The bar with the buttons and the zoom level."
+        }
+      ],
+      "cssProperties": [
+        {
+          "name": "--pm-zoom-bg",
+          "syntax": "<color>",
+          "default": "transparent",
+          "description": "The colour behind a zoomed picture."
+        },
+        {
+          "description": "Corner radius of the view.",
+          "name": "--pm-zoom-radius"
         }
       ],
       "methods": [

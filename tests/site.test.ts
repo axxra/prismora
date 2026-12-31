@@ -13,7 +13,7 @@ import { STYLE_COLORS, STYLE_CONTROLS, type ThemeConfig, buildThemeCss, decodeTh
 import { VERSION } from '../packages/elements/src/version';
 import { DOC_NAV } from '../apps/site/src/lib/docs';
 import { versionList } from '../apps/site/src/lib/versions';
-import { BROWSER, arrived, eventually, hydrated, launch, serve, settle, tap, until, updated } from './serve';
+import { BROWSER, arrived, eventually, hydrated, launch, rendering, serve, settle, tap, until, updated } from './serve';
 import { SITE_BUILD, sitePages } from '../tools/browser';
 
 declare global {
@@ -1474,7 +1474,7 @@ describe('site', () => {
     } finally { await wide.close(); }
     const phone = await open('/components/button', true);
     try {
-      await tap(phone.page.locator('pm-fab.doc-toc-btn'));
+      await tap(phone.page.locator('pm-fab.site-toc-btn'));
       await phone.page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('doc-toc-sheet')));
       await tap(phone.page.locator('#doc-toc-sheet .pm-nav-link', { hasText: 'Attributes' }));
       await phone.page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('doc-toc-sheet')));
@@ -1760,6 +1760,25 @@ describe('site', () => {
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
+
+  test('the button of On this page lies over no menu, at every width that has one', async () => {
+    const page = await browser.newPage();
+    await page.goto(base + '/docs/theming');
+    await hydrated(page);
+    for (const width of [390, 840, 960, 1100, 1270]) {
+      await page.setViewportSize({ width, height: 760 });
+      await rendering(page);
+      const over = await page.evaluate(() => {
+        const box = document.querySelector('.site-toc-btn')?.getBoundingClientRect();
+        if (!box?.width) return ['no button'];
+        return [...document.querySelectorAll('.site-doc-nav, .doc-menu-btn')]
+          .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left < box.right && r.right > box.left; })
+          .map((e) => e.className);
+      });
+      expect({ width, over }).toEqual({ width, over: [] });
+    }
+    await page.close();
+  }, 30_000);
 
   test('phone: search beside a filter sheet; playground props and appearance in sheets that leave the preview in sight; On this page', async () => {
     const { page, errors, close } = await open('/components', true);
@@ -2631,6 +2650,28 @@ describe('load', () => {
     }
     expect(changes).toEqual([]);
   }, 600_000);
+
+  test('the bar has room for all it shows, at every width', async () => {
+    const page = await browser.newPage({ reducedMotion: 'reduce', serviceWorkers: 'block' });
+    await page.goto(base + '/docs');
+    await hydrated(page);
+    const tight: string[] = [];
+    for (let width = 320; width <= 1440; width += 16) {
+      await page.setViewportSize({ width, height: 700 });
+      await rendering(page, 2);
+      tight.push(...await page.evaluate((width) => {
+        const parts = [...document.querySelectorAll<HTMLElement>('.site-bar > *, .site-nav .pm-nav-link, .site-controls > *')].filter((el) => el.getClientRects().length && getComputedStyle(el.closest('.site-nav') ?? el).position !== 'fixed');
+        const name = (el: Element) => el.textContent?.trim().slice(0, 20) || el.className;
+        const cut = parts.filter((el) => el.matches('.pm-nav-link') && el.scrollWidth > el.clientWidth + 1).map((el) => `${width}: ${name(el)} is cut`);
+        const beside = parts.flatMap((el, i) => parts.slice(i + 1).filter((next) => next.parentElement === el.parentElement || (el.matches('.pm-nav-link') && next.matches('.pm-nav-link, .site-controls')))
+          .filter((next) => next.getBoundingClientRect().left < el.getBoundingClientRect().right - 1).map((next) => `${width}: ${name(next)} over ${name(el)}`));
+        const out = parts.filter((el) => el.getBoundingClientRect().right > innerWidth + 1).map((el) => `${width}: ${name(el)} leaves the window`);
+        return [...cut, ...beside, ...out];
+      }, width));
+    }
+    expect(tight).toEqual([]);
+    await page.close();
+  }, 120_000);
 
   test('the install command, saved choice and controls are in place before registration', async () => {
     for (const [width, choice] of [[1320, 'npm'], [390, 'pnpm']] as const) {

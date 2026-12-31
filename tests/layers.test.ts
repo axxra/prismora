@@ -327,8 +327,10 @@ describe('a dialog that is asked to close', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const kinds = ['pm-dialog', 'pm-drawer', 'pm-command'] as const;
     const lost: string[] = [];
+    // Long enough that a slow machine is still in the middle of it two frames later.
+    const slow = '<style>:root { --pm-motion-scale: 4 }</style>';
     for (const first of kinds) for (const second of kinds) {
-      await mount(`<button id="opener">Open</button>${BOXES[first].replace('id="box"', 'id="first"')}${BOXES[second].replace('id="box"', 'id="second"')}`);
+      await mount(`${slow}<button id="opener">Open</button>${BOXES[first].replace('id="box"', 'id="first"')}${BOXES[second].replace('id="box"', 'id="second"')}`);
       const was = await page.evaluate(async () => {
         const [one, two] = document.querySelectorAll<HTMLElement & { show(): void; hide(): void }>('#first, #second');
         const frames = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };

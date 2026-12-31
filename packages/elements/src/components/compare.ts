@@ -24,7 +24,6 @@ export interface PmCompareEvents {
  * @fires pm-change - The handle was released. `detail.value` is 0 to 100.
  * @csspart base - The frame.
  * @csspart handle - The round handle.
- * @cssprop --pm-compare-radius - Corner radius of the frame.
  * @example <pm-compare label="Before and after the redesign" before-label="Before" after-label="After"><img slot="before" src="before.jpg" alt="The old dashboard"><img slot="after" src="after.jpg" alt="The new dashboard"></pm-compare>
  */
 export class PmCompare extends PmElement<PmCompareEvents> {

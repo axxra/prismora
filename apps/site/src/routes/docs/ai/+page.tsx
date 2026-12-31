@@ -11,7 +11,8 @@ export default function AiPage() {
 <h2 id="machine-readable-sources">Machine-readable sources</h2>
 <table class="pm-table"><thead><tr><th>Resource</th><th>Contents</th></tr></thead>
 <tbody><tr><td><a href="/llms.txt"><code>/llms.txt</code></a></td><td>A short index of the docs and the core rules for agents.</td></tr>
-<tr><td><a href="/llms-full.txt"><code>/llms-full.txt</code></a></td><td>Every component with its attributes, properties, enums, events, slots, parts and examples.</td></tr>
+<tr><td><a href="/docs/theming.md"><code>/docs/theming.md</code></a></td><td>A guide as Markdown: every page under <code>/docs</code> has one at its address with <code>.md</code>.</td></tr>
+<tr><td><a href="/llms-full.txt"><code>/llms-full.txt</code></a></td><td>Every component with its attributes, properties, enums, events, slots, parts and examples, then all guides.</td></tr>
 <tr><td><code>@prismora/elements/components.json</code></td><td>The same API as JSON: the source for wrappers, docs and the MCP server.</td></tr>
 <tr><td><code>@prismora/elements/custom-elements.json</code></td><td>The standard Custom Elements Manifest (IDE and Storybook tooling).</td></tr></tbody></table>
 <h2 id="mcp-server">MCP server</h2>

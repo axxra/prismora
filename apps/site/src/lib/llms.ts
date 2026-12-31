@@ -6,7 +6,7 @@ import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS } from '@prismora/elements/t
 import { FONT_PAIRINGS } from '@prismora/elements/tokens';
 import { COMPONENTS, TOP_LEVEL, WRAPPER_NAMES, listOf, pascalName, type ApiComponent } from './api';
 import { DOC_NAV } from './docs';
-import { SITE as SITE_INFO } from './seo';
+import { DOCS, SITE as SITE_INFO } from './seo';
 import { REPO_URL } from '@prismora/elements/version'
 
 const SITE = SITE_INFO.url;
@@ -44,7 +44,7 @@ export const RULES = `## Rules for agents
 - Every form control needs label="…". Icon-only buttons need label="…".
 - For the default theme, import '@prismora/elements/css/foundation.css' (tokens, theme, base). Then import only the elements you use:
   import '@prismora/elements/button'; import '@prismora/elements/combobox' (each registers its tag and brings its own CSS).
-- For your own complete theme, load @prismora/elements/css/foundation-core.css once, then the CSS from prismora theme build, including surfaces. Use @prismora/elements/css/core.css instead for all component classes. Keep foundation.css for partial overrides. Register the needed elements separately.
+- For your own complete theme, load @prismora/elements/css/foundation-core.css once, then the CSS from prismora theme build, including surfaces. Use @prismora/elements/css/core.css instead for all component classes. Keep foundation.css for partial overrides. The smallest base is css/base.css for elements and css/base-classes.css for a page of classes alone (add layout.css and typography.css where used). \`npx @prismora/cli theme build --no-switches\` leaves out the rules for data-surface, data-font and the like. Register the needed elements separately.
 - Elements bring their own styles. The foundation has the layout and text classes (pm-stack, pm-grid, pm-lead). A component's class (pm-card, pm-site-header) needs its sheet: import '@prismora/elements/css/components/<name>.css'. Code from prismora add, get_component and scaffold_page imports the sheets of its classes (\`styles\` lists them; in Angular add them to src/styles.css). \`npx @prismora/cli doctor\` names a class without a sheet and the import to add.
   Wrappers (@prismora/elements/${COMPONENT_WRAPPERS.join('|')}) register their element automatically. '@prismora/elements/define' registers everything (prototypes only).
 - Run \`npx @prismora/cli doctor --imports --offline --json\`. In imports.byRoute inspect each route’s uses for the creating file and line, registration owners and confidence. Check reasons and blockedBy in imports.findings and test a cold load before adding an import. The audit follows local imports, package and TS aliases and skips symbolic links.
@@ -67,7 +67,7 @@ export const RULES = `## Rules for agents
 - App shell: <pm-app> with aside.pm-app-side (pm-brand, pm-nav, .pm-app-side-footer), div.pm-app-main (<pm-app-bar>, main.pm-app-content) and optional aside.pm-app-detail. It picks sidebar, icon rail, labelled rail, drawer, tab bar or top row from the screen size and the mobile mode (layout, collapsible, persist, tablet-nav, mobile-nav, max-tabs; showDetail(), toggleNav()).`;
 
 export function llmsIndex(): string {
-  const docs = DOC_NAV.flatMap((g) => g.items.map((i) => `- [${i.label}](${SITE}${i.href})`)).join('\n');
+  const docs = DOC_NAV.flatMap((g) => g.items.map((i) => `- [${i.label}](${SITE}${i.href}.md): ${DOCS[i.href]?.description ?? ''}`)).join('\n');
   const comps = TOP_LEVEL.map((e) => {
     const c = COMPONENTS.find((x) => x.tag === e.tag);
     if (!c) throw new Error(`The catalog has ${e.tag}, the manifest does not`);
@@ -92,7 +92,7 @@ ${comps}
 ${PATTERNS.map((p) => `- [${p.title}](${SITE}/examples/${p.id}) (\`${p.id}\`, ${p.category}): ${p.description}`).join('\n')}
 
 ## Optional
-- [Full API for every component](${SITE}/llms-full.txt)
+- [Everything in one file: the full API of every component, then all guides](${SITE}/llms-full.txt)
 - [Reference app per framework](${REPO_URL}/tree/main/examples)
 - Theme tools generate_theme and import_theme_url return a short summary and write command. Set includeCss=true only when inline stylesheet text is needed.
 - MCP server: \`npx -y @prismora/mcp\` (tools: list_components, get_component, search_tokens, generate_theme, import_theme_url, validate_markup, scaffold_page, scaffold_app_shell, ai_ui_kit, validate_ai_ui)
@@ -115,8 +115,10 @@ function componentBlock(c: ApiComponent): string {
   if (c.events.length) lines.push(`Events: ${c.events.map((e) => `${e.name}${e.detail && e.detail !== 'void' ? ` detail ${e.detail}` : ''}${e.description ? ` (${e.description})` : ''}`).join('; ')}`);
   if (c.slots.length) lines.push(`Slots: ${c.slots.map((s) => `${s.name || 'default'}${s.description ? ` (${s.description})` : ''}`).join('; ')}`);
   if (c.parts.length) lines.push(`Parts: ${c.parts.map((p) => p.name).join(', ')}`);
+  if (c.cssProperties.length) lines.push('CSS custom properties:', ...c.cssProperties.map((p) => `  - ${p.name}${p.default ? ` = ${p.default}` : ''}${p.description ? ` — ${p.description}` : ''}`));
   if (c.methods.length) lines.push(`Methods: ${c.methods.map((m) => `${m}()`).join(', ')}`);
   if (entry && !entry.childOf) lines.push('Example:', '```html', entry.demo, '```');
+  if (c.plainHtml) lines.push(`Without JavaScript (only the element has ${c.plainHtml.adds}):`, '```html', c.plainHtml.html, '```');
   return lines.join('\n');
 }
 

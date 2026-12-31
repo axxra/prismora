@@ -32,6 +32,8 @@ export interface PmTabsEvents {
  * @tag pm-tabs
  * @fires pm-change - Another tab was selected, also because the open one is gone, or the open one has another number because one before it was closed.
  * @fires pm-close - A tab is about to close (its close button, the Delete key or `close()`). Cancelable; by default the tab and its panel are removed.
+ * @csspart tablist - The row of tabs.
+ * @csspart panels - The box around the open panel.
  * @example <pm-tabs label="Settings"><pm-tab>Profile</pm-tab><pm-tab>Billing</pm-tab><pm-tab-panel>…</pm-tab-panel><pm-tab-panel>…</pm-tab-panel></pm-tabs>
  */
 export class PmTabs extends PmElement<PmTabsEvents> {

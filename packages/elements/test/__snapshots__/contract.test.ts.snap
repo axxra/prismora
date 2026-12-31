@@ -1,6 +1,6 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`public API contract elements: tags, attributes, events, slots and parts 1`] = `
+exports[`public API contract elements: tags, attributes, events, slots, parts and custom properties 1`] = `
 {
   "pm-accordion": {
     "attributes": [
@@ -13,9 +13,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
     ],
+    "cssProperties": [
+      "--pm-transition-easing",
+    ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-accordion-item": {
@@ -31,6 +36,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
     ],
+    "cssProperties": [],
     "events": [
       "pm-close-end",
       "pm-close-start",
@@ -63,6 +69,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "ui: json",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-action",
     ],
@@ -87,11 +94,16 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "variant: soft | solid | outline",
     ],
+    "cssProperties": [],
     "events": [
       "pm-dismiss",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "body",
+      "title",
+    ],
     "slots": [
       "",
       "actions",
@@ -116,6 +128,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tablet-nav: rail | sidebar | drawer",
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
+    ],
+    "cssProperties": [
+      "--pm-app-bar-height",
+      "--pm-app-detail",
+      "--pm-app-rail",
+      "--pm-app-side",
+      "--pm-app-side-bg",
+      "--pm-bottom-inset",
+      "--pm-keyboard-inset",
     ],
     "events": [
       "pm-collapse",
@@ -150,6 +171,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "title-mode: auto | inline | large | none",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [
+      "--pm-app-bar-bg",
+    ],
     "events": [
       "pm-back",
       "pm-nav-toggle",
@@ -182,9 +206,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "status",
+    ],
     "slots": [],
   },
   "pm-avatar-group": {
@@ -199,9 +227,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "overflow",
+    ],
     "slots": [
       "",
     ],
@@ -219,9 +251,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "threshold: number",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -238,9 +273,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "variant: soft | solid | outline",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-banner": {
@@ -259,6 +297,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "variant: soft | solid",
     ],
+    "cssProperties": [
+      "--pm-exit-distance",
+      "--pm-exit-duration",
+      "--pm-exit-easing",
+      "--pm-exit-scale",
+      "--pm-transition-duration",
+    ],
     "events": [
       "pm-close-end",
       "pm-close-start",
@@ -270,7 +315,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "hide",
       "show",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "body",
+    ],
     "slots": [
       "",
       "actions",
@@ -297,6 +345,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toolbar: full | minimal",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
+    ],
+    "cssProperties": [
+      "--pm-block-editor-max",
+      "--pm-block-editor-min",
+      "--pm-block-editor-sticky",
+      "--pm-listbox-max",
     ],
     "events": [
       "pm-change",
@@ -326,9 +380,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [
+      "--pm-breadcrumb-separator",
+    ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -344,9 +403,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "link",
+    ],
     "slots": [
       "",
     ],
@@ -364,6 +426,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-clear",
     ],
@@ -405,6 +468,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value: string",
       "variant: solid | soft | outline | ghost | link",
     ],
+    "cssProperties": [
+      "--pm-corner-control",
+    ],
     "events": [],
     "methods": [],
     "parts": [
@@ -426,9 +492,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -452,13 +521,16 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value: string",
       "view: days | months | years",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
     "methods": [
       "showDate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-card": {
@@ -475,6 +547,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [
@@ -514,6 +587,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [
+      "--pm-carousel-gap",
+      "--pm-carousel-per-view",
+    ],
     "events": [
       "pm-change",
       "pm-toggle",
@@ -525,7 +602,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "prev",
       "stop",
     ],
-    "parts": [],
+    "parts": [
+      "bar",
+      "base",
+      "dots",
+      "next",
+      "pause",
+      "prev",
+      "track",
+    ],
     "slots": [
       "",
     ],
@@ -554,6 +639,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-dash-mask",
+      "--pm-listbox-max",
+    ],
     "events": [
       "pm-change",
     ],
@@ -564,7 +653,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+    ],
     "slots": [],
   },
   "pm-chart": {
@@ -590,11 +686,17 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value-suffix: string",
       "values: json",
     ],
+    "cssProperties": [],
     "events": [
       "pm-select",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "legend",
+      "plot",
+      "tooltip",
+    ],
     "slots": [],
   },
   "pm-chat": {
@@ -607,11 +709,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [
       "scrollToLatest",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -632,9 +737,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "typing: boolean",
       "variant: bubble | plain",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "bubble",
+      "status",
+    ],
     "slots": [
       "",
       "actions",
@@ -662,6 +772,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-check-mask",
+      "--pm-check-size",
+      "--pm-dash-mask",
+    ],
     "events": [
       "pm-change",
     ],
@@ -671,7 +786,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [
       "",
     ],
@@ -699,6 +820,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value: string",
       "variant: list | card",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
@@ -708,7 +830,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [],
   },
   "pm-choice": {
@@ -716,6 +843,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "description: string",
       "disabled: boolean",
       "value: string",
+    ],
+    "cssProperties": [
+      "--pm-choice-min",
     ],
     "events": [],
     "methods": [],
@@ -745,6 +875,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "variant: string",
       "wrap: boolean",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-copy",
@@ -753,7 +884,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "choose",
       "copy",
     ],
-    "parts": [],
+    "parts": [
+      "actions",
+      "bar",
+      "base",
+      "copy",
+      "pre",
+      "switch",
+      "wrap",
+    ],
     "slots": [
       "",
       "actions",
@@ -775,6 +914,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
     ],
+    "cssProperties": [],
     "events": [
       "pm-close",
       "pm-close-end",
@@ -824,6 +964,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-close",
@@ -840,7 +981,17 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toggle",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "area",
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "panel",
+      "popup",
+      "trigger",
+    ],
     "slots": [],
   },
   "pm-combobox": {
@@ -878,6 +1029,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value-key: string",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-listbox-max",
+    ],
     "events": [
       "pm-change",
       "pm-close-end",
@@ -896,7 +1050,16 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "search",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "box",
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+      "tag",
+    ],
     "slots": [],
   },
   "pm-command": {
@@ -928,6 +1091,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value-key: string",
+    ],
+    "cssProperties": [
+      "--pm-command-image-radius",
+      "--pm-command-list-height",
+      "--pm-command-top",
+      "--pm-command-width",
+      "--pm-listbox-max",
     ],
     "events": [
       "pm-close",
@@ -974,6 +1144,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "shortcut: string",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [],
@@ -995,6 +1166,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: number",
+    ],
+    "cssProperties": [
+      "--pm-compare-radius",
     ],
     "events": [
       "pm-change",
@@ -1029,6 +1203,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-input",
       "pm-mention",
@@ -1037,7 +1212,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "methods": [],
     "parts": [
+      "base",
+      "input",
       "mentions",
+      "send",
+      "stop",
     ],
     "slots": [
       "start",
@@ -1056,6 +1235,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-close",
       "pm-open",
@@ -1090,6 +1270,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "version: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-consent",
     ],
@@ -1121,6 +1302,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value: string",
       "variant: solid | soft | outline | ghost",
     ],
+    "cssProperties": [],
     "events": [
       "pm-copy",
       "pm-error",
@@ -1128,7 +1310,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [
       "copy",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-countdown": {
@@ -1145,11 +1329,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "units: string",
       "variant: blocks | inline",
     ],
+    "cssProperties": [],
     "events": [
       "pm-complete",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1195,6 +1382,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "total: number",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
     ],
+    "cssProperties": [
+      "--pm-chevron",
+      "--pm-data-table-max-height",
+      "--pm-dt-detail-width",
+    ],
     "events": [
       "pm-cell-edit",
       "pm-column-resize",
@@ -1223,7 +1415,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toCsv",
       "toggleRow",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "footer",
+      "popup",
+      "scroll",
+      "toolbar",
+    ],
     "slots": [
       "empty",
       "toolbar",
@@ -1262,6 +1461,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-close",
@@ -1277,7 +1477,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toggle",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+      "trigger",
+    ],
     "slots": [],
   },
   "pm-description-item": {
@@ -1290,9 +1498,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "label",
+      "value",
+    ],
     "slots": [
       "",
       "label",
@@ -1311,9 +1524,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [
+      "--pm-dl-columns",
+      "--pm-dl-label",
+    ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1336,6 +1555,19 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
+    ],
+    "cssProperties": [
+      "--pm-dialog-backdrop",
+      "--pm-dialog-backdrop-filter",
+      "--pm-dialog-width",
+      "--pm-enter-distance",
+      "--pm-enter-scale",
+      "--pm-exit-distance",
+      "--pm-exit-duration",
+      "--pm-exit-easing",
+      "--pm-exit-scale",
+      "--pm-sheet-top",
+      "--pm-transition-duration",
     ],
     "events": [
       "pm-close",
@@ -1374,9 +1606,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [
+      "--pm-divider-space",
+    ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1400,6 +1637,18 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
+    ],
+    "cssProperties": [
+      "--pm-drawer-max-size",
+      "--pm-drawer-size",
+      "--pm-enter-distance",
+      "--pm-enter-scale",
+      "--pm-exit-distance",
+      "--pm-exit-duration",
+      "--pm-exit-easing",
+      "--pm-exit-scale",
+      "--pm-transition-duration",
+      "--pm-transition-easing",
     ],
     "events": [
       "pm-close",
@@ -1448,6 +1697,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toolbar: string",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-editor-max",
+      "--pm-editor-min",
+    ],
     "events": [
       "pm-change",
       "pm-input",
@@ -1475,9 +1728,16 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "actions",
+      "base",
+      "description",
+      "heading",
+      "icon",
+    ],
     "slots": [
       "",
       "icon",
@@ -1500,6 +1760,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "variant: solid | soft | outline",
+    ],
+    "cssProperties": [
+      "--pm-bottom-inset",
     ],
     "events": [
       "pm-close",
@@ -1545,6 +1808,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
     ],
+    "cssProperties": [
+      "--pm-crop-width",
+    ],
     "events": [
       "pm-change",
       "pm-crop",
@@ -1562,6 +1828,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "parts": [
       "crop",
+      "dropzone",
+      "error",
+      "field",
+      "file",
+      "hint",
+      "list",
     ],
     "slots": [
       "",
@@ -1582,6 +1854,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
+    ],
+    "cssProperties": [
+      "--pm-filter-min",
     ],
     "events": [
       "pm-clear",
@@ -1605,6 +1880,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "no-summary: boolean",
       "summary-title: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-error",
       "pm-invalid",
@@ -1635,9 +1911,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: number",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-icon": {
@@ -1654,6 +1933,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [
@@ -1680,12 +1960,21 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "width: string",
       "zoomable: boolean",
     ],
+    "cssProperties": [
+      "--pm-image-fit",
+      "--pm-ratio",
+    ],
     "events": [
       "pm-error",
       "pm-load",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "fallback",
+      "img",
+      "zoom",
+    ],
     "slots": [
       "fallback",
     ],
@@ -1709,6 +1998,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [
@@ -1734,6 +2024,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
+    ],
+    "cssProperties": [
+      "--pm-inline-edit-width",
     ],
     "events": [
       "pm-cancel",
@@ -1786,6 +2079,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "type: string",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-corner-control",
+    ],
     "events": [
       "pm-change",
       "pm-clear",
@@ -1798,8 +2094,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "validate",
     ],
     "parts": [
+      "clear",
       "control",
       "counter",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "password-toggle",
+      "strength",
     ],
     "slots": [
       "end",
@@ -1821,6 +2124,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "radius: none | sharp | rounded | soft | pill",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "cssProperties": [
+      "--pm-kanban-column",
+      "--pm-kanban-column-max",
+      "--pm-kanban-height",
     ],
     "events": [
       "pm-add",
@@ -1847,9 +2155,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1866,9 +2177,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1893,6 +2207,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-select",
       "pm-swipe",
@@ -1901,7 +2216,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "close",
     ],
     "parts": [
+      "actions-end",
+      "actions-start",
+      "base",
+      "description",
+      "end",
+      "heading",
       "more",
+      "start",
+      "swipe",
     ],
     "slots": [
       "",
@@ -1929,6 +2252,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "vertical: boolean",
     ],
+    "cssProperties": [
+      "--pm-marquee-duration",
+      "--pm-marquee-fade",
+      "--pm-marquee-gap",
+      "--pm-marquee-room",
+      "--pm-marquee-size",
+    ],
     "events": [],
     "methods": [
       "play",
@@ -1954,6 +2284,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
     ],
+    "cssProperties": [
+      "--pm-exit-distance",
+      "--pm-exit-duration",
+      "--pm-exit-easing",
+      "--pm-exit-scale",
+      "--pm-transition-duration",
+    ],
     "events": [
       "pm-close-end",
       "pm-close-start",
@@ -1977,6 +2314,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [],
@@ -2004,9 +2342,18 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value-text: string",
       "value: number",
     ],
+    "cssProperties": [
+      "--pm-value",
+    ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "fill",
+      "label",
+      "track",
+      "value",
+    ],
     "slots": [
       "",
     ],
@@ -2028,11 +2375,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [
       "syncCurrent",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "more",
+    ],
     "slots": [
       "",
     ],
@@ -2052,6 +2403,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-filter",
     ],
@@ -2079,9 +2431,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "heading",
+    ],
     "slots": [
       "",
     ],
@@ -2105,6 +2461,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-toggle",
     ],
@@ -2112,7 +2469,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "activate",
       "focus",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "count",
+      "end",
+      "icon",
+      "label",
+      "link",
+    ],
     "slots": [
       "",
       "end",
@@ -2131,6 +2495,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
     ],
+    "cssProperties": [],
     "events": [
       "pm-close",
       "pm-close-end",
@@ -2184,6 +2549,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-input",
@@ -2197,6 +2563,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "parts": [
       "control",
+      "error",
+      "field",
+      "hint",
+      "label",
     ],
     "slots": [],
   },
@@ -2222,13 +2592,17 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "total: number",
       "variant: full | simple",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
     "methods": [
       "goTo",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "page",
+    ],
     "slots": [],
   },
   "pm-phone-input": {
@@ -2256,6 +2630,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-input",
@@ -2269,6 +2644,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "parts": [
       "control",
       "country",
+      "error",
+      "field",
+      "hint",
+      "label",
       "popup",
     ],
     "slots": [],
@@ -2297,6 +2676,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "type: numeric | alphanumeric",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-complete",
@@ -2308,7 +2688,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "cell",
+      "error",
+      "field",
+      "group",
+      "hint",
+      "label",
+      "separator",
+    ],
     "slots": [],
   },
   "pm-popover": {
@@ -2324,6 +2712,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "trigger: click | hover",
+    ],
+    "cssProperties": [
+      "--pm-exit-distance",
+      "--pm-exit-duration",
+      "--pm-exit-easing",
+      "--pm-exit-scale",
+      "--pm-transition-duration",
     ],
     "events": [
       "pm-close-end",
@@ -2353,9 +2748,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value: number",
       "variant: linear | circular",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-pull-refresh": {
@@ -2371,6 +2769,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "threshold: number",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-refresh",
     ],
@@ -2378,6 +2777,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "refresh",
     ],
     "parts": [
+      "base",
       "indicator",
     ],
     "slots": [
@@ -2398,11 +2798,19 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-qr-bg",
+      "--pm-qr-fg",
+    ],
     "events": [],
     "methods": [
       "toSvg",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "caption",
+      "svg",
+    ],
     "slots": [
       "",
     ],
@@ -2412,6 +2820,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "description: string",
       "disabled: boolean",
       "value: string",
+    ],
+    "cssProperties": [
+      "--pm-check-size",
     ],
     "events": [],
     "methods": [],
@@ -2441,6 +2852,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value: string",
       "variant: list | card",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
@@ -2450,7 +2862,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [],
   },
   "pm-range-slider": {
@@ -2477,6 +2894,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "unit: string",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-slider-thumb",
+    ],
     "events": [
       "pm-change",
       "pm-input",
@@ -2487,7 +2907,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "thumb-high",
+      "thumb-low",
+    ],
     "slots": [],
   },
   "pm-rating": {
@@ -2510,6 +2938,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: number",
     ],
+    "cssProperties": [
+      "--pm-rating-color",
+    ],
     "events": [
       "pm-change",
     ],
@@ -2519,7 +2950,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "star",
+    ],
     "slots": [],
   },
   "pm-relative-time": {
@@ -2537,9 +2974,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "time-style: full | long | medium | short",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-result": {
@@ -2557,6 +2997,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [
@@ -2590,6 +3031,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "view: month | week | day",
       "week-start: number",
     ],
+    "cssProperties": [],
     "events": [
       "pm-event-click",
       "pm-navigate",
@@ -2621,6 +3063,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "when: string",
     ],
+    "cssProperties": [
+      "--pm-scroll-fade",
+      "--pm-scroll-height",
+      "--pm-scroll-shadow",
+    ],
     "events": [
       "pm-scroll-end",
     ],
@@ -2649,9 +3096,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -2675,6 +3125,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
@@ -2684,7 +3135,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "scroll-button",
+    ],
     "slots": [
       "",
     ],
@@ -2717,6 +3174,17 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value-key: string",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-chevron",
+      "--pm-corner-control",
+      "--pm-exit-distance",
+      "--pm-exit-duration",
+      "--pm-exit-easing",
+      "--pm-exit-scale",
+      "--pm-listbox-max",
+      "--pm-transition-duration",
+      "--pm-transition-origin",
+    ],
     "events": [
       "pm-change",
       "pm-close-end",
@@ -2734,7 +3202,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+    ],
     "slots": [],
   },
   "pm-share-button": {
@@ -2754,6 +3229,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "url: string",
       "variant: solid | soft | outline | ghost",
     ],
+    "cssProperties": [],
     "events": [
       "pm-error",
       "pm-share",
@@ -2786,6 +3262,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
@@ -2797,7 +3274,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toDataURL",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "canvas",
+      "clear",
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [],
   },
   "pm-skeleton": {
@@ -2813,9 +3298,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "width: string",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-slider": {
@@ -2844,6 +3332,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "unit: string",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-slider-thumb",
+      "--pm-value",
+    ],
     "events": [
       "pm-change",
       "pm-input",
@@ -2854,7 +3346,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "marks",
+    ],
     "slots": [],
   },
   "pm-sortable": {
@@ -2862,6 +3361,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "disabled: boolean",
       "label: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-reorder",
     ],
@@ -2883,9 +3383,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "type: line | area | bar",
       "values: json",
     ],
+    "cssProperties": [
+      "--pm-sparkline-height",
+      "--pm-sparkline-width",
+    ],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-spinner": {
@@ -2899,9 +3405,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-splitter": {
@@ -2921,11 +3430,17 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-resize",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "end",
+      "separator",
+      "start",
+    ],
     "slots": [
       "end",
       "start",
@@ -2949,9 +3464,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "trend: up | down | neutral",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "delta",
+      "label",
+      "value",
+    ],
     "slots": [
       "",
       "icon",
@@ -2969,9 +3490,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [
+      "base",
       "dot",
     ],
     "slots": [
@@ -2992,9 +3515,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "description",
+      "label",
+      "marker",
+    ],
     "slots": [
       "icon",
     ],
@@ -3012,11 +3541,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -3042,6 +3574,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-switch-height",
+      "--pm-switch-width",
+    ],
     "events": [
       "pm-change",
     ],
@@ -3051,7 +3587,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [
       "",
     ],
@@ -3065,6 +3607,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "max: number",
       "show-zero: boolean",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [
@@ -3077,6 +3620,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
   },
   "pm-tab-panel": {
     "attributes": [],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [],
@@ -3105,12 +3649,19 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [
+      "--pm-data-table-max-height",
+      "--pm-table-max-height",
+    ],
     "events": [
       "pm-row-click",
       "pm-sort",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "scroll",
+    ],
     "slots": [
       "empty",
     ],
@@ -3130,6 +3681,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "variant: line | pills",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-close",
@@ -3138,7 +3690,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "close",
       "select",
     ],
-    "parts": [],
+    "parts": [
+      "panels",
+      "scroll-button",
+      "tablist",
+    ],
     "slots": [],
   },
   "pm-tag": {
@@ -3158,6 +3714,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value: string",
       "variant: soft | solid | outline",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-remove",
@@ -3165,6 +3722,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [],
     "parts": [
       "base",
+      "remove",
     ],
     "slots": [
       "",
@@ -3196,6 +3754,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-input",
@@ -3206,7 +3765,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "counter",
+      "error",
+      "field",
+      "hint",
+      "label",
+    ],
     "slots": [],
   },
   "pm-theme-settings": {
@@ -3219,6 +3785,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "themes: string",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
@@ -3227,7 +3794,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "set",
       "tune",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "reset",
+      "select",
+      "slider",
+    ],
     "slots": [],
   },
   "pm-theme-switch": {
@@ -3244,11 +3816,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "variant: segmented | toggle",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [],
   },
   "pm-time-picker": {
@@ -3279,6 +3854,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-close",
@@ -3294,7 +3870,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "toggle",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "control",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+      "trigger",
+    ],
     "slots": [],
   },
   "pm-timeline": {
@@ -3307,9 +3891,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -3327,9 +3914,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "time: string",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+      "content",
+      "dot",
+      "heading",
+    ],
     "slots": [
       "",
       "icon",
@@ -3349,6 +3942,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [
       "show",
@@ -3369,6 +3963,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
@@ -3398,11 +3993,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value: string",
       "variant: outline | ghost | soft",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -3428,6 +4026,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value: string",
       "variant: outline | ghost | soft",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
@@ -3437,7 +4036,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+    ],
     "slots": [
       "",
     ],
@@ -3454,6 +4058,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "wrap: boolean",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [],
@@ -3471,6 +4076,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
+    ],
+    "cssProperties": [
+      "--pm-exit-distance",
+      "--pm-exit-duration",
+      "--pm-exit-easing",
+      "--pm-exit-scale",
+      "--pm-transition-duration",
     ],
     "events": [
       "pm-close-end",
@@ -3495,6 +4107,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-finish",
       "pm-skip",
@@ -3533,6 +4146,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
     ],
@@ -3543,7 +4157,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "pane",
+    ],
     "slots": [],
   },
   "pm-tree": {
@@ -3567,6 +4188,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value-key: string",
       "value: string",
     ],
+    "cssProperties": [
+      "--pm-tree-indent",
+    ],
     "events": [
       "pm-check",
       "pm-load",
@@ -3579,7 +4203,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "setChecked",
       "visibleItems",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -3603,6 +4229,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "value: string",
     ],
+    "cssProperties": [],
     "events": [
       "pm-toggle",
     ],
@@ -3611,7 +4238,13 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "focus",
       "toggle",
     ],
-    "parts": [],
+    "parts": [
+      "checkbox",
+      "group",
+      "label",
+      "row",
+      "toggle",
+    ],
     "slots": [
       "",
       "end",
@@ -3645,6 +4278,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "value: string",
       "values: json",
     ],
+    "cssProperties": [
+      "--pm-dash-mask",
+    ],
     "events": [
       "pm-change",
     ],
@@ -3654,7 +4290,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "reportValidity",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "error",
+      "field",
+      "hint",
+      "label",
+      "popup",
+    ],
     "slots": [],
   },
   "pm-typewriter": {
@@ -3674,6 +4317,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "words: json",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-finish",
@@ -3702,6 +4346,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-end",
       "pm-select",
@@ -3709,7 +4354,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [
       "scrollToIndex",
     ],
-    "parts": [],
+    "parts": [
+      "base",
+      "row",
+    ],
     "slots": [],
   },
   "pm-wizard": {
@@ -3723,6 +4371,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [
       "pm-change",
       "pm-finish",
@@ -3757,6 +4406,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
     ],
+    "cssProperties": [],
     "events": [],
     "methods": [],
     "parts": [],
@@ -3782,6 +4432,10 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "wheel: pan | zoom",
       "zoom-in-label: string",
       "zoom-out-label: string",
+    ],
+    "cssProperties": [
+      "--pm-zoom-bg",
+      "--pm-zoom-radius",
     ],
     "events": [
       "pm-zoom-change",
@@ -3961,6 +4615,7 @@ exports[`public API contract package exports 1`] = `
       "STYLE_GROUPS",
       "SURFACES",
       "SURFACE_TOKENS",
+      "THEME_SWITCHES",
       "THEME_TRANSITIONS",
       "TONE_KEYS",
       "TUNED_SCOPES",
@@ -3969,6 +4624,7 @@ exports[`public API contract package exports 1`] = `
       "attrSelector",
       "auditTheme",
       "buildThemeCss",
+      "buildThemeFiles",
       "cleanTune",
       "controlDefault",
       "controlValue",
@@ -3982,6 +4638,7 @@ exports[`public API contract package exports 1`] = `
       "decodeTheme",
       "defineTheme",
       "encodeTheme",
+      "everySurfaceCss",
       "exportFiles",
       "exportTheme",
       "figmaLibrary",

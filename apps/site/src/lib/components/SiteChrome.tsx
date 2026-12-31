@@ -10,7 +10,7 @@ import { LATEST_SITE, isVersionList, mergeLatest, versionList, type VersionList 
 import { ThemeController, type ThemeState, themeSwitchFallback } from '@prismora/elements/theme'
 import { applyColour, colour, loadColour } from '#lib/tuning.ts'
 import { icon } from '@prismora/icons'
-import { fileText, github, globe, grid, layout, menu, palette, phone, settings } from '#lib/site-icons.ts'
+import { fileText, github, globe, grid, layout, menu, palette, settings, smartphone } from '#lib/site-icons.ts'
 import { REPO_URL, VERSION, versionLine } from '@prismora/elements/version'
 import { chrome, drawnNative, shownPath } from '#lib/chrome.ts'
 import { samePrefs } from '#lib/prefs.ts'
@@ -226,7 +226,7 @@ This is the documentation of{' '}<strong>Prismora{' '}{versionLine(VERSION)}</st
 {/* Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. The choice
            is handed over as a property once the page has started, not written in the markup: the server does not know
            it. Until the element is defined, site.css draws the checked choice from `mobile` on <html>. */}
-<pm-segmented class="site-phone-only site-layout-seg" label="Phone layout" ref={attach((el: HTMLElement & { value?: string }) => { el.value = native() ? 'native' : 'web'; })} onPm-change={(e: CustomEvent<{ value: string }>) => void controller.value?.set({ mobile: e.detail.value === 'native' ? 'native' : 'web' })}><pm-segment value="native" title="Native style: bottom sheets, swipe, tab bar" aria-label="Native phone layout"><Raw html={icon(phone)} /><span class="site-seg-text">Native</span></pm-segment>{' '}
+<pm-segmented class="site-phone-only site-layout-seg" label="Phone layout" ref={attach((el: HTMLElement & { value?: string }) => { el.value = native() ? 'native' : 'web'; })} onPm-change={(e: CustomEvent<{ value: string }>) => void controller.value?.set({ mobile: e.detail.value === 'native' ? 'native' : 'web' })}><pm-segment value="native" title="Native style: bottom sheets, swipe, tab bar" aria-label="Native phone layout"><Raw html={icon(smartphone)} /><span class="site-seg-text">Native</span></pm-segment>{' '}
 <pm-segment value="web" title="Web: responsive only" aria-label="Web phone layout"><Raw html={icon(globe)} /><span class="site-seg-text">Web</span></pm-segment></pm-segmented></div></div></header>
 {/* Narrow screens on the web: the main nav in Prismora's drawer from the start edge. Narrow screens have no room
          for the version menu in the bar: its footer links to the list of versions. */}

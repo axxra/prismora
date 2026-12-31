@@ -47,9 +47,6 @@ export interface PmScrollAreaEvents {
  * @slot - The content that scrolls.
  * @csspart frame - The box around the scrolling part, which holds the edge shadows.
  * @csspart base - The scrolling part.
- * @cssprop --pm-scroll-height - Highest the box grows before it scrolls (default 20rem).
- * @cssprop --pm-scroll-fade - Length of an edge fade (default 1.5rem).
- * @cssprop --pm-scroll-shadow - Depth of an edge shadow (default 0.75rem).
  * @fires pm-scroll-end - The end of the content is in view: once each time that the reader scrolls there, at the start when all of it fits, and again when there is more content than before and the end is still in view. Content that is replaced, or taken out and put back, is not more, and a cleared list that is filled again is told of only once it has more than it had. An area that was empty or hidden starts anew. A spinner, a skeleton, an alert, what has the role `status` or `alert`, and a box with nothing else in it do not count.
  * @csspart arrow - The buttons at each side that move a row (with `arrows`).
  * @example <pm-scroll-area label="Activity" style="--pm-scroll-height: 10rem"><p>Ada signed in</p><p>Invoice 1042 paid</p><p>Grace joined the team</p></pm-scroll-area>

@@ -102,7 +102,7 @@ export const wired = (text: string) => /@prismora\/(?:elements(?:@[\w.-]+)?\/)?c
 /** A file that imports elements already (not only the CSS or the theme, which are subpaths of the same package). */
 const loadsElements = (text: string) => /@prismora\/elements(?!\/(?:css|theme|tokens|color|motion)\b)/.test(text);
 /** The base styles: the sheet of one component is not enough for a page. */
-const BASE = String.raw`@prismora\/(?:elements(?:@[\w.-]+)?\/)?css(?:\/dist)?(?:\/(?:core|prismora|foundation(?:-core)?)\.css)?["')?]`;
+const BASE = String.raw`@prismora\/(?:elements(?:@[\w.-]+)?\/)?css(?:\/dist)?(?:\/(?:core|prismora|foundation(?:-core)?|base(?:-classes)?)\.css)?["')?]`;
 /** What shows that a step of the setup is done, in whatever file of the app. */
 const DONE = {
   styles: new RegExp(BASE),

@@ -138,6 +138,8 @@ export interface PmDataTableEvents<R extends Row = Row> {
  * @fires pm-load - Server rows arrived.
  * @fires pm-load-error - A server request failed.
  * @fires pm-end-reached - The end of the rows is near, in a table with a `max-height`: load more. Once for the rows that are there, also when they do not fill the table, and again when the reader comes back to the end. `detail.rows` is how many are loaded.
+ * @csspart toolbar - The row over the table: search, filters and the menu of the columns.
+ * @csspart footer - The row under the table: the count and the pages.
  * @example <pm-data-table label="Invoices" page-size="10" selectable searchable column-picker exportable></pm-data-table>
  * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its choice lists (filters, page size, cell choices) open and close (default scale, from the button; a phone sheet slides up).
  */

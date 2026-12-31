@@ -41,6 +41,7 @@ export interface PmPaginationEvents { 'pm-change': { page: number } }
  * Pagination. Give `pages`, or `total` items with `page-size`. Buttons by default; links with `href-template`.
  * @tag pm-pagination
  * @fires pm-change - Page changed.
+ * @csspart page - A page button, and the buttons to the page before and the next one.
  * @example <pm-pagination page="4" pages="12"></pm-pagination>
  */
 export class PmPagination extends PmElement<PmPaginationEvents> {

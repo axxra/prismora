@@ -12,6 +12,8 @@ import { showFilled, slotHidden } from '../slot';
  * to 213 bytes at the default error-correction level; show the same link as text nearby for people who cannot scan.
  * @tag pm-qr-code
  * @slot - Caption under the code.
+ * @csspart svg - The `<svg>` with the code.
+ * @csspart caption - The text under the code.
  * @example <pm-qr-code value="https://example.com" label="Open example.com"></pm-qr-code>
  */
 export class PmQrCode extends PmElement {

@@ -4,6 +4,7 @@ import { attach, each, state, watch, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { Code } from '#lib/components/Code.tsx'
 import { ApiTables, apiSections } from '#lib/components/ApiTables.tsx'
+import { PlainExample } from '#lib/components/PlainExample.tsx'
 import { applyAttrs, setAttrs, autoExamples, blockMd, demoAttrs, inlineMd, splitDoc, pascalName, type ApiAttribute } from '#lib/api.ts'
 import { ComponentNav } from '#lib/components/ComponentNav.tsx'
 import { FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog'
@@ -119,6 +120,7 @@ export default function TagPage(props: { data: PageData; url: URL }) {
     /** "On this page", from the same data as the headings: drawn by the server, so the column is there from the first paint. */
     const toc = computed(() => [
       ...examples.value.map((set) => ({ id: set.id, text: set.title })),
+      ...(api.value.plainHtml ? [{ id: 'without-javascript', text: 'Without JavaScript' }] : []),
       ...(doc.value.details ? [{ id: 'overview', text: 'Overview' }] : []),
       ...apiSections(api.value),
       ...(usedIn.value.length ? [{ id: 'used-in', text: 'Used in templates' }] : []),
@@ -148,6 +150,7 @@ The demo runs in a frame of a{' '}{device.value}'s size, so it behaves as it doe
 {each(examples.value, (set) => (<><h2 id={set.id}>{set.title}</h2>
 <p class="pm-muted" innerHTML={inlineMd(set.note)} />
 <div class="pm-grid site-demo-box ex-grid" data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-tune={tuneStyle(options.value) ? '' : undefined} style={tuneStyle(options.value)} data-mode={stageMode.value}>{each(set.items, (item) => (<><figure class="ex"><div class="ex-demo" innerHTML={item.html} /><figcaption><code>{item.label}</code></figcaption></figure></>))}</div></>))}
+{(api.value.plainHtml) ? (<><PlainExample {...api.value.plainHtml} tag={api.value.tag} stage={{ 'data-theme': options.value.theme, 'data-surface': options.value.surface || undefined, 'data-mode': stageMode.value }} /></>) : null}
 {(doc.value.details) ? (<><h2 id="overview">Overview</h2>
 <div class="desc" innerHTML={blockMd(doc.value.details)} /></>) : null}
 <ApiTables api={api.value} />

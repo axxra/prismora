@@ -1,2 +1,3 @@
-/* Prismora cascade layers. Your own unlayered CSS always wins over every layer below. */
+/* Prismora cascade layers. Your own unlayered CSS always wins over every layer below. Rules of yours for bare elements
+   (`a`, `h2`) belong in `pm.base`: over the reset, under the components. */
 @layer pm.reset, pm.base, pm.themes, pm.prose, pm.recipes, pm.components, pm.utilities;

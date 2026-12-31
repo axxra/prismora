@@ -13,7 +13,7 @@ import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, 
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
 import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations, currentWidthDeclarations } from './current';
 import { commentText, themeAttribute } from './names';
-import { type Surface, shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
+import { SURFACES, type Surface, shadowColorDeclarations, everySurfaceCss, surfaceDeclarations, surfacesCss } from './surfaces';
 import { entryOf, keysOf } from '../tables';
 import { isRecord } from '../utils/validate';
 import { colorOf, isNumber, parseThemeConfig } from './validate';
@@ -107,13 +107,15 @@ function colorPairs(t: ResolvedTheme): [string, string, string][] {
   return rows;
 }
 
-function colorDeclarations(t: ResolvedTheme): string[] {
+/** `shadow`: the theme's own colour of its shadows, which its other options write. */
+function colorDeclarations(t: ResolvedTheme, shadow: StyleOptions['shadow']): string[] {
   // A theme for dark mode alone has the light colours as well: paper is white (printCss).
   const d = colorPairs(t).map(([name, l, dk]) => (t.scheme === 'light' || l === dk ? `${name}: ${l};` : `${name}: light-dark(${l}, ${dk});`));
   const hue = Math.round(t.light.scales.neutral[8].h);
   d.push(`--pm-neutral-hue: ${hue};`);
   // What shadows are made of. `shadow.color` in a config, or this property in CSS, replaces it.
-  d.push(`--pm-shadow-ink: light-dark(oklch(30% 0.04 ${hue}), oklch(0% 0 0));`, ...shadowColorDeclarations());
+  if (!colorOf(shadow?.color)) d.push(`--pm-shadow-ink: light-dark(oklch(30% 0.04 ${hue}), oklch(0% 0 0));`);
+  d.push(...shadowColorDeclarations());
   return d;
 }
 
@@ -152,24 +154,37 @@ export const MOTION_SCALE = { none: 0, reduced: 0.5, full: 1 } as const satisfie
  */
 export const MOTION_LEVELS = keysOf(MOTION_SCALE);
 
+/** The attributes with which markup changes the look of a part of a page, as long as the theme has their rules (`switches`). */
+export const THEME_SWITCHES = ['data-surface', 'data-radius', 'data-density', 'data-motion', 'data-font', 'data-current-mark'] as const;
+
 export interface BuildOptions {
   /** Wrap output in `@layer pm.themes` (default true). */
   layer?: boolean | undefined;
   /** Include surface definitions and preset attribute selectors (default true). */
   includeSurfaces?: boolean | undefined;
+  /**
+   * The rules for `THEME_SWITCHES` (default true). `false` for a complete theme that stays as the config says. What people ask
+   * their system for (less motion, more contrast, less transparency) holds either way.
+   */
+  switches?: boolean | undefined;
   /** Root selector for the default theme (default `:root`). */
   selector?: string | undefined;
 }
 
-/** Compile a theme config into a standalone CSS string. */
-export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): string {
+/** A named theme: what it declares, and the scheme that it is made for. */
+interface NamedPart { name: string; scheme: ResolvedTheme['scheme']; surface: Surface; hasSurface: boolean; own: string[] }
+
+/** The parts of a config's CSS: what stands before the named themes, those, and what stands after them. */
+interface ThemeParts { title: string; before: string[]; named: NamedPart[]; after: string[] }
+
+/** What a theme on `surface` works out from its own colours. */
+const formulas = (surface: Surface): string[] => [...shadowDeclarations(), `--pm-surface: ${surface};`, ...surfaceDeclarations(surface)];
+
+function themeParts(input: ThemeConfig, { includeSurfaces = true, switches = true, selector = ':root' }: BuildOptions): ThemeParts {
   input = parseThemeConfig(input);
   const config: ThemeConfig = { ...DEFAULT_THEME, ...input, typography: { ...DEFAULT_THEME.typography, ...input.typography } };
-  const { layer = true, includeSurfaces = true, selector = ':root' } = opts;
-  const themes = resolveThemes(config);
-  const [root, ...named] = themes;
+  const [root, ...others] = resolveThemes(config);
   const typo = config.typography ?? {};
-
   const rootDecls = [
     // Only the page follows the system: a theme scoped to a subtree keeps the scheme around it (the page's mode, or a
     // data-mode on a parent), or a light page would show the subtree dark on a dark system, and the other way round.
@@ -185,7 +200,7 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     }),
     ...currentSwitchDeclarations(config.currentMark),
     ...currentColorDeclarations(),
-    ...colorDeclarations(root),
+    ...colorDeclarations(root, config.shadow),
     // After the palette: a surface may need a colour of its own (muted text on glass).
     `--pm-surface: ${config.surface ?? 'flat'};`,
     ...surfaceDeclarations(config.surface ?? 'flat'),
@@ -196,62 +211,128 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     ...componentDefaultDeclarations(config),
   ];
 
-  const blocks: string[] = [`${selector} {\n  ${rootDecls.join('\n  ')}\n}`];
+  const before: string[] = [`${selector} {\n  ${rootDecls.join('\n  ')}\n}`];
 
-  blocks.push(
+  before.push(
     `${attrSelector('[data-mode="light"]')} { color-scheme: light; }`,
     `${attrSelector('[data-mode="dark"]')} { color-scheme: dark; }`,
   );
 
+  const named = others.map((t): NamedPart => {
+    const set: NamedTheme = input.themes?.[t.name] ?? {};
+    return {
+      name: t.name,
+      scheme: t.scheme,
+      surface: set.surface ?? config.surface ?? 'flat',
+      hasSurface: !!set.surface,
+      own: [
+        ...colorDeclarations(t, set.shadow),
+        ...styleDeclarations({ ...set, ...tuningOptions(set) }),
+        ...fontDeclarations(set.typography, typo),
+        ...(set.currentMark ? currentMarkDeclarations(set.currentMark) : []),
+        ...componentDefaultDeclarations(set),
+      ],
+    };
+  });
+
+  // Share the formulas across the root and scopes that can override their inputs.
+  const after = [`${selector}, ${TUNED_SCOPES} {\n  ${sharedDeclarations().join('\n  ')}\n}`];
+  if (selector === ':root') after.push(scriptsCss());
+  if (includeSurfaces) {
+    const fixed = named.filter((t) => t.hasSurface).map((t) => t.name);
+    if (switches) after.push(surfacesCss(fixed, named.length > fixed.length), presetAttributesCss());
+    else after.push(everySurfaceCss(), REDUCED_MOTION);
+  }
+  after.push(forcedColorsCss(), printCss(selector));
+  return { title: commentText(config.name ?? 'custom'), before, named, after };
+}
+
+const sharedDeclarations = (): string[] => [...tunedDeclarations(), ...currentWidthDeclarations()];
+const block = (selector: string, declarations: readonly string[]) => `${selector} {\n  ${declarations.join('\n  ')}\n}`;
+
+function sheet(title: string, blocks: readonly string[], layer = true): string {
+  const body = blocks.join('\n\n');
+  const header = `/* Prismora theme: ${title} — generated by @prismora/elements/theme. Do not edit by hand. */`;
+  return layer ? `${header}\n@layer pm.themes {\n${indent(body)}\n}\n` : `${header}\n${body}\n`;
+}
+
+/**
+ * A theme made for one scheme has no colours for the other: its scheme wins over a mode set on the same element,
+ * in whatever order stylesheets come (the attribute twice is one step more specific than [data-mode]). The second
+ * declaration tells a script (theme-options.ts, fixedMode) that no mode changes this one.
+ */
+const schemeBlocks = ({ name, scheme }: NamedPart): string[] =>
+  scheme === 'both' ? [] : [`${attrSelector(`${themeAttribute(name)}[data-theme]`)} { color-scheme: ${scheme}; --pm-scheme: ${scheme}; }`];
+
+/** Compile a theme config into a standalone CSS string. */
+export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): string {
+  const { title, before, named, after } = themeParts(input, opts);
   // Surface and shadow formulas resolve against each matching element's own variables.
   // Group their selectors without inheriting the resolved colours of a parent theme.
   const groups = new Map<Surface, string[]>();
-  const surfaceOf = (t: ResolvedTheme) => input.themes?.[t.name]?.surface ?? config.surface ?? 'flat';
-  const scope = (t: ResolvedTheme) => attrSelector(themeAttribute(t.name));
-  const formulas = (sf: Surface) => [...shadowDeclarations(), `--pm-surface: ${sf};`, ...surfaceDeclarations(sf)];
-  for (const t of named) {
-    const sf = surfaceOf(t);
-    const selectors = groups.get(sf) ?? [];
-    selectors.push(scope(t));
-    groups.set(sf, selectors);
+  const scope = ({ name }: NamedPart) => attrSelector(themeAttribute(name));
+  for (const t of named) groups.set(t.surface, [...(groups.get(t.surface) ?? []), scope(t)]);
+  const blocks = named.flatMap((t) => [
+    ...schemeBlocks(t),
+    block(scope(t), groups.get(t.surface)?.length === 1 ? [...t.own, ...formulas(t.surface)] : t.own),
+  ]);
+  for (const [surface, selectors] of groups) if (selectors.length > 1) blocks.push(block(selectors.join(', '), formulas(surface)));
+  return sheet(title, [...before, ...blocks, ...after], opts.layer);
+}
+
+/** A theme config as several stylesheets. */
+export interface ThemeFiles {
+  /** The default theme, and all that the named ones share. Every page loads it. */
+  css: string;
+  /** A stylesheet for each named theme, for the pages that use it. It may come before or after the shared one. */
+  themes: { name: string; css: string }[];
+}
+
+/**
+ * Compile a theme config into a stylesheet for every page and one for each named theme. Together they look the same as
+ * the one of `buildThemeCss()`.
+ */
+export function buildThemeFiles(input: ThemeConfig, opts: Omit<BuildOptions, 'selector'> = {}): ThemeFiles {
+  const { title, before, named, after } = themeParts(input, opts);
+  return {
+    css: sheet(title, [...before, ...after], opts.layer),
+    themes: named.map((t) => ({
+      name: t.name,
+      css: sheet(`${title}, ${commentText(t.name)}`, [...schemeBlocks(t), ...yieldingBlocks(t, opts.includeSurfaces !== false && opts.switches !== false)], opts.layer),
+    })),
+  };
+}
+
+/** An attribute's rule that comes after the named themes in the one stylesheet, and so wins on the same element. */
+interface Later { on: string; sets: ReadonlySet<string> }
+const propertyOf = (declaration: string) => declaration.slice(0, declaration.indexOf(':'));
+const later = (on: string, declarations: readonly string[]): Later => ({ on, sets: new Set(declarations.map(propertyOf)) });
+
+/**
+ * The rules of a named theme in a stylesheet of its own. Loaded last they would win over `data-surface="glass"` or
+ * `data-radius="round"` on the same element. So each property leaves out the elements where such an attribute sets it.
+ */
+function yieldingBlocks({ name, surface, hasSurface, own }: NamedPart, switches: boolean): string[] {
+  const rules: Later[] = switches ? [
+    later('[data-surface]', [...shadowColorDeclarations(), ...shadowDeclarations()]),
+    // A theme without a surface of its own takes the one around it.
+    ...SURFACES.map((s) => later(`[data-surface="${s}"]${hasSurface ? '' : `, [data-surface="${s}"] *`}`, [`--pm-surface: ${s};`, ...surfaceDeclarations(s)])),
+    ...presetAttributes().map(([on, declarations]) => later(on, declarations)),
+  ] : [];
+  const shared = new Set(sharedDeclarations().map(propertyOf));
+  const attribute = themeAttribute(name);
+  const blocks = new Map<string, string[]>();
+  for (const declaration of [...own, ...formulas(surface)]) {
+    const property = propertyOf(declaration);
+    const on = rules.filter(({ sets }) => sets.has(property)).map((rule) => rule.on);
+    const where = on.length ? `:where(:not(${on.join(', ')}))` : '';
+    // The shared formulas are for every themed element, and only on the page itself weaker than its theme.
+    const selector = shared.has(property) ? `:root${attribute}${where}` : `${attribute}${where}, :root${attribute}${where}`;
+    blocks.set(selector, [...(blocks.get(selector) ?? []), declaration]);
   }
-  for (const t of named) {
-    // A theme made for one scheme has no colours for the other: its scheme wins over a mode set on the same element,
-    // in whatever order stylesheets come (the attribute twice is one step more specific than [data-mode]). The second
-    // declaration tells a script (theme-options.ts, fixedMode) that no mode changes this one.
-    if (t.scheme !== 'both') blocks.push(`${attrSelector(`${themeAttribute(t.name)}[data-theme]`)} { color-scheme: ${t.scheme}; --pm-scheme: ${t.scheme}; }`);
-    const sf = surfaceOf(t);
-    const set: NamedTheme = input.themes?.[t.name] ?? {};
-    const own = [
-      ...colorDeclarations(t),
-      ...styleDeclarations({ ...set, ...tuningOptions(set) }),
-      ...fontDeclarations(set.typography, typo),
-      ...(set.currentMark ? currentMarkDeclarations(set.currentMark) : []),
-      ...componentDefaultDeclarations(set),
-    ];
-    if (groups.get(sf)?.length === 1) own.push(...formulas(sf));
-    blocks.push(`${scope(t)} {\n  ${own.join('\n  ')}\n}`);
-  }
-  for (const [sf, selectors] of groups) {
-    if (selectors.length > 1) blocks.push(`${selectors.join(', ')} {\n  ${formulas(sf).join('\n  ')}\n}`);
-  }
-
-  // Share the formulas across the root and scopes that can override their inputs.
-  blocks.push(`${selector}, ${TUNED_SCOPES} {\n  ${[...tunedDeclarations(), ...currentWidthDeclarations()].join('\n  ')}\n}`);
-
-  if (selector === ':root') blocks.push(scriptsCss());
-
-  if (includeSurfaces) {
-    const fixed = named.filter((t) => input.themes?.[t.name]?.surface).map((t) => t.name);
-    blocks.push(surfacesCss(fixed, named.length > fixed.length));
-    blocks.push(presetAttributesCss());
-  }
-
-  blocks.push(forcedColorsCss(), printCss(selector));
-
-  const body = blocks.join('\n\n');
-  const header = `/* Prismora theme: ${commentText(config.name ?? 'custom')} — generated by @prismora/elements/theme. Do not edit by hand. */`;
-  return layer ? `${header}\n@layer pm.themes {\n${indent(body)}\n}\n` : `${header}\n${body}\n`;
+  // What people asked their system for wins over the theme of the page, here too.
+  const moves = own.some((declaration) => propertyOf(declaration) === '--pm-motion-scale');
+  return [...[...blocks].map(([selector, declarations]) => block(selector, declarations)), ...(moves ? [REDUCED_MOTION] : [])];
 }
 
 /** Theme-level pairing (`typography.font`) as primitive options; explicit sans/display/serif/mono still win. */
@@ -334,32 +415,27 @@ export function tuningOptions(config: Pick<ThemeConfig, 'radius' | 'density' | '
   return out;
 }
 
-/** Declarations of a set of parameters (custom property → CSS value). */
-const paramDecls = (o: TuningOptions) => styleDeclarations(o).join(' ');
-
-function presetAttributesCss(): string {
+/** The attributes that set something on any element, each with what it declares. */
+function presetAttributes(): [attribute: string, declarations: string[]][] {
   // The older preset attributes, each a set of parameters now. Deprecated: listed for removal in 1.0.
-  const r = Object.entries(RADIUS_ALIASES).map(([k, v]) => `${attrSelector(`[data-radius="${k}"]`)} { ${paramDecls({ radius: v })} }`);
-  const d = Object.entries(DENSITY_PRESETS).map(([k, v]) => `${attrSelector(`[data-density="${k}"]`)} { ${paramDecls({ space: { density: v } })} }`);
-  // data-motion is the visitor's own setting: reduced and none also stop movement (only fades remain, or nothing).
-  const m = Object.entries(MOTION_SCALE).map(([k, v]) => `${attrSelector(`[data-motion="${k}"]`)} { ${paramDecls({ motion: { speed: v } })} --pm-motion-moves: ${k === 'full' ? 1 : 0}; }`);
-  // Font pairings: data-font on any element switches every family below it (and its own text).
-  const f = keysOf(FONT_PAIRINGS).map((k) => `${attrSelector(`[data-font="${k}"]`)} { ${pairingDeclarations(k).join(' ')} }`);
-  // data-current-mark on any element: how the navigation in it marks where you are (see theme/current.ts).
-  const c = [
-    ...CURRENT_MARK_NAMES.map((k) => `${attrSelector(`[data-current-mark="${k}"]`)} { ${currentSwitchDeclarations(k).join(' ')} }`),
-    `${attrSelector('[data-current-mark]')} { ${currentDerivedDeclarations().join(' ')} }`,
-  ];
   return [
-    ...r,
-    ...d,
-    ...m,
-    ...f,
-    ...c,
-    `${attrSelector('[data-font]')} { font-family: var(--pm-font-sans); }`,
-    '@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; --pm-motion-moves: 0; } }',
-  ].join('\n');
+    ...Object.entries(RADIUS_ALIASES).map(([k, v]): [string, string[]] => [`[data-radius="${k}"]`, styleDeclarations({ radius: v })]),
+    ...Object.entries(DENSITY_PRESETS).map(([k, v]): [string, string[]] => [`[data-density="${k}"]`, styleDeclarations({ space: { density: v } })]),
+    // data-motion is the visitor's own setting: reduced and none also stop movement (only fades remain, or nothing).
+    ...Object.entries(MOTION_SCALE).map(([k, v]): [string, string[]] => [`[data-motion="${k}"]`, [...styleDeclarations({ motion: { speed: v } }), `--pm-motion-moves: ${k === 'full' ? 1 : 0};`]]),
+    // Font pairings: data-font on any element switches every family below it (and its own text).
+    ...keysOf(FONT_PAIRINGS).map((k): [string, string[]] => [`[data-font="${k}"]`, pairingDeclarations(k)]),
+    // data-current-mark on any element: how the navigation in it marks where you are (see theme/current.ts).
+    ...CURRENT_MARK_NAMES.map((k): [string, string[]] => [`[data-current-mark="${k}"]`, currentSwitchDeclarations(k)]),
+    ['[data-current-mark]', currentDerivedDeclarations()],
+    ['[data-font]', ['font-family: var(--pm-font-sans);']],
+  ];
 }
+
+const REDUCED_MOTION = '@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; --pm-motion-moves: 0; } }';
+
+const presetAttributesCss = (): string =>
+  [...presetAttributes().map(([attribute, declarations]) => `${attrSelector(attribute)} { ${declarations.join(' ')} }`), REDUCED_MOTION].join('\n');
 
 function forcedColorsCss(): string {
   return `@media (forced-colors: active) {

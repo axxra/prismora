@@ -25,6 +25,7 @@ function trendOf(delta: string): 'up' | 'down' | 'neutral' {
  * @tag pm-stat
  * @slot icon - Icon next to the label.
  * @slot - Extra footer content (sparkline, link).
+ * @csspart delta - The change, with its arrow.
  * @example <pm-stat label="Revenue" value="$48.2k" delta="+12%" description="vs last month"></pm-stat>
  * @example <pm-stat align="center" size="xl" label="Uptime" value="99.98%" description="last 90 days"></pm-stat>
  */

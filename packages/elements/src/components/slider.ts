@@ -10,6 +10,7 @@ import { elementLocale } from '../locale';
  * Range slider. `marks` adds labelled ticks (clickable, and snapped to by the native control); `unit` and `locale`
  * format the shown value and what screen readers hear (`aria-valuetext`).
  * @tag pm-slider
+ * @csspart marks - The row of marks under the track.
  * @example <pm-slider label="Volume" min="0" max="100" value="40" show-value unit="%"></pm-slider>
  * <pm-slider label="Size" min="0" max="4" marks='[{"value":0,"label":"XS"},{"value":1,"label":"S"},{"value":2,"label":"M"},{"value":3,"label":"L"},{"value":4,"label":"XL"}]'></pm-slider>
  */

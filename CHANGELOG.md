@@ -3,6 +3,31 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.24.0 (2026-12-31)
+
+### Added
+- `prismora theme build --split` writes a stylesheet for each named theme next to the one that every page loads, and `buildThemeFiles()` gives them in code. With five named themes a page loads 7.8 KB for every page and 2.8 KB for its theme (Brotli), where the one stylesheet has 13.8 KB. `prismora.json` keeps the choice, `init` and `doctor` follow it.
+- The pages of 28 elements show the same part as plain HTML with classes ("Without JavaScript") and say what only the element does. `components.json` (`plainHtml`), the MCP server and the text for AI tools have it too.
+- `.pm-segment` as a `<label>` around a radio: a segmented control without a script, with the keys, the focus ring and the form value of the browser.
+- Getting started says where your own styles go without Tailwind CSS: rules for bare elements in `@layer pm.base`, everything else outside a layer.
+- `prismora doctor` names what a browser leaves out without a word: a `--pm-…` property a letter off (`--pm-dialog-widht`: did you mean `--pm-dialog-width`?) and a `::part()` that its element does not draw. A property that a project both sets and reads is its own.
+- Every guide as Markdown at its address with `.md` (`/docs/theming.md`), named in the page's head and in `/llms.txt`. `/llms-full.txt` ends with all guides.
+- `css/base-classes.css`: the base for a page whose markup is classes alone, 2.7 KB instead of the 9.2 of `base.css` (Brotli). It leaves out the room that elements take before their script has run. `css/base-elements.css` is that part by itself, for the pages that have elements. `base.css` is both, as before.
+- `prismora theme build --no-switches` and `buildThemeCss(config, { switches: false })`: a theme for a site that keeps one look, without the rules for `data-surface`, `data-radius`, `data-density`, `data-motion`, `data-font` and `data-current-mark`. 5.2 KB instead of 7.3. What people ask their system for (less motion, more contrast, less transparency) stays. `prismora.json` keeps the choice, and `prismora doctor` names markup that would need the rules.
+
+### Fixed
+- `.pm-slider` without `--pm-value` was drawn half full at every value. It has no filled part now, or the browser's own in Firefox.
+- The links of a nav in a bar keep their width. Where the bar was too narrow they shrank and their words ran into each other.
+- A theme with a shadow colour of its own writes `--pm-shadow-ink` once. The default stood before it.
+- `custom-elements.json`, which editors, Storybook and frameworks read: the events are those an element fires (116 of 130 named one called `name`), an attribute has its values written out (`'success' | 'danger'…` and not `Tone`), and every part an element draws is named and described (92 elements named none).
+- The page of each element shows its parts and the CSS custom properties it reads, with the kind of value and the default. So do the manifests (`cssProperties` in `components.json`) and the text for AI tools.
+- The settings list says what these do: `--pm-marquee-size` is the height of a vertical marquee, `--pm-kanban-height` the height of a column's list, `--pm-drawer-size` the width of a drawer from the side.
+- `prismora doctor` follows a relative import into another package of the workspace. It reported such a file as missing.
+- The page "Contributing": a sentence that goes over two lines of its file is one paragraph. It was cut at the end of each line.
+- `.pm-code-btn` outside a code block: the focus ring of a pressed one is seen in forced colours (Windows high contrast). It was white on the white page.
+- `prismora doctor` and `init` know `css/base.css` as the styles of a project. They reported a project that loads it, as the guide says, as not set up.
+- `prismora doctor` names `css/layout.css` or `css/typography.css` when a page uses their classes (`.pm-stack`, `.pm-lead`) and loads a base without them.
+
 ## 0.23.0 (2026-12-31)
 
 ### Fixed

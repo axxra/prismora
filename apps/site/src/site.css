@@ -24,6 +24,8 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .site-header { padding-inline: 0; view-transition-name: site-header; }
 .site-bar { display: flex; align-items: center; gap: var(--pm-space-6); min-block-size: var(--site-bar); }
 .site-bar > .site-menu-btn { margin-inline-start: calc(-1 * var(--pm-space-2)); }
+/* From 64rem the nav is a row: with this gap, and the search as an icon below 75rem, all of it fits. */
+@media (width < 75rem) { .site-bar { gap: var(--pm-space-4); } }
 @media (width < 52rem) { .site-bar { gap: var(--pm-space-3); } }
 .site-controls { display: flex; gap: var(--pm-space-2); align-items: center; }
 /* Icon buttons of the chrome are Prismora buttons (class="pm-button icon-btn" data-icon): raised where the surface raises. */
@@ -35,7 +37,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 /* Layout by width is CSS's, never a script's: the server cannot know the width, so markup that a script picked by it
    drew the wide version on phones first and swapped it once the page started (content jumping, controls overlapping).
    A component that looks different by width renders both and marks them; these show one, from the first paint. The
-   widths are chrome.ts's (sidebar 52rem, wide 60rem, toc 80rem) and the generator's panel (62rem).
+   widths are chrome.ts's (sidebar 52rem, wide 64rem, toc 80rem) and the generator's panel (62rem).
    Without scripts the narrow versions (buttons that open sheets) cannot work, so the wide ones stay at every width. */
 @media (width < 52rem) and (scripting: enabled) { .site-from-52 { display: none !important; } }
 @media (width >= 52rem) { .site-below-52 { display: none !important; } }
@@ -44,18 +46,18 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 @media (width < 80rem) and (scripting: enabled) { .site-from-80 { display: none !important; } }
 @media (width >= 80rem) { .site-below-80 { display: none !important; } }
 @media (scripting: none) { .site-below-52, .site-below-62, .site-below-80 { display: none !important; } }
-@media (width >= 60rem) { .site-menu-btn { display: none; } }
+@media (width >= 64rem) { .site-menu-btn { display: none; } }
 /* The bar's nav is in the page as a row (data-top) and as the tab bar (data-bar): the row on wide screens; narrower,
    the tab bar in the native phone layout, and neither on the web, where the nav is the list in the menu drawer. By the
    width and by `mobile` on <html> (a saved choice is put there before the first paint), never by a script: one that
    picked the markup drew the header once as served and again when the page started. What is not shown is
    `display: none`, so there is one main nav for assistive technology as well. */
-@media (width >= 60rem) { .site-nav > .pm-nav[data-bar] { display: none; } }
-@media (width < 60rem) {
+@media (width >= 64rem) { .site-nav > .pm-nav[data-bar] { display: none; } }
+@media (width < 64rem) {
   .site-nav > .pm-nav[data-top] { display: none; }
   :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-nav { display: none; }
 }
-@media (width < 60rem) { .site-wide-only { display: none; } }
+@media (width < 64rem) { .site-wide-only { display: none; } }
 /* A choice is saved (Display settings): the dot on its button. Every saved choice is an attribute of <html> (the
    style controls are inline custom properties), written before the first paint by the no-flash script and by each
    change after it, so the dot is CSS's to show: added by a script, it appeared after the page had been drawn.
@@ -125,6 +127,8 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .site-doc-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--pm-space-10); padding-block: var(--pm-space-10); }
 .site-doc-main { min-inline-size: 0; }
 .site-doc-toc { display: none; }
+/* The button that opens it, where the menu stands beside the page: at the other side, or it lies over the menu's links. */
+@media (width >= 52rem) { .site-toc-btn { inset-inline: auto max(var(--pm-fab-offset, var(--pm-space-6)), var(--pm-safe-x, 0px)); } }
 /* In its sheet (under 80rem): the list, with room for a finger. */
 .site-panel-sheet .site-doc-toc { display: grid; }
 .site-panel-sheet .site-doc-toc .pm-nav-link { min-block-size: var(--pm-touch-min, 2.75rem); }
@@ -229,7 +233,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
    Panels use the surface tokens (flat, outline, gradient, glass, neumorphic) and the corner style, like components. */
 
 /* ---------------- Native-style phone layout (mobile on): tab bar + bottom sheets ---------------- */
-@media (width < 60rem) {
+@media (width < 64rem) {
   :root[mobile]:not([mobile="false"], [mobile="off"], [mobile="web"]) {
     /* Prismora's floating tab bar: its height and the gap under it. */
     --site-tabbar: 4.75rem;

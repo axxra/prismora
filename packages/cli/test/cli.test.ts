@@ -1089,6 +1089,23 @@ describe('optional registration audit', () => {
     expect(result.findings).toContainEqual(expect.objectContaining({ kind: 'uncertain', tags: ['pm-card'] }));
   });
 
+  test('an import of another package of the workspace is followed to its file, and no further than the workspace', () => {
+    const repo = project('workspace', {
+      'package.json': JSON.stringify({ private: true, workspaces: ['apps/*', 'packages/*'] }),
+      'packages/protocol/abi.ts': 'export const abi = []',
+      'packages/ui/start.ts': "import '@prismora/elements/card';",
+      'apps/web/package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'apps/web/src/main.ts': "import '../../../packages/ui/start'; import { abi } from '../../../packages/protocol/abi.ts'; import '../../../packages/gone'; import '../../../../beside';",
+      'apps/web/src/pages/a.tsx': 'export const page = <pm-card/>',
+    });
+    project('beside.ts', { 'index.ts': "import '@prismora/elements/define';" });
+    const { imports } = JSON.parse(cli(join(repo, 'apps/web'), ['doctor', '--imports', '--json']).out);
+    const said: { reasons?: string[]; kind: string }[] = imports.findings;
+    // The card is registered by the other package. What is not there, or lies outside the repository, is still told.
+    expect(said.flatMap((f) => f.reasons ?? []).sort()).toEqual(['unresolved local import ../../../../beside', 'unresolved local import ../../../packages/gone']);
+    expect(said.filter((f) => f.kind === 'missing')).toEqual([]);
+  });
+
   test('an unresolved link is explained once, separately from the actual tag creators', () => {
     const dir = project('cause', {
       'package.json': pkg({ '@prismora/elements': 'workspace:*' }),

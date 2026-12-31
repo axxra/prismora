@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, SURFACES, buildThemeCss, exportFiles, exportTheme, type ThemeConfig } from '@prismora/elements/theme';
+import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, SURFACES, exportFiles, exportTheme, type ThemeConfig } from '@prismora/elements/theme';
 import { HARMONIES } from '@prismora/elements/color';
 import { isKey, isRecord } from '@prismora/elements/utils/validate';
 import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/elements/tokens';
@@ -15,13 +15,14 @@ import { CliError, THEME_FLAGS, emit, flags, info, out, parseCommandLine, positi
 import { configNotes, configPath, loadConfig, namedConfig, settings } from './config';
 import type { Change } from './changes';
 import { doctor } from './doctor';
-import { check, obstacle, writeFiles, writeOrPrint } from './files';
+import { check, editFile, indentOf, obstacle, writeFiles, writeOrPrint } from './files';
 import {
   type InitOptions, CLI_PACKAGE, CONFIG_FILES, FLAG_CONTROLS, FONTS, KINDS, apply, ask, cliCommand, defaultOptions, detectProject, devInstallCommand, install, installCommand, isKind,
-  packagesFor, readProjectJson, slashes, themeCss, themeSource, tunableFlag, validSeed,
+  packagesFor, readProjectJson, savedSettings, slashes, type Settings, themeCss, themeSource, tunableFlag, validSeed,
 } from './init';
 import { plan } from './plan';
 import { PromptCancelled, Prompter } from './prompt';
+import { leftThemeFiles, themeOutputs } from './theme-files';
 import { VERSION } from './version';
 
 /** What each choice flag accepts: the help text and the flag check both read it. */
@@ -137,6 +138,12 @@ Options
       ${(['surface', 'harmony', 'contrast', 'font'] as const).map((k) => `--${k}: ${ENUMS[k].join(' | ')}`).join('\n      ')}
       ${Object.entries(NUMBERS).map(([k, about]) => `--${k}: ${about}`).join('\n      ')}
   prismora theme build [config] [-o file]      config → CSS (default output: the css path in prismora.json)
+      --split     a stylesheet of its own for each named theme, next to the one that every page loads. Kept in
+                  prismora.json for the next build, unless -o names another file
+      --no-split  one stylesheet with every theme again
+      --no-switches  a smaller stylesheet for a site that keeps one look: without the rules for data-surface,
+                  data-radius, data-density, data-motion, data-font and data-current-mark. Kept in the same way
+      --switches  with them again
   prismora theme import <generator-url|code> [-o file] [--config prismora.theme.ts]
   prismora theme export [config] --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]
       --format figma -o <folder>   the files that Figma imports, one per mode
@@ -297,6 +304,15 @@ function writeTheme({ config, css }: { config: ThemeConfig; css: string }) {
   if (!flags.out && !flags.json) out(css);
 }
 
+/** A choice for the theme CSS: as asked, or as the project keeps it for its own, or as it is without one. */
+function themeChoice(name: 'split' | 'switches', target: string | undefined, saved: Settings, otherwise: boolean): boolean {
+  if (flags[name] && flags[`no-${name}`]) throw new CliError(`--${name} and --no-${name} exclude each other.`);
+  if (flags[name] || flags[`no-${name}`]) return !!flags[name];
+  return (isProjectCss(target, saved) ? saved[name] : undefined) ?? otherwise;
+}
+/** Whether this is the theme CSS that prismora.json names, however the path is written. */
+const isProjectCss = (target: string | undefined, saved: Settings) => !!target && !!saved.css && resolve(target) === resolve(saved.css);
+
 async function theme(sub: string | undefined, args: string[]) {
   switch (sub) {
     case 'generate': {
@@ -312,12 +328,29 @@ async function theme(sub: string | undefined, args: string[]) {
     case 'build': {
       const file = configPath(namedConfig(args[0]));
       const config = await loadConfig(file);
-      const css = buildThemeCss(config);
-      const target = flags.out ?? settings().css;
+      const saved = settings();
+      const target = flags.out ?? saved.css;
+      const [split, switches] = [themeChoice('split', target, saved, false), themeChoice('switches', target, saved, true)];
+      if (split && !target) throw new CliError('theme build --split writes several files. Name the first with -o <file>.');
       printNotes(file, config);
-      if (target || !flags.json) writeOrPrint(css, target, { generated: true, option: flags.out ? '-o <file>' : '"css" in prismora.json' });
+      const outputs = themeOutputs(target ?? '', config, { split, switches }, flags.out ? '-o <file>' : '"css" in prismora.json');
+      const [{ content: css } = { content: '' }] = outputs;
+      if (target) writeFiles(outputs);
+      else if (!flags.json) out(css);
+      // What this project keeps, the next build and doctor go by.
+      const kept = [
+        ...(split !== (saved.split ?? false) ? [split ? 'a stylesheet for each named theme' : 'one stylesheet for all themes'] : []),
+        ...(switches !== (saved.switches ?? true) ? [switches ? 'the switches (data-surface and the like)' : 'a theme without switches'] : []),
+      ];
+      if (isProjectCss(target, saved) && kept.length && !flags['dry-run']) {
+        const settled = { ...savedSettings(process.cwd()), ...(split !== (saved.split ?? false) && { split }), ...(switches !== (saved.switches ?? true) && { switches }) };
+        editFile('prismora.json', (text) => `${JSON.stringify(settled, null, indentOf(text))}\n`);
+        info(`✓ prismora.json keeps ${kept.join(' and ')}`);
+      }
+      const left = target ? leftThemeFiles(target, outputs) : [];
+      if (left.length) info(`! Not written any more: ${left.join(', ')}. Delete ${left.length > 1 ? 'them' : 'it'} when no page loads ${left.length > 1 ? 'them' : 'it'}.`);
       const audit = reportAudit(config);
-      if (flags.json) emit({ config: file, file: target, css: target ? undefined : css, warnings: configNotes(file, config), audit, dryRun: flags['dry-run'] }, () => '');
+      if (flags.json) emit({ config: file, file: target, files: target ? outputs.map((output) => output.file) : undefined, css: target ? undefined : css, warnings: configNotes(file, config), audit, dryRun: flags['dry-run'] }, () => '');
       return;
     }
     case 'import': {

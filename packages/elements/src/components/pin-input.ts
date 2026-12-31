@@ -19,6 +19,9 @@ export interface PmPinInputEvents extends PmFormControlEvents { 'pm-complete': {
  * box, wherever the focus is.
  * @tag pm-pin-input
  * @fires pm-complete - Every box is filled.
+ * @csspart group - The row of boxes.
+ * @csspart cell - The box of one character.
+ * @csspart separator - The mark between two groups of boxes.
  * @example <pm-pin-input label="Verification code" length="6"></pm-pin-input>
  */
 export class PmPinInput extends PmFormControl<PmPinInputEvents> {
