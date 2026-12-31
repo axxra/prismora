@@ -369,7 +369,12 @@ describe('the halves of base.css', () => {
   /** The looks of `html` with these sheets, light and dark. */
   const drawn = async (head: string, html: string) => {
     const page = await open(head, false);
-    await page.evaluate((html) => { const main = document.querySelector('main'); if (main) main.innerHTML = html; }, html);
+    await page.evaluate(async (html) => {
+      const main = document.querySelector('main');
+      if (main) main.innerHTML = html;
+      // A picture has no size before it is there, and one that fails has the same none in every page.
+      await Promise.all([...document.images].map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); }));
+    }, html);
     const light = await looks(page);
     await page.evaluate(() => { document.documentElement.dataset.mode = 'dark'; });
     const all = [...light, ...await looks(page)];
