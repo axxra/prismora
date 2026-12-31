@@ -232,8 +232,9 @@ describe('every template', () => {
     expect(missing).toEqual([]);
   }, 120_000);
 
-  // Neumorphism puts its cards further apart, so the same words have less room.
-  test('its figures in one row have one height, on every surface', async () => {
+  // Neumorphism puts its cards further apart, so the same words have less room. In the gallery, which brings its font: a
+  // generated project has the font of the machine, and that says how many words fit in a line.
+  if (!templateTarget) test('its figures in one row have one height, on every surface', async () => {
     const page = await open('dashboard', 1280);
     const uneven: string[] = [];
     let rows = 0;
