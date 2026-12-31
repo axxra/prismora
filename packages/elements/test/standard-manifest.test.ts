@@ -24,6 +24,11 @@ describe('the standard manifest', () => {
       .toEqual(all(own.components.map((c) => ({ tag: c.tag, events: names(c.events), parts: names(c.parts), css: names(c.cssProperties) }))));
   });
 
+  test('names no attribute that an element does not take', () => {
+    const extra = own.components.flatMap((c) => (byTag.get(c.tag)?.attributes ?? []).filter((a) => !c.attributes.some((x) => x.name === a.name)).map((a) => `${c.tag} ${a.name}`));
+    expect(extra).toEqual([]);
+  });
+
   test('names no event that is none: they all begin with pm-', () => {
     expect(declarations.flatMap((d) => d.events ?? []).map((e) => e.name).filter((name) => !name.startsWith('pm-'))).toEqual([]);
   });

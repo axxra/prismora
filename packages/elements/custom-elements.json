@@ -2998,30 +2998,6 @@
               "fieldName": "mobile"
             },
             {
-              "name": "_size",
-              "type": {
-                "text": "AppSize"
-              },
-              "default": "'desktop'",
-              "fieldName": "_size"
-            },
-            {
-              "name": "_native",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_native"
-            },
-            {
-              "name": "_scrolled",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_scrolled"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -3904,14 +3880,6 @@
               "translatable": true
             },
             {
-              "name": "_extra",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_extra"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -4358,14 +4326,6 @@
               },
               "description": "Presence dot: online, away, busy or offline (included in the accessible name).",
               "fieldName": "status"
-            },
-            {
-              "name": "_failed",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_failed"
             },
             {
               "name": "tone",
@@ -4848,14 +4808,6 @@
               },
               "description": "Id of a scrolling element to watch and scroll instead of the page.",
               "fieldName": "target"
-            },
-            {
-              "name": "_shown",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_shown"
             },
             {
               "name": "tone",
@@ -7379,14 +7331,6 @@
               "fieldName": "separator"
             },
             {
-              "name": "_expanded",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_expanded"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -7793,13 +7737,6 @@
               "description": "Marks the current page (set automatically on the last item).",
               "default": "false",
               "fieldName": "current"
-            },
-            {
-              "name": "_active",
-              "type": {
-                "text": "boolean"
-              },
-              "fieldName": "_active"
             },
             {
               "name": "tone",
@@ -8295,14 +8232,6 @@
               "description": "Stay at the bottom of the scrolling list while rows scroll under it.",
               "default": "false",
               "fieldName": "sticky"
-            },
-            {
-              "name": "_said",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_said"
             },
             {
               "name": "tone",
@@ -10491,37 +10420,6 @@
               "fieldName": "view"
             },
             {
-              "name": "_focus",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_focus"
-            },
-            {
-              "name": "_hover",
-              "type": {
-                "text": "string | undefined | undefined"
-              },
-              "fieldName": "_hover"
-            },
-            {
-              "name": "_anchor",
-              "type": {
-                "text": "string | undefined | undefined"
-              },
-              "fieldName": "_anchor"
-            },
-            {
-              "name": "_start",
-              "type": {
-                "text": "string"
-              },
-              "description": "First visible month (\"YYYY-MM-01\").",
-              "default": "''",
-              "fieldName": "_start"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -11971,40 +11869,6 @@
               "translatable": true
             },
             {
-              "name": "_index",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_index"
-            },
-            {
-              "name": "_names",
-              "type": {
-                "text": "string[]"
-              },
-              "description": "What each slide is called, in order.",
-              "default": "[]",
-              "fieldName": "_names"
-            },
-            {
-              "name": "_still",
-              "type": {
-                "text": "boolean"
-              },
-              "description": "Reduced motion: autoplay does not run, so there is nothing to pause.",
-              "default": "false",
-              "fieldName": "_still"
-            },
-            {
-              "name": "_shown",
-              "type": {
-                "text": "number"
-              },
-              "default": "1",
-              "fieldName": "_shown"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -13420,35 +13284,6 @@
               "fieldName": "hideLabel"
             },
             {
-              "name": "_trail",
-              "type": {
-                "text": "string[]"
-              },
-              "description": "Highlighted option per column: values from the top level down. The last entry is the keyboard cursor.",
-              "default": "[]",
-              "fieldName": "_trail"
-            },
-            {
-              "name": "_point",
-              "type": {
-                "text": "{ value: string; depth: number } | undefined | undefined"
-              },
-              "description": "The option under the mouse: the highlighted one, and the columns stay as they are on the way to it.",
-              "fieldName": "_point"
-            },
-            {
-              "name": "_open",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_open",
-              "inheritedFrom": {
-                "name": "PmNestedPicker",
-                "module": "src/nested-picker.ts"
-              }
-            },
-            {
               "name": "readonly",
               "type": {
                 "text": "boolean"
@@ -14538,22 +14373,6 @@
               "translatable": true
             },
             {
-              "name": "_w",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_w"
-            },
-            {
-              "name": "_active",
-              "type": {
-                "text": "number"
-              },
-              "default": "-1",
-              "fieldName": "_active"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -15041,14 +14860,6 @@
               "description": "Accessible name of the conversation.",
               "fieldName": "label",
               "translatable": true
-            },
-            {
-              "name": "_away",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_away"
             },
             {
               "name": "tone",
@@ -16289,23 +16100,6 @@
               "description": "Accessible name of the mention list (default \"People\").",
               "fieldName": "mentionsLabel",
               "translatable": true
-            },
-            {
-              "name": "_mention",
-              "type": {
-                "text": "{ start: number; query: string } | null"
-              },
-              "description": "The mention being typed: where its `@` is and the text after it.",
-              "default": "null",
-              "fieldName": "_mention"
-            },
-            {
-              "name": "_active",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_active"
             },
             {
               "name": "tone",
@@ -21237,47 +21031,6 @@
               "fieldName": "compact"
             },
             {
-              "name": "_copied",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_copied"
-            },
-            {
-              "name": "_open",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_open"
-            },
-            {
-              "name": "_text",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_text"
-            },
-            {
-              "name": "_pre",
-              "type": {
-                "text": "boolean"
-              },
-              "description": "The element holds a `<pre>` of code highlighted elsewhere, shown as it is.",
-              "default": "false",
-              "fieldName": "_pre"
-            },
-            {
-              "name": "_variants",
-              "type": {
-                "text": "Variant[]"
-              },
-              "default": "[]",
-              "fieldName": "_variants"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -21906,14 +21659,6 @@
               },
               "description": "How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,\n`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`.",
               "fieldName": "transition"
-            },
-            {
-              "name": "_fits",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_fits"
             },
             {
               "name": "tone",
@@ -23427,21 +23172,6 @@
               "description": "The popup is open. Setting it opens or closes it.",
               "default": "false",
               "fieldName": "open"
-            },
-            {
-              "name": "_hsva",
-              "type": {
-                "text": "Hsva"
-              },
-              "default": "{ h: 0, s: 0, v: 0, a: 1 }",
-              "fieldName": "_hsva"
-            },
-            {
-              "name": "_text",
-              "type": {
-                "text": "string | undefined | undefined"
-              },
-              "fieldName": "_text"
             },
             {
               "name": "name",
@@ -25567,38 +25297,6 @@
               "fieldName": "minChars"
             },
             {
-              "name": "_open",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_open"
-            },
-            {
-              "name": "_query",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_query"
-            },
-            {
-              "name": "_active",
-              "type": {
-                "text": "number"
-              },
-              "default": "-1",
-              "fieldName": "_active"
-            },
-            {
-              "name": "_typing",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_typing"
-            },
-            {
               "name": "name",
               "type": {
                 "text": "string"
@@ -26956,38 +26654,6 @@
               "description": "Characters needed before searching the server.",
               "default": "1",
               "fieldName": "minChars"
-            },
-            {
-              "name": "_query",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_query"
-            },
-            {
-              "name": "_active",
-              "type": {
-                "text": "CommandItem | undefined"
-              },
-              "description": "The item that the arrow keys or the pointer went to. Without one, or when it is gone: the first that can be chosen.",
-              "fieldName": "_active"
-            },
-            {
-              "name": "_remote",
-              "type": {
-                "text": "CommandItem[]"
-              },
-              "default": "[]",
-              "fieldName": "_remote"
-            },
-            {
-              "name": "_rows",
-              "type": {
-                "text": "number"
-              },
-              "default": "ROWS",
-              "fieldName": "_rows"
             },
             {
               "name": "tone",
@@ -28589,23 +28255,6 @@
               "translatable": true
             },
             {
-              "name": "_custom",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_custom"
-            },
-            {
-              "name": "_draft",
-              "type": {
-                "text": "Consent"
-              },
-              "description": "What the visitor switched and has not stored yet.",
-              "default": "{}",
-              "fieldName": "_draft"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -29167,14 +28816,6 @@
               "fieldName": "disabled"
             },
             {
-              "name": "_copied",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_copied"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -29666,13 +29307,6 @@
               },
               "description": "Which units to show, largest first (default \"d,h,m,s\").",
               "fieldName": "units"
-            },
-            {
-              "name": "_now",
-              "type": {
-                "text": "number"
-              },
-              "fieldName": "_now"
             },
             {
               "name": "tone",
@@ -34354,13 +33988,6 @@
               "fieldName": "open"
             },
             {
-              "name": "_text",
-              "type": {
-                "text": "string | undefined | undefined"
-              },
-              "fieldName": "_text"
-            },
-            {
               "name": "name",
               "type": {
                 "text": "string"
@@ -36227,14 +35854,6 @@
               "fieldName": "transition"
             },
             {
-              "name": "_compact",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_compact"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -37565,18 +37184,6 @@
               },
               "description": "How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`\nor `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from\nits side, a phone sheet from the bottom).",
               "fieldName": "transition",
-              "inheritedFrom": {
-                "name": "PmDialog",
-                "module": "src/components/dialog.ts"
-              }
-            },
-            {
-              "name": "_compact",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_compact",
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
@@ -39620,14 +39227,6 @@
               },
               "description": "Look of the main button (default `solid`).",
               "fieldName": "variant"
-            },
-            {
-              "name": "_dial",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_dial"
             },
             {
               "name": "tone",
@@ -41814,37 +41413,12 @@
               "fieldName": "hideLabel"
             },
             {
-              "name": "_dragging",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_dragging"
-            },
-            {
-              "name": "_rejections",
-              "type": {
-                "text": "{ name: string; reason: PmFileUploadEvents['pm-reject']['reason']; limit: number }[]"
-              },
-              "default": "[]",
-              "fieldName": "_rejections"
-            },
-            {
               "name": "crop",
               "type": {
                 "text": "string"
               },
               "description": "Crop pictures before they are added: the frame's shape (`\"1\"`, `\"16/9\"`, `\"4:3\"`), or empty for the picture's own.",
               "fieldName": "crop"
-            },
-            {
-              "name": "_crop",
-              "type": {
-                "text": "{ file: File; replaces?: File | undefined; url: string; img: Size; frame: Size; view: CropView } | null"
-              },
-              "description": "The picture being cropped: its file, the file it replaces (when cropped again), its address, sizes and view.",
-              "default": "null",
-              "fieldName": "_crop"
             },
             {
               "name": "readonly",
@@ -44399,14 +43973,6 @@
               "fieldName": "duration"
             },
             {
-              "name": "_shown",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_shown"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -45524,14 +45090,6 @@
               "fieldName": "zoomable"
             },
             {
-              "name": "_state",
-              "type": {
-                "text": "'loading' | 'loaded' | 'error' | undefined | undefined"
-              },
-              "description": "Not set: a picture in the HTML of a server, which shows as it comes, before the script and after it.",
-              "fieldName": "_state"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -46165,15 +45723,6 @@
               },
               "description": "What the badge sits on: `box` hangs it off the corner, `icon` puts it on the corner of the icon inside an icon\nbutton (it stays inside the button), `circle` on the edge of a round avatar. Worked out from the wrapped\nelement when left off.",
               "fieldName": "overlap"
-            },
-            {
-              "name": "_beside",
-              "type": {
-                "text": "boolean"
-              },
-              "description": "No control can carry the description: it stands beside the badge as text that is read and not seen.",
-              "default": "false",
-              "fieldName": "_beside"
             },
             {
               "name": "tone",
@@ -46826,22 +46375,6 @@
               "default": "'Cancel'",
               "fieldName": "cancelLabel",
               "translatable": true
-            },
-            {
-              "name": "_editing",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_editing"
-            },
-            {
-              "name": "_error",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_error"
             },
             {
               "name": "tone",
@@ -48417,14 +47950,6 @@
               "fieldName": "showCount"
             },
             {
-              "name": "_revealed",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_revealed"
-            },
-            {
               "name": "name",
               "type": {
                 "text": "string"
@@ -49494,31 +49019,6 @@
               },
               "description": "Heading level of the column titles, 1 to 6 (default 3).",
               "fieldName": "headingLevel"
-            },
-            {
-              "name": "_drop",
-              "type": {
-                "text": "{ id: string; column: string; index: number; size: number } | null"
-              },
-              "default": "null",
-              "fieldName": "_drop"
-            },
-            {
-              "name": "_held",
-              "type": {
-                "text": "{ id: string; column: string; index: number; tap: boolean } | null"
-              },
-              "description": "The card that was picked up without a drag, and where it would land now. `tap`: with its button, so the next press puts it down.",
-              "default": "null",
-              "fieldName": "_held"
-            },
-            {
-              "name": "_say",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_say"
             },
             {
               "name": "tone",
@@ -51056,13 +50556,6 @@
               "fieldName": "open"
             },
             {
-              "name": "_drag",
-              "type": {
-                "text": "number | undefined | undefined"
-              },
-              "fieldName": "_drag"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -51752,31 +51245,6 @@
               "description": "Text of the button while paused (default \"Play\").",
               "fieldName": "playLabel",
               "translatable": true
-            },
-            {
-              "name": "_shift",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_shift"
-            },
-            {
-              "name": "_calm",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_calm"
-            },
-            {
-              "name": "_runs",
-              "type": {
-                "text": "number"
-              },
-              "description": "How many copies of the row there are.",
-              "default": "0",
-              "fieldName": "_runs"
             },
             {
               "name": "tone",
@@ -53498,22 +52966,6 @@
               "translatable": true
             },
             {
-              "name": "_count",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_count"
-            },
-            {
-              "name": "_total",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_total"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -54161,14 +53613,6 @@
               "fieldName": "mobileVariant"
             },
             {
-              "name": "_bar",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_bar"
-            },
-            {
               "name": "presentation",
               "type": {
                 "text": "'list' | 'icons' | 'rail' | 'top' | 'bar'"
@@ -54192,14 +53636,6 @@
               "description": "Label of the overflow tab (default \"More\").",
               "fieldName": "moreLabel",
               "translatable": true
-            },
-            {
-              "name": "_items",
-              "type": {
-                "text": "object"
-              },
-              "description": "Another object each time something of the items changed that is drawn, or decided, here.",
-              "fieldName": "_items"
             },
             {
               "name": "tone",
@@ -59498,14 +58934,6 @@
               "fieldName": "autocomplete"
             },
             {
-              "name": "_national",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_national"
-            },
-            {
               "name": "name",
               "type": {
                 "text": "string"
@@ -61072,14 +60500,6 @@
               "fieldName": "separatorText"
             },
             {
-              "name": "_at",
-              "type": {
-                "text": "number | undefined | undefined"
-              },
-              "description": "The box that has the focus.",
-              "fieldName": "_at"
-            },
-            {
               "name": "name",
               "type": {
                 "text": "string"
@@ -62469,14 +61889,6 @@
               "default": "'Refreshing…'",
               "fieldName": "label",
               "translatable": true
-            },
-            {
-              "name": "_pull",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_pull"
             },
             {
               "name": "tone",
@@ -66529,14 +65941,6 @@
               "fieldName": "clearable"
             },
             {
-              "name": "_hover",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_hover"
-            },
-            {
               "name": "hint",
               "type": {
                 "text": "string"
@@ -67080,13 +66484,6 @@
               },
               "description": "How the time is written with `format=\"datetime\"` (Intl timeStyle; no time when left off).",
               "fieldName": "timeStyle"
-            },
-            {
-              "name": "_now",
-              "type": {
-                "text": "number"
-              },
-              "fieldName": "_now"
             },
             {
               "name": "tone",
@@ -68493,21 +67890,6 @@
               "fieldName": "hideWeekends"
             },
             {
-              "name": "_narrow",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_narrow"
-            },
-            {
-              "name": "_now",
-              "type": {
-                "text": "number"
-              },
-              "fieldName": "_now"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -69153,30 +68535,6 @@
               },
               "description": "A media query for when it scrolls at all (`(width < 40rem)`); otherwise its content lays out as usual. Always when left out.",
               "fieldName": "when"
-            },
-            {
-              "name": "_more",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_more"
-            },
-            {
-              "name": "_overflows",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_overflows"
-            },
-            {
-              "name": "_on",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "true",
-              "fieldName": "_on"
             },
             {
               "name": "tone",
@@ -70236,14 +69594,6 @@
               "description": "Not interactive and not submitted.",
               "default": "false",
               "fieldName": "disabled"
-            },
-            {
-              "name": "_over",
-              "type": {
-                "text": "Overflow"
-              },
-              "default": "NO_OVERFLOW",
-              "fieldName": "_over"
             },
             {
               "name": "readonly",
@@ -72948,14 +72298,6 @@
               "fieldName": "disabled"
             },
             {
-              "name": "_copied",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_copied"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -74148,14 +73490,6 @@
               "description": "Hide the label visually; it stays the accessible name.",
               "default": "false",
               "fieldName": "hideLabel"
-            },
-            {
-              "name": "_empty",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "true",
-              "fieldName": "_empty"
             },
             {
               "name": "readonly",
@@ -79215,15 +78549,6 @@
               "description": "Accessible name (and visible label where the component shows one)."
             },
             {
-              "name": "_narrow",
-              "type": {
-                "text": "boolean"
-              },
-              "description": "Too narrow for every label (about 5.5rem a step in the reader's text size, or a word that would break): only the current step keeps its label on screen.",
-              "default": "false",
-              "fieldName": "_narrow"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -82567,14 +81892,6 @@
               "fieldName": "align"
             },
             {
-              "name": "_over",
-              "type": {
-                "text": "{ start: boolean; end: boolean }"
-              },
-              "default": "{ start: false, end: false }",
-              "fieldName": "_over"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -85229,32 +84546,6 @@
               "fieldName": "themes"
             },
             {
-              "name": "_s",
-              "type": {
-                "text": "State"
-              },
-              "default": "{}",
-              "fieldName": "_s"
-            },
-            {
-              "name": "_fixed",
-              "type": {
-                "text": "'light' | 'dark' | null"
-              },
-              "description": "The one scheme of the theme in use, or null: it has both.",
-              "default": "null",
-              "fieldName": "_fixed"
-            },
-            {
-              "name": "_page",
-              "type": {
-                "text": "(number | undefined)[]"
-              },
-              "description": "What the app's own theme says of each slider, where the visitor has not moved it.",
-              "default": "[]",
-              "fieldName": "_page"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -85830,23 +85121,6 @@
               },
               "description": "The choices shown, space-separated: any of light, dark and system (default all three).",
               "fieldName": "modes"
-            },
-            {
-              "name": "_mode",
-              "type": {
-                "text": "Mode"
-              },
-              "default": "'system'",
-              "fieldName": "_mode"
-            },
-            {
-              "name": "_fixed",
-              "type": {
-                "text": "'light' | 'dark' | null"
-              },
-              "description": "The one scheme of the theme in use, or null: it has both.",
-              "default": "null",
-              "fieldName": "_fixed"
             },
             {
               "name": "tone",
@@ -87337,13 +86611,6 @@
               "description": "The popup is open. Setting it opens or closes it.",
               "default": "false",
               "fieldName": "open"
-            },
-            {
-              "name": "_text",
-              "type": {
-                "text": "string | undefined | undefined"
-              },
-              "fieldName": "_text"
             },
             {
               "name": "name",
@@ -89049,22 +88316,6 @@
               "description": "The disclosure is open (with `collapse`).",
               "default": "false",
               "fieldName": "open"
-            },
-            {
-              "name": "_collapsed",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_collapsed"
-            },
-            {
-              "name": "_current",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_current"
             },
             {
               "name": "tone",
@@ -92499,30 +91750,6 @@
               "fieldName": "hideLabel"
             },
             {
-              "name": "_ticked",
-              "type": {
-                "text": "Record<Side, string[]>"
-              },
-              "default": "{ source: [], target: [] }",
-              "fieldName": "_ticked"
-            },
-            {
-              "name": "_active",
-              "type": {
-                "text": "Record<Side, number>"
-              },
-              "default": "{ source: 0, target: 0 }",
-              "fieldName": "_active"
-            },
-            {
-              "name": "_query",
-              "type": {
-                "text": "Record<Side, string>"
-              },
-              "default": "{ source: '', target: '' }",
-              "fieldName": "_query"
-            },
-            {
               "name": "readonly",
               "type": {
                 "text": "boolean"
@@ -94024,42 +93251,6 @@
               "fieldName": "hideLabel"
             },
             {
-              "name": "_expanded",
-              "type": {
-                "text": "string[]"
-              },
-              "default": "[]",
-              "fieldName": "_expanded"
-            },
-            {
-              "name": "_active",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_active"
-            },
-            {
-              "name": "_query",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_query"
-            },
-            {
-              "name": "_open",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_open",
-              "inheritedFrom": {
-                "name": "PmNestedPicker",
-                "module": "src/nested-picker.ts"
-              }
-            },
-            {
               "name": "readonly",
               "type": {
                 "text": "boolean"
@@ -94904,14 +94095,6 @@
               "translatable": true
             },
             {
-              "name": "_empty",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_empty"
-            },
-            {
               "name": "src",
               "type": {
                 "text": "string"
@@ -95672,23 +94855,6 @@
               "fieldName": "loading"
             },
             {
-              "name": "_hasChildren",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_hasChildren"
-            },
-            {
-              "name": "_around",
-              "type": {
-                "text": "boolean"
-              },
-              "description": "The tree's active item is nested in this one: its own controls stay out of the Tab order.",
-              "default": "false",
-              "fieldName": "_around"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -96332,22 +95498,6 @@
               "translatable": true
             },
             {
-              "name": "_text",
-              "type": {
-                "text": "string"
-              },
-              "default": "''",
-              "fieldName": "_text"
-            },
-            {
-              "name": "_busy",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_busy"
-            },
-            {
               "name": "tone",
               "type": {
                 "text": "'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'"
@@ -96967,22 +96117,6 @@
               "default": "'Nothing here'",
               "fieldName": "emptyText",
               "translatable": true
-            },
-            {
-              "name": "_top",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_top"
-            },
-            {
-              "name": "_view",
-              "type": {
-                "text": "number"
-              },
-              "default": "VIEW",
-              "fieldName": "_view"
             },
             {
               "name": "tone",
@@ -97673,22 +96807,6 @@
               "description": "Accessible name of the wizard, e.g. \"New project\".",
               "fieldName": "label",
               "translatable": true
-            },
-            {
-              "name": "_steps",
-              "type": {
-                "text": "PmWizardStep[]"
-              },
-              "default": "[]",
-              "fieldName": "_steps"
-            },
-            {
-              "name": "_invalid",
-              "type": {
-                "text": "ReadonlySet<PmWizardStep | undefined>"
-              },
-              "default": "new Set()",
-              "fieldName": "_invalid"
             },
             {
               "name": "tone",
@@ -99002,47 +98120,6 @@
               "description": "Label of the reset button (default \"Reset zoom\").",
               "fieldName": "resetLabel",
               "translatable": true
-            },
-            {
-              "name": "_x",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_x"
-            },
-            {
-              "name": "_y",
-              "type": {
-                "text": "number"
-              },
-              "default": "0",
-              "fieldName": "_y"
-            },
-            {
-              "name": "_over",
-              "type": {
-                "text": "boolean"
-              },
-              "description": "The content is larger than the view.",
-              "default": "false",
-              "fieldName": "_over"
-            },
-            {
-              "name": "_gesture",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_gesture"
-            },
-            {
-              "name": "_dragging",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "fieldName": "_dragging"
             },
             {
               "name": "tone",

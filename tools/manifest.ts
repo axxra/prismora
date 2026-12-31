@@ -519,6 +519,8 @@ for (const mod of cem.modules) {
     const gone = [...described.keys()].filter((name) => !drawn.has(name));
     if (gone.length) partsDrift.push(`<${d.tagName}> (${file}) describes ${gone.join(', ')} and draws no such part`);
     // The standard file says the same as components.json: editors, Storybook and frameworks read that one.
+    // The analyzer takes the private state of an element for attributes as well.
+    if (d.attributes) d.attributes = d.attributes.filter((a) => !a.name.startsWith('_'));
     for (const a of d.attributes ?? []) {
       const read = attributes.find((x) => x.name === a.name);
       if (!read) continue;
