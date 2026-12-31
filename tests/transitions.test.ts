@@ -397,6 +397,74 @@ describe('transitions', () => {
     expect(seen).toEqual({ fromApp: 'push slide-up', own: 'push fade', none: '- -' });
   });
 
+  test('a press while the page changes or takes another colour ends the animation and counts, once', async () => {
+    const page = await open();
+    page.setDefaultTimeout(8000);
+    const src = join(import.meta.dir, '../packages/elements/src');
+    const built = await Bun.build({
+      entrypoints: ['/moving.ts'], target: 'browser',
+      files: { '/moving.ts': `import { followNavigation, viewTransition } from '${src}/app-transition';\nimport { withViewTransition } from '${src}/motion/index';\nimport { ThemeController } from '${src}/theme/runtime';\nReflect.set(window, 'Moving', { followNavigation, viewTransition, withViewTransition, ThemeController });` },
+    });
+    await page.addScriptTag({ type: 'module', content: await built.outputs[0]?.text() ?? '' });
+    await page.waitForFunction(() => 'Moving' in window);
+    await page.addStyleTag({ content: '::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 4s !important; }' });
+    await page.evaluate(() => {
+      const box = document.createElement('div');
+      box.style.cssText = 'position: fixed; inset: 0 0 auto; z-index: 9; display: flex; gap: 2rem; background: Canvas;';
+      box.innerHTML = '<button id="plain">Plain</button><pm-button id="el">Element</pm-button>';
+      document.body.append(box);
+      const clicks: string[] = [];
+      Reflect.set(window, 'clicks', clicks);
+      box.addEventListener('click', (e) => { if (e.target instanceof Element) clicks.push(e.target.id); });
+    });
+    const start = (how: string) => page.evaluate(async (how) => {
+      const P: {
+        viewTransition(u: () => void): Promise<void>;
+        withViewTransition(u: () => void): Promise<void>;
+        followNavigation(o: { start: string; end: string }): () => void;
+        ThemeController: new () => { flip(): Promise<void> };
+      } = Reflect.get(window, 'Moving');
+      const change = () => { document.documentElement.dataset['how'] = how; };
+      if (how === 'page') void P.viewTransition(change);
+      else if (how === 'motion') void P.withViewTransition(change);
+      else if (how === 'theme') void new P.ThemeController().flip();
+      // A router that runs its own.
+      else { P.followNavigation({ start: 'router:start', end: 'router:end' }); document.startViewTransition(change); }
+      // The pictures of the page are up.
+      while (!document.documentElement.getAnimations({ subtree: true }).some((a) => a.effect instanceof KeyframeEffect && a.effect.pseudoElement?.startsWith('::view-transition')))
+        await new Promise((r) => requestAnimationFrame(r));
+    }, how);
+    const place = async (id: string) => {
+      const box = await page.locator(`#${id}`).boundingBox();
+      if (!box) throw new Error(`#${id} is not there`);
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const at = { plain: await place('plain'), el: await place('el') };
+    const heard = (): Promise<string[]> => page.evaluate(() => Reflect.get(window, 'clicks').splice(0));
+    const seen: Record<string, string[]> = {};
+    for (const how of ['page', 'motion', 'theme', 'router'])
+      for (const id of ['plain', 'el'] as const) {
+        await start(how);
+        await page.mouse.click(at[id].x, at[id].y);
+        seen[`${how} ${id}`] = await heard();
+      }
+    // Pressed on one and let go on the other: no click.
+    await start('page');
+    await page.mouse.move(at.plain.x, at.plain.y);
+    await page.mouse.down();
+    await page.mouse.move(at.el.x, at.el.y);
+    await page.mouse.up();
+    seen['let go elsewhere'] = await heard();
+    // Nothing moves: a click is the browser's own again.
+    await page.mouse.click(at.plain.x, at.plain.y);
+    seen['at rest'] = await heard();
+    expect(seen).toEqual({
+      'page plain': ['plain'], 'page el': ['el'], 'motion plain': ['plain'], 'motion el': ['el'],
+      'theme plain': ['plain'], 'theme el': ['el'], 'router plain': ['plain'], 'router el': ['el'],
+      'let go elsewhere': [], 'at rest': ['plain'],
+    });
+  });
+
   test('a page change is never empty: the old page stays whole under the next one, which only dissolves in', async () => {
     const page = await open();
     const seen = await page.evaluate(async () => {

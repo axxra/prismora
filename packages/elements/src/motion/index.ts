@@ -2,6 +2,7 @@
  * @prismora/elements/motion — motion tokens, physics-based CSS `linear()` easings and small helpers.
  * All helpers respect `prefers-reduced-motion` and the `data-motion` attribute.
  */
+import { pressesCount } from '../press-during-transition';
 import { type MotionChoice, motionChoice } from '../reduced-motion';
 
 export interface SpringOptions {
@@ -187,6 +188,7 @@ export async function withViewTransition(
     await update();
     return;
   }
+  pressesCount(vt);
   // Skipped (another transition started, the tab hidden): the update still runs, once; only the animation is lost.
   vt.ready.catch(() => {});
   vt.finished.catch(() => {});

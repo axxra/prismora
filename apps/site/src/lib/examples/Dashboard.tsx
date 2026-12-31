@@ -9,8 +9,8 @@ export function Dashboard() {
       { label: 'Revenue', value: '$48.2k', delta: '+12.4%', trend: 'up', inverse: false },
       { label: 'Active users', value: '3,912', delta: '+4.1%', trend: 'up', inverse: false },
       { label: 'Churn', value: '1.8%', delta: '+0.3%', trend: 'up', inverse: true },
-      { label: 'NPS', value: '62', delta: '±0', trend: 'flat', inverse: false },
-    ];
+      { label: 'NPS', value: '62', delta: '±0', trend: 'neutral', inverse: false },
+    ] as const;
     /** Monthly recurring revenue, in thousands of dollars. */
     const revenue = [42, 58, 51, 66, 72, 61, 80, 77, 90, 84, 95, 88];
     const months = 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec';
@@ -19,7 +19,7 @@ export function Dashboard() {
       { name: 'Grace Hopper', plan: 'Pro', status: 'Trial', tone: 'info', amount: '$0' },
       { name: 'Alan Turing', plan: 'Pro', status: 'Past due', tone: 'warning', amount: '$49' },
       { name: 'Katherine Johnson', plan: 'Enterprise', status: 'Active', tone: 'success', amount: '$1,200' },
-    ];
+    ] as const;
   return (
     <><div class="ex-dash s-dashboard"><div class="pm-cluster ex-head"><div><h3 class="pm-text-xl">Overview</h3>
 <p class="pm-muted pm-text-sm">Last 30 days · updated 2 min ago</p></div>

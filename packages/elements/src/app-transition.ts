@@ -6,6 +6,7 @@
  * The animations are in the app shell's stylesheet (`@prismora/elements/css`, or adopted by `<pm-app>`): they read
  * `data-pm-nav` on `<html>`, which this sets for the length of the transition.
  */
+import { pressesCount } from './press-during-transition';
 import { reducedMotion } from './reduced-motion';
 import { transitionName, type TransitionName } from './transition';
 
@@ -33,7 +34,8 @@ let latest = 0;
  * Resolves when the new page is shown.
  */
 export async function viewTransition(update: () => void | Promise<void>, kind: NavigationKind = 'push', options: ViewTransitionOptions = {}): Promise<void> {
-  const doc: (Document & { startViewTransition?: (cb: () => void | Promise<void>) => { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> } }) | undefined = typeof document === 'undefined' ? undefined : document;
+  // Not in every browser.
+  const doc: (Pick<Document, 'documentElement' | 'querySelector'> & Partial<Pick<Document, 'startViewTransition'>>) | undefined = typeof document === 'undefined' ? undefined : document;
   const chosen = options.transition ?? transitionName(doc?.querySelector('pm-app')?.getAttribute('transition'));
   if (!doc?.startViewTransition || reducedMotion() || chosen === 'none') { await update(); return; }
   const root = doc.documentElement;
@@ -42,6 +44,7 @@ export async function viewTransition(update: () => void | Promise<void>, kind: N
   if (chosen) root.dataset['pmTransition'] = chosen;
   else delete root.dataset['pmTransition'];
   const transition = doc.startViewTransition(update);
+  pressesCount(transition);
   if (chosen === 'custom' && options.animate) {
     const animate = options.animate;
     void transition.ready.then(() => animate(transition)).catch(() => {});
@@ -110,6 +113,7 @@ export function followNavigation(options: FollowNavigationOptions): () => void {
     if (!root.hasAttribute('data-page-transition')) return;
     void settled().then(() => { if (mine === run) root.removeAttribute('data-page-transition'); });
   };
+  pressesCount();
   for (const type of list(options.start)) target.addEventListener(type, start);
   for (const type of list(options.end)) target.addEventListener(type, end);
   return () => {

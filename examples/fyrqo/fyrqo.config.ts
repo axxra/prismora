@@ -23,7 +23,9 @@ export default defineConfig({
   // (Measured: 51.53, and 51.72 when Bun 1.5 packs it.)
   // 51.9 → 52.3: one press of a key does one thing, and `autofocus` works in a dialog, through shadow roots and slots
   // (measured: 52.21).
-  budgets: { clientJs: 52.3, css: 24.7 },
+  // 52.3 → 52.8: Fyrqo 0.42.0 lets a press during an animated page change reach what is under it (measured: 52.37), and the theme
+  // does the same for a change of colours (measured: 52.64).
+  budgets: { clientJs: 52.8, css: 24.7 },
   css: { split: true, shared: 1 },
   app: {
     lang: 'en',

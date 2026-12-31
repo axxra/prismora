@@ -4,6 +4,7 @@ import type { MotionLevel, ThemeConfig } from './config';
 import { PARAMS, type Tune, type TuneInput, cleanTune } from './params';
 import type { Surface } from './surfaces';
 import { shared } from '../shared';
+import { pressesCount } from '../press-during-transition';
 import { reducedMotion } from '../reduced-motion';
 import { themeWarnings } from './validate';
 
@@ -323,6 +324,7 @@ export class ThemeController {
       const root = document.documentElement;
       root.setAttribute('data-pm-recolour', kind);
       const vt = doc.startViewTransition(() => { update(() => { recolour(() => { this.#apply(); }); }); });
+      pressesCount(vt);
       vt.finished.finally(() => root.removeAttribute('data-pm-recolour')).catch(() => {});
       // A newer change can cut a transition short; that is expected, not an error.
       const quiet = () => {};
