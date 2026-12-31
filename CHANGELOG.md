@@ -13,6 +13,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - The page of each element shows its parts and the CSS custom properties it reads, with the kind of value and the default. So do the manifests (`cssProperties` in `components.json`) and the text for AI tools.
 - The settings list says what these do: `--pm-marquee-size` is the height of a vertical marquee, `--pm-kanban-height` the height of a column's list, `--pm-drawer-size` the width of a drawer from the side.
 - `prismora doctor` follows a relative import into another package of the workspace. It reported such a file as missing.
+- `.pm-code-btn` outside a code block: the focus ring of a pressed one is seen in forced colours (Windows high contrast). It was white on the white page.
 
 ## 0.23.0 (2026-12-31)
 

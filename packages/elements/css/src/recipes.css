@@ -1010,7 +1010,7 @@
       --_seg-mark: Highlight; --pm-tone-border-strong: Highlight; --pm-color-fg: HighlightText; --pm-color-fg-muted: HighlightText;
     }
     :where(button.pm-tag)[aria-pressed="true"]::before { background: HighlightText; }
-    :where(.pm-be-tool, .pm-code-btn, .pm-code-switch > button, .pm-editor-toolbar > button, .pm-scheduler-views button)[aria-pressed="true"],
+    :where(.pm-be-tool, .pm-code .pm-code-btn, .pm-code-switch > button, .pm-editor-toolbar > button, .pm-scheduler-views button)[aria-pressed="true"],
     :where(.pm-time-col [role="option"])[aria-selected="true"],
     :where(.pm-segment):is([aria-checked="true"], [data-checked]) { outline-color: HighlightText; }
     :where(

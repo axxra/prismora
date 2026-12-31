@@ -2313,10 +2313,12 @@ if (BROWSER !== 'webkit') describe('in forced colours (Windows high contrast), w
       const without = await picture();
       await page.keyboard.press('Shift');
       await part.focus();
-      // A ring inside its part has another colour than the ground there. The picture does not tell: Chrome's highlight is not quite opaque.
+      // A ring has another colour than what it lies on: its part when it is inside, the page when it is outside. The
+      // picture does not tell: Chrome's highlight is not quite opaque, and a ring outside can lie on a neighbour.
       const sunk = await part.evaluate((el) => {
         const s = getComputedStyle(el.shadowRoot?.querySelector('[part="base"]') ?? el), { rgba } = window.looks;
-        return s.outlineStyle === 'solid' && parseFloat(s.outlineOffset) < 0 && rgba(s.outlineColor) === rgba(s.backgroundColor);
+        const under = parseFloat(s.outlineOffset) < 0 ? s : getComputedStyle(document.documentElement);
+        return s.outlineStyle === 'solid' && rgba(s.outlineColor) === rgba(under.backgroundColor);
       });
       if (sunk || without.equals(await picture())) unseen.push(await part.evaluate((el) => window.looks.name(el)));
       await part.evaluate((el: HTMLElement) => el.blur());
