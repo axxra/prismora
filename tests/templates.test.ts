@@ -245,8 +245,15 @@ describe('every template', () => {
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         await updated(page);
         const found = await page.evaluate(() => {
-          const by = Map.groupBy([...document.querySelectorAll('pm-stat')].map((el) => ({ label: el.getAttribute('label'), box: el.getBoundingClientRect() })).filter((x) => x.box.height > 0), (x) => Math.round(x.box.top));
-          return [...by.values()].map((row) => ({ says: row.map((x) => `${x.label} ${Math.round(x.box.height)}`).join(', '), heights: new Set(row.map((x) => Math.round(x.box.height))).size }));
+          const rows = new Map<number, { label: string | null; height: number }[]>();
+          for (const el of document.querySelectorAll('pm-stat')) {
+            const box = el.getBoundingClientRect();
+            if (!box.height) continue;
+            const row = rows.get(Math.round(box.top)) ?? [];
+            row.push({ label: el.getAttribute('label'), height: Math.round(box.height) });
+            rows.set(Math.round(box.top), row);
+          }
+          return [...rows.values()].map((row) => ({ says: row.map((x) => `${x.label} ${x.height}`).join(', '), heights: new Set(row.map((x) => x.height)).size }));
         });
         rows += found.length;
         uneven.push(...found.filter((row) => row.heights > 1).map((row) => `${p.id}, ${surface}: ${row.says}`));

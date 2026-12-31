@@ -116,7 +116,7 @@ test('what a button opens begins where the button begins, and the button stays p
       const m = document.getElementById('m');
       if (!b || !m) throw new Error('not drawn');
       const [r, o, s] = [b.getBoundingClientRect(), m.getBoundingClientRect(), getComputedStyle(b)];
-      return { look: `${s.backgroundColor} ${s.boxShadow}`, off: Math.round(document.documentElement.dir === 'rtl' || document.dir === 'rtl' ? r.right - o.right : o.left - r.left) };
+      return { look: `${s.backgroundColor} ${s.boxShadow}`, off: Math.abs(Math.round(document.documentElement.dir === 'rtl' || document.dir === 'rtl' ? r.right - o.right : o.left - r.left)) };
     });
     const rest = await drawn();
     await page.locator('pm-button').click();

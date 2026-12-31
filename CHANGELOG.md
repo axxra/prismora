@@ -17,6 +17,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `.pm-search-trigger` with its icon alone (`data-icon`, a narrow `.pm-site-header`) is drawn as the icon buttons beside it.
 - `pm-dialog size="full"`: it has the corners of a dialog, as there is space around it, and the same space on every side.
 - Glass: what opens from inside a card, a bar, a tab bar or a dialog (a menu, a list, a sheet) is solid. The text of the page showed through it, sharp, because a browser does not blur the page twice.
+- `pm-cascader`, `pm-tree-select` and the filters and the page size of `pm-data-table`: pressed, they are filled as every select is. Nothing changed under a press.
 - Neumorphic, dark mode: what is pressed in is darker than the page, on buttons, tags, arrows, segments, toggles and all others alike. It was lighter and seemed to glow.
 - `pm-alert`: a `<pre>` in it stays inside. A long line ran out of the box.
 - A card with a `pm-card-link` opens from anywhere on it. A skeleton, a picture or an avatar in the card lay over the link and swallowed the click.
@@ -25,6 +26,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `pm-avatar-group`, `.pm-avatar-group`: the initials stand in the middle of what the next avatar leaves of theirs, which covered the end of a wide pair. On neumorphic the element's shadow follows the circles, as the class's does: it had straight edges.
 - `pm-slider` with `marks` and `show-value`: the value stands beside the track. It stood lower, in the middle between the track and the marks.
 - `pm-tabs`: the arrow at the end of a row that is too long has the corners of the theme while it is pressed. It was a square block.
+- Templates `dashboard` and `orders`: the figures of a row have one height on every surface.
 - `.pm-toc`: the links are 4 px higher on each side and have no gap between them, so the mark of the section being read holds its text where it fills the row.
 - `.pm-app-search` is drawn as the field it stands for, on every surface. The menu of `.pm-workspace` is as wide as its button.
 

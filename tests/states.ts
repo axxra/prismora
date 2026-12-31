@@ -546,12 +546,12 @@ function install(): void {
       if (key === 'opacity') return Math.abs(Number(from) - Number(to)) > 0.1;
       return !['place', 'corner', 'ring'].includes(kind);
     });
-    /** What does not have to look pressed, by its role, and why. All else that has a role to be pressed, or a hand, does. */
+    /** What does not have to look pressed, by its role, and why. All else that has a role to be pressed, or a hand, does; so does a button or a select that looks like a field. */
     const UNPRESSED: Record<string, string> = {
       field: 'the ring says that it takes what is typed', combobox: 'as a field', textbox: 'as a field', spinbutton: 'as a field',
       range: 'its thumb grows', slider: 'as a range', label: 'the control it is of looks pressed', tr: 'a row that opens nothing only says where the mouse is',
     };
-    const acts = (el: Element) => !(roleOf(el) in UNPRESSED && !(el.matches('tr') && getComputedStyle(el).cursor === 'pointer')) && !el.matches('[contenteditable="true"]') && (/^(?:button|link|summary|tab|menuitem|treeitem|checkbox|radio|switch|option)$/.test(roleOf(el)) || /^(?:pointer|grab|move)$/.test(getComputedStyle(el).cursor));
+    const acts = (el: Element) => el.matches('button, select') || !(roleOf(el) in UNPRESSED && !(el.matches('tr') && getComputedStyle(el).cursor === 'pointer')) && !el.matches('[contenteditable="true"]') && (/^(?:button|link|summary|tab|menuitem|treeitem|checkbox|radio|switch|option)$/.test(roleOf(el)) || /^(?:pointer|grab|move)$/.test(getComputedStyle(el).cursor));
 
     /** How far two colours are from each other (0 to 255). */
     const apart = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - (b[i] ?? 0))));

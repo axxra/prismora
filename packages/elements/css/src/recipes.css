@@ -911,10 +911,10 @@
   }
 
   /* What is drawn by its line or its mark, and pressed: the same grey behind it. A drag begins with a press too. A field
-     that is typed in answers with its ring. */
+     that is typed in answers with its ring; a button that looks like one (a select, a picker) is pressed as all buttons. */
   :where(
-    .pm-announce, .pm-checkbox, .pm-kanban-card:not([data-static]), .pm-radio, .pm-rating-star, .pm-select,
-    .pm-sortable-item:not(:has([data-handle])), .pm-switch
+    .pm-announce, .pm-checkbox, .pm-dt-select, .pm-kanban-card:not([data-static]), .pm-picker-trigger, .pm-radio, .pm-rating-star, .pm-select,
+    .pm-sortable-item:not(:has([data-handle])), .pm-switch, select.pm-dt-input
   ):active:--on { background-color: var(--_active, var(--pm-sf-active)); }
   /* Switched on, it still answers, whether a press turns it off again or not (a radio, a segment). In forced colours the
      system's highlight is what says that it is on, and stays. */
