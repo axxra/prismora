@@ -19,6 +19,8 @@
     overflow: hidden;
     user-select: none;
     & > :where(img) { inline-size: 100%; block-size: 100%; object-fit: cover; }
+    /* Under the next avatar of a stack: the initials stand in the middle of what is seen of it. */
+    &:where(:not(:has(img))) { box-sizing: border-box; padding-inline-end: var(--_under, 0px); }
   }
   :where(.pm-avatar[data-size="xs"]) { --_size: 1.5rem; }
   :where(.pm-avatar[data-size="sm"]) { --_size: 2rem; }
@@ -32,5 +34,6 @@
     filter: var(--pm-sf-mark-filter);
     & > :where(.pm-avatar) { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); }
     & > :where(.pm-avatar:not(:first-child)) { margin-inline-start: calc(var(--_size, 2.5rem) * -0.2); }
+    & > :where(.pm-avatar:not(:last-child)) { --_under: calc(var(--_size) * 0.2 + var(--pm-border-width-strong)); }
   }
 }

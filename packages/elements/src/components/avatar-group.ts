@@ -11,12 +11,14 @@ import avatarCss from '../styles/avatar';
  */
 export class PmAvatarGroup extends PmElement {
   static override componentName = 'avatar-group';
-  // On neumorphic the stack rises as one piece; each avatar keeps only its ring, so none shades the next.
-  // The overlap follows the size, so initials are never covered by the next avatar. Every avatar goes back by it, the
+  // On neumorphic the stack rises as one piece; each avatar keeps only its ring, so none shades the next. A filter, as in
+  // the class: the shadow follows the circles.
+  // The overlap follows the size, and initials stand in the middle of what the next avatar leaves of theirs, so it never
+  // covers them. Every avatar goes back by it, the
   // first of a row too: the start has room for it.
   static override styles = [...PmElement.styles, avatarCss, css`
     :host { display: inline-flex; max-inline-size: 100%; vertical-align: middle; }
-    [part='base'] { display: inline-flex; flex-wrap: wrap; row-gap: var(--pm-space-1); padding-inline-start: var(--_overlap); align-items: center; border-radius: var(--pm-radius-control); box-shadow: var(--pm-sf-line-raise); }
+    [part='base'] { display: inline-flex; flex-wrap: wrap; row-gap: var(--pm-space-1); padding-inline-start: var(--_overlap); align-items: center; filter: var(--pm-sf-mark-filter); }
     ::slotted(*) { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); border-radius: 50%; corner-shape: round; --pm-sf-line-raise: 0 0 0 transparent; }
     :host { --_overlap: 0.5rem; }
     :host([size='xs']) { --_overlap: 0.25rem; }
@@ -24,6 +26,7 @@ export class PmAvatarGroup extends PmElement {
     :host([size='lg']) { --_overlap: 0.625rem; }
     :host([size='xl']) { --_overlap: 0.875rem; }
     ::slotted(*), .pm-avatar { margin-inline-start: calc(var(--_overlap) * -1); }
+    ::slotted(:not(:last-child)) { --_under: calc(var(--_overlap) + var(--pm-border-width-strong)); }
     .pm-avatar { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); font-size: 0.8em; }
   `];
   static override properties: PropertyDeclarations = { max: { type: Number }, size: { reflect: true }, label: {}, _extra: { state: true } };

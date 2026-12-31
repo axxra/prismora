@@ -22,6 +22,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - A card with a `pm-card-link` opens from anywhere on it. A skeleton, a picture or an avatar in the card lay over the link and swallowed the click.
 - `pm-message variant="plain"` has no frame on the outline surface: it has no bubble to draw one around.
 - `.pm-docs` on a phone: the button of the page list (`.pm-docs-open`) stands above the contents of the page. It stood under them.
+- `pm-avatar-group`, `.pm-avatar-group`: the initials stand in the middle of what the next avatar leaves of theirs, which covered the end of a wide pair. On neumorphic the element's shadow follows the circles, as the class's does: it had straight edges.
+- `pm-slider` with `marks` and `show-value`: the value stands beside the track. It stood lower, in the middle between the track and the marks.
+- `.pm-toc`: the links are 4 px higher on each side and have no gap between them, so the mark of the section being read holds its text where it fills the row.
 - `.pm-app-search` is drawn as the field it stands for, on every surface. The menu of `.pm-workspace` is as wide as its button.
 
 ### Added

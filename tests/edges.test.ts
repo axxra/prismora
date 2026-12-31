@@ -286,6 +286,40 @@ describe('edge cases', () => {
     await page.context().close();
   }, 60_000);
 
+  test('no avatar of a stack covers the initials of the one before it, in any size and either direction', async () => {
+    const people = ['Grace Hopper', 'Ada Lovelace', 'Olga Quist', 'Nora Hall', 'Max West'].map((name) => `<pm-avatar name="${name}"></pm-avatar>`).join('');
+    const group = (size: string) => `<pm-avatar-group size="${size}" max="4">${people}</pm-avatar-group>
+      <span class="pm-avatar-group">${['GH', 'AL', 'OQ', 'NH'].map((of) => `<span class="pm-avatar" data-size="${size}"><span>${of}</span></span>`).join('')}</span>`;
+    const all = ['xs', 'sm', 'md', 'lg', 'xl'].map((size) => `<p>${group(size)}</p>`).join('');
+    const { page } = await openLooks(browser, server.port, `<div>${all}</div><div dir="rtl">${all}</div>`);
+    const seen = await page.evaluate(() => [...document.querySelectorAll('pm-avatar-group, .pm-avatar-group')].flatMap((group) => {
+      const shown = [...group.children, ...group.shadowRoot?.querySelectorAll('[part="overflow"]') ?? []].filter((el) => el.checkVisibility());
+      const text = (el: Element) => (el.shadowRoot ?? el).querySelector('span > span')?.getBoundingClientRect() ?? el.getBoundingClientRect();
+      return shown.slice(0, -1).map((el, i) => {
+        const [own, next] = [text(el), (shown[i + 1] ?? el).getBoundingClientRect()];
+        // The ring of the next one is 2px wide.
+        return { of: `${el.getAttribute('size') ?? el.getAttribute('data-size')} ${el.getAttribute('name') ?? el.textContent}`, free: getComputedStyle(el).direction === 'rtl' ? own.left - next.right - 2 : next.left - 2 - own.right };
+      });
+    }));
+    expect(seen.length).toBe(2 * 5 * (4 + 3));
+    expect(seen.filter(({ free }) => free < -0.5)).toEqual([]);
+    await page.context().close();
+  }, 60_000);
+
+  test('the value of a slider stands beside its track, with marks as without', async () => {
+    const slider = (size: string, marks = '') => `<pm-slider label="Size" size="${size}" show-value unit="%" value="100" ${marks}></pm-slider>`;
+    const { page } = await openLooks(browser, server.port, ['xs', 'sm', 'md', 'lg', 'xl'].map((size) => slider(size) + slider(size, `marks='[0,50,100]'`)).join(''));
+    expect(await page.evaluate(() => [...document.querySelectorAll('pm-slider')].map((el) => {
+      const [value, track] = ['output', 'input'].map((part) => el.shadowRoot?.querySelector(part));
+      if (!value || !track) return ['no value'];
+      const middle = (part: Element) => { const r = part.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+      // On one line: a value of a few characters has room.
+      const lines = value.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(value).lineHeight);
+      return [...Math.abs(middle(value) - middle(track)) > 1 ? ['beside the track'] : [], ...lines > 1.5 ? ['in lines'] : []];
+    }).flat())).toEqual([]);
+    await page.context().close();
+  }, 60_000);
+
   test('on the outline surface nothing has a frame with straight corners, in any element or template', async () => {
     // The buttons between the first and the last of a group share their sides.
     const MEANT = /^pm-button-group|^group/;

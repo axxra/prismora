@@ -7,11 +7,12 @@
   /* The current link is marked the theme's way (theme/current.ts): a track along the list with a bar on it, the bar
      alone, a soft fill or a raised pill. The track is the list's own line, one piece from the first link to the last. */
   :where(.pm-toc) {
-    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-2);
+    display: grid; grid-template-columns: minmax(0, 1fr);
     border-inline-start: var(--pm-current-track-width, 1px) solid var(--pm-color-border);
     & :where(a) {
       position: relative;
-      padding-inline: var(--pm-space-3) var(--pm-space-2); color: var(--pm-color-fg-muted); text-decoration: none;
+      /* The room between two links is their own: a mark that fills the row holds its text, and a press beside it counts. */
+      padding-block: var(--pm-space-1); padding-inline: var(--pm-space-3) var(--pm-space-2); color: var(--pm-color-fg-muted); text-decoration: none;
       &[aria-current] {
         font-weight: var(--pm-font-weight-medium);
         /* The bar: on the track, as wide as the mark (over the track's line). */

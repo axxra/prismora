@@ -6,7 +6,9 @@
  */
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
+import pixelmatch from 'pixelmatch';
 import type { Browser, Page } from 'playwright-core';
+import { PNG } from 'pngjs';
 import { openLooks } from './looks';
 import { launch, serve } from './serve';
 import { PIECES, TEMPLATES, dress, lots, together } from './states';
@@ -260,4 +262,23 @@ test('a card with a link opens from anywhere on it: what is only to look at does
   expect(covered.sort()).toEqual([]);
   // The one made here alone has 121.
   expect(points).toBeGreaterThan(100);
+});
+
+test('a loading button shows its ring, in each variant and on every kind of ground', async () => {
+  const VARIANTS = ['solid', 'soft', 'outline', 'ghost', 'link'];
+  const { page } = await openLooks(browser, repo.port, VARIANTS.map((variant) => `<p><button class="pm-button" data-variant="${variant}" data-loading aria-disabled="true">Save it</button></p>`).join(''));
+  await page.addStyleTag({ content: '[data-no-ring] .pm-button::after { visibility: hidden }' });
+  for (const surface of ['flat', 'neumorphic', 'glass']) {
+    await page.evaluate((name) => { document.documentElement.dataset.surface = name; }, surface);
+    for (const [i, variant] of VARIANTS.entries()) {
+      const button = page.locator('#stage .pm-button').nth(i);
+      const shown = PNG.sync.read(await button.screenshot({ animations: 'disabled' }));
+      await page.evaluate(() => document.documentElement.toggleAttribute('data-no-ring', true));
+      const empty = PNG.sync.read(await button.screenshot({ animations: 'disabled' }));
+      const differ = pixelmatch(shown.data, empty.data, undefined, shown.width, shown.height, { threshold: 0.1 });
+      expect(differ, `${variant} on ${surface}: pixels of the ring`).toBeGreaterThan(20);
+      await page.evaluate(() => document.documentElement.toggleAttribute('data-no-ring', false));
+    }
+  }
+  await page.context().close();
 });

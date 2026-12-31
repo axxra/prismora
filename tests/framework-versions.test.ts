@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser } from 'playwright-core';
 import { checkApp } from './framework-app';
+import { type Edit, edited } from '../tools/framework-edits';
 import { launch } from '../tools/browser';
 import SUPPORT from '../frameworks.json';
 
@@ -21,7 +22,7 @@ const WORK = join(tmpdir(), 'prismora-framework-versions');
 const SKIP = new Set(['node_modules', 'dist', 'build', 'out', '.output', '.nuxt', '.next', '.svelte-kit', '.angular', '.astro']);
 setDefaultTimeout(30_000);
 
-interface Variant { label: string; deps: Record<string, string>; files?: Record<string, string>; edits?: { file: string; from: string; to: string }[] }
+interface Variant { label: string; deps: Record<string, string>; files?: Record<string, string>; edits?: Edit[] }
 interface Framework { name: string; package: string; wrapper?: string; peer?: string; uses?: string; example: string; out: string; initial: string; typecheck?: boolean; variants: Variant[] }
 const FRAMEWORKS = SUPPORT.frameworks as Framework[];
 
@@ -61,9 +62,7 @@ function prepare(fw: Framework, v: Variant, packs: Record<string, string>): stri
   for (const [file, content] of Object.entries(v.files ?? {})) writeFileSync(join(dir, file), content);
   for (const e of v.edits ?? []) {
     const path = join(dir, e.file);
-    const text = readFileSync(path, 'utf8');
-    if (!text.includes(e.from)) throw new Error(`${fw.name} ${v.label}: "${e.from}" is not in ${e.file}`);
-    writeFileSync(path, text.replace(e.from, e.to));
+    writeFileSync(path, edited(readFileSync(path, 'utf8'), e, `${fw.name} ${v.label}`));
   }
   return dir;
 }

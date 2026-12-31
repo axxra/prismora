@@ -1036,10 +1036,10 @@
   /* What gives under the mouse still ends where it did: a press at its very end would else be let go beside it, and a
      browser sends no click for that. A part this wide loses pixels, so what it gave up on every side stays its own. The
      edge and the scale are there before the press: Firefox builds an element anew that gets either with it, and then
-     sends no click at all. */
+     sends no click at all. Until then the edge lies where it always does: a loading button draws its ring with it. */
   :where(.pm-breadcrumb-link, .pm-button, .pm-check-label, .pm-nav-link, .pm-page, .pm-page-btn, .pm-tab, :is(a, button).pm-tag, .pm-toc a, .pm-toggle) { scale: var(--_still, 1); }
   :where(.pm-breadcrumb-link, .pm-button, .pm-check-label, .pm-nav-link, .pm-page, .pm-page-btn, :is(a, button).pm-tag, .pm-toc a, .pm-toggle)::after,
-  :where(.pm-tab)::before { content: ""; position: absolute; z-index: -1; }
+  :where(.pm-tab)::before { content: ""; position: absolute; }
   :where(
     .pm-breadcrumb-link, .pm-button, .pm-check-label, .pm-list-main, .pm-nav-link, .pm-page, .pm-page-btn, :is(a, button).pm-tag, .pm-toc a, .pm-toggle
   ):--on:active::after,
