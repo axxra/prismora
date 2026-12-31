@@ -330,7 +330,7 @@ describe('a dialog that is asked to close', () => {
     for (const first of kinds) for (const second of kinds) {
       await mount(`<button id="opener">Open</button>${BOXES[first].replace('id="box"', 'id="first"')}${BOXES[second].replace('id="box"', 'id="second"')}`);
       const was = await page.evaluate(async () => {
-        const [one, two] = ['first', 'second'].map((id) => document.getElementById(id) as HTMLElement & { show(): void; hide(): void; open: boolean });
+        const [one, two] = document.querySelectorAll<HTMLElement & { show(): void; hide(): void }>('#first, #second');
         const frames = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
         const gone = (el?: Element) => new Promise((on) => el?.addEventListener('pm-close', on, { once: true }));
         document.getElementById('opener')?.focus();
