@@ -2,6 +2,7 @@ import { onAddress, PATIENCE } from './address';
 import { modalAround } from './announce';
 import { composing } from './composing';
 import { focused } from './focused';
+import { watchInputModality } from './input-modality';
 import { builtIn, parentScope } from './locale';
 import { shared } from './shared';
 
@@ -14,7 +15,7 @@ const modals = /* @__PURE__ */ shared('modals', () => ({ open: new Set<Element>(
 /** What had the focus when a dialog opened. */
 const cameFrom = new WeakMap<Element, Element>();
 
-/** Open a dialog as the modal one on top. */
+/** Open a dialog as the modal one on top. The browser gives it the focus: `focusAsked()` where a page has filled it. */
 export function openModal(dialog: HTMLDialogElement): void {
   // As it closes, what has the focus now gets it back. An item of a menu would be gone by then: the browser closes the
   // menu for the dialog. So the menu closes before it, and its button has the focus.
@@ -39,6 +40,7 @@ export function openModal(dialog: HTMLDialogElement): void {
   }, { once: true });
   for (const one of modals.open) if (one === dialog || !one.matches(':modal')) modals.open.delete(one);
   for (const one of document.querySelectorAll('dialog:modal')) modals.open.add(one);
+  watchInputModality(focused());
   dialog.showModal();
   modals.open.add(dialog);
   for (const fn of modals.heard) fn();
@@ -164,12 +166,13 @@ const supportsTopLayerExit =() => Boolean(globalThis.CSS?.supports?.('overlay', 
  * Make an open dialog modal again. A modal dialog that is taken out of the page leaves the top layer and stops being
  * modal, but keeps its `open` attribute: attached again it is drawn in the page's flow, with no backdrop, and what
  * is behind it can be focused and clicked, while it still says it is open. `showModal()` refuses an open dialog, so
- * the attribute comes off first; no `close` event fires, since nothing closed.
+ * the attribute comes off first; no `close` event fires, since nothing closed. True when it was opened again.
  */
-export function restoreModal(dialog: HTMLDialogElement | null | undefined): void {
-  if (!dialog?.open || !dialog.isConnected || dialog.matches(':modal')) return;
+export function restoreModal(dialog: HTMLDialogElement | null | undefined): boolean {
+  if (!dialog?.open || !dialog.isConnected || dialog.matches(':modal')) return false;
   dialog.removeAttribute('open');
   openModal(dialog);
+  return true;
 }
 
 /** Close a dialog/popover with its exit transition, in every browser. */

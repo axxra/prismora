@@ -22,7 +22,9 @@ const pkg = join(import.meta.dir, '../packages/elements');
 type Declared = { name: string; inheritedFrom?: { name: string; module: string } };
 type Field = Declared & { kind: string; static?: boolean; readonly?: boolean; privacy?: string; attribute?: string; deprecated?: boolean | string; description?: string; type?: { text: string } };
 type Attribute = Declared & { translatable?: true; fieldName?: string; type?: { text: string }; default?: string; description?: string };
-interface Declaration { kind: string; name: string; tagName?: string; description?: string; superclass?: { name: string }; attributes?: Attribute[]; members?: Field[]; events?: (ApiMember & { type?: { text: string } })[]; slots?: ApiMember[]; cssParts?: ApiMember[]; cssProperties?: ApiCssProperty[] }
+/** A type as the standard has it: its text, and where to import the names in it from (`start` and `end` are places in the text). */
+interface TypeText { text: string; references?: { name: string; package: string; start: number; end: number }[] }
+interface Declaration { kind: string; name: string; tagName?: string; description?: string; superclass?: { name: string }; attributes?: Attribute[]; members?: Field[]; events?: (ApiMember & { type?: TypeText })[]; slots?: ApiMember[]; cssParts?: ApiMember[]; cssProperties?: ApiCssProperty[] }
 interface Module { path: string; declarations?: Declaration[] }
 
 const isDeclaration = (v: unknown): v is Declaration => isRecord(v) && typeof v.kind === 'string' && typeof v.name === 'string'
@@ -114,6 +116,8 @@ function listed(type: string, file: string, where: string): string[] {
 
 /** Object types of the platform (and Lit) that need no declaration in the package. */
 const BUILT_IN = /^(Date|File|Blob|URL|RegExp|Map|Set|Node|Element|HTML\w*Element|TemplateResult)$/;
+/** The platform's own, as the detail of an event names them. */
+const PLATFORM = /^(?:Date|File|Blob|URL|Node|Element|EventTarget|HTML\w*Element)$/;
 
 /** The manifest type of a TypeScript type as written in `file`. `where` names the attribute in error messages. */
 function resolveType(text = 'string', file = BASE, where = text): Resolved {
@@ -179,10 +183,10 @@ function propertyOnly(className: string, file: string): Set<string> {
   return out;
 }
 
-/** Names of a class's type parameters: `class PmTable<R extends Row = Row>` → ['R']. */
+/** Names of the type parameters of a class or an event map: `class PmTable<R extends Row = Row>` → ['R']. */
 function typeParameters(className: string, file: string): string[] {
   const src = source(file);
-  const start = new RegExp(`\\bclass ${className}<`).exec(src);
+  const start = new RegExp(`\\b(?:class|interface) ${className}<`).exec(src);
   if (!start) return [];
   const open = start.index + start[0].length;
   let depth = 1;
@@ -239,15 +243,17 @@ function propertyType(file: string, owner: string, name: string): string | undef
   }
 }
 
+/** The type of an event's detail as written, and the file it is written in. */
+interface Detail { text: string; file: string }
 /**
  * The entries of an event map (`export interface PmInputEvents extends PmFormControlEvents { 'pm-clear': void }`):
- * event → the type of its detail, as written. What the map extends is read first, so its own entries win.
+ * event → the type of its detail. What the map extends is read first, so its own entries win.
  */
-function eventMap(name: string, file: string): Map<string, string> | undefined {
+function eventMap(name: string, file: string): Map<string, Detail> | undefined {
   const sf = syntax(file);
   const decl = sf.statements.find((s): s is ts.InterfaceDeclaration => ts.isInterfaceDeclaration(s) && s.name.text === name);
   if (!decl) { const from = imported(file).get(name); return from ? eventMap(from.name, from.file) : undefined; }
-  const out = new Map<string, string>();
+  const out = new Map<string, Detail>();
   for (const clause of decl.heritageClauses ?? []) for (const t of clause.types) {
     const base = ts.isIdentifier(t.expression) && !t.typeArguments ? eventMap(t.expression.text, file) : undefined;
     if (!base) throw new Error(`${file}: ${name} extends ${t.getText(sf)}, which this build cannot read. An event map extends another event map by its name.`);
@@ -255,7 +261,7 @@ function eventMap(name: string, file: string): Map<string, string> | undefined {
   }
   for (const m of decl.members) {
     if (!ts.isPropertySignature(m) || !m.type || m.questionToken || !(ts.isStringLiteral(m.name) || ts.isIdentifier(m.name))) throw new Error(`${file}: every member of ${name} must be \`'pm-event': Detail\` (\`void\` when the event carries nothing), not \`${m.getText(sf)}\`.`);
-    out.set(m.name.text, m.type.getText(sf).replace(/\s+/g, ' '));
+    out.set(m.name.text, { text: m.type.getText(sf).replace(/\s+/g, ' '), file });
   }
   return out;
 }
@@ -270,13 +276,47 @@ for (const [name, { file, superclass }] of classes) {
   if (superclass && !classes.has(superclass) && !PLATFORM_CLASSES.has(superclass)) throw new Error(`${file}: ${name} extends ${superclass}, which is in no file that "bun run manifest" reads. Add its file as a --globs there (package.json).`);
 }
 /** The event map of a class: `<ClassName>Events` in its module, or else the map of the class it extends (`PmDrawer` fires what `PmDialog` fires). */
-function eventsOf(className: string): { name: string; file: string; map: Map<string, string> } | undefined {
+function eventsOf(className: string): { name: string; file: string; map: Map<string, Detail> } | undefined {
   for (let name: string | undefined = className; name; name = classes.get(name)?.superclass) {
     const file = classes.get(name)?.file;
     const map = file ? eventMap(`${name}Events`, file) : undefined;
     if (file && map) return { name: `${name}Events`, file, map };
   }
   return undefined;
+}
+
+/**
+ * What the package root exports: the name in its module → the name an app imports. The root may give one a clearer name
+ * (`Controller` of pm-theme-switch is `ThemeSwitchController`).
+ */
+const rootNames = new Map([...source('src/index.ts').matchAll(/^export\s+(?:type\s+)?\{([^}]*)\}/gm)].flatMap(([, list = '']) => specifiers(list).map(([exported, name]) => [name, exported] as const)));
+
+/** Types of TypeScript itself, which every tool that reads types knows. */
+const UTILITY = /^(?:Record|Partial|Required|Readonly|Pick|Omit|Array|Promise)$/;
+/**
+ * The type of an event for the standard file. A tool that types a handler from it (`CustomEvent<{ item: KanbanItem }>`)
+ * knows none of our names: each has a reference that says where it is imported from. A name for a list of values is
+ * written out, as in an attribute, and the row type of a generic element is the app's own: `any`.
+ */
+function eventType(detail: Detail | undefined, generic: string[]): TypeText {
+  let text = 'CustomEvent<';
+  let from = 0;
+  const references: NonNullable<TypeText['references']> = [];
+  const { text: written, file } = detail ?? { text: 'void', file: BASE };
+  // Names of types: not a text between quotes, and not the name of a field.
+  for (const { 0: name, index } of written.matchAll(/'[^']*'|\b[A-Z]\w*\b(?!\??\s*:)/g)) {
+    if (name.startsWith("'") || UTILITY.test(name)) continue;
+    text += written.slice(from, index);
+    from = index + name.length;
+    const values = generic.includes(name) || PLATFORM.test(name) ? undefined : declared(name, file)?.values;
+    const known = PLATFORM.test(name) ? name : rootNames.get(name);
+    const own = generic.includes(name) ? 'any' : values?.map((v) => `'${v}'`).join(' | ') ?? known;
+    if (!own) throw new Error(`${file}: the detail of an event names ${name}, which src/index.ts does not export. Export it there as a type, or write the detail out.`);
+    if (own === known) references.push({ name: own, package: PLATFORM.test(name) ? 'global:' : '@prismora/elements', start: text.length, end: text.length + own.length });
+    text += own;
+  }
+  text += `${written.slice(from)}>`;
+  return { text, ...(references.length ? { references } : {}) };
 }
 
 /** The events that a class asks with, its own and those of what it extends: `emit('pm-close', …, { cancelable: true })`. */
@@ -503,7 +543,7 @@ for (const mod of cem.modules) {
     const typed = eventsOf(d.name);
     // `'pm-input': never` in a map says the element does not fire what its base class documents (a checkbox is
     // toggled, not typed in): the event is left out, so no wrapper offers a handler or binds a model to it.
-    const never = new Set([...(typed?.map ?? [])].filter(([, detail]) => detail === 'never').map(([event]) => event));
+    const never = new Set([...(typed?.map ?? [])].filter(([, detail]) => detail.text === 'never').map(([event]) => event));
     for (const event of never) typed?.map.delete(event);
     const fired: ApiMember[] = (d.events ?? []).filter((e) => e.name?.startsWith('pm-') && !never.has(e.name));
     const untyped = fired.filter((e) => !typed?.map.has(e.name)).map((e) => e.name);
@@ -511,7 +551,7 @@ for (const mod of cem.modules) {
     if (untyped.length) drift.push(`<${d.tagName}> (${file}): ${untyped.map((e) => `@fires ${e}`).join(', ')} ${typed ? `not in ${typed.name}` : `but no ${d.name}Events interface`}. Add ${untyped.map((e) => `'${e}'`).join(', ')} with the type of its detail, or remove the tag.`);
     if (undocumented.length) drift.push(`<${d.tagName}> (${file}): ${typed?.name} has ${undocumented.map((e) => `'${e}'`).join(', ')} but ${d.name} has no ${undocumented.map((e) => `@fires ${e}`).join(', ')}. Document it in the class comment, or remove the entry.`);
     const asks = questionsOf(d.name);
-    const events: ApiEvent[] = fired.map((e) => ({ name: e.name, description: e.description, detail: typed?.map.get(e.name), ...(asks.has(e.name) ? { cancelable: true as const } : {}) }));
+    const events: ApiEvent[] = fired.map((e) => ({ name: e.name, description: e.description, detail: typed?.map.get(e.name)?.text, ...(asks.has(e.name) ? { cancelable: true as const } : {}) }));
     const drawn = drawnParts(d.name, file);
     const described = new Map((d.cssParts ?? []).map((p) => [p.name, p.description]));
     const parts: ApiMember[] = [...drawn].sort().map((name) => ({ name, description: described.get(name) ?? SHARED_PARTS[name] }));
@@ -528,7 +568,7 @@ for (const mod of cem.modules) {
       a.type = { text: typeText(read) };
       if (read.description) a.description = read.description;
     }
-    d.events = events.map(({ name, description, detail }) => ({ name, type: { text: `CustomEvent<${detail ?? 'void'}>` }, ...(description ? { description } : {}) }));
+    d.events = events.map(({ name, description }) => ({ name, type: eventType(typed?.map.get(name), typed ? typeParameters(typed.name, typed.file) : []), ...(description ? { description } : {}) }));
     d.cssParts = parts;
     const twice = (d.cssProperties ?? []).filter((p) => readsInput.has(p.name)).map((p) => p.name);
     if (twice.length) partsDrift.push(`<${d.tagName}> (${file}) describes ${twice.join(', ')} again: that is done in src/theme/inputs.ts`);
@@ -571,13 +611,12 @@ if (drift.length) throw new Error(`The events of ${drift.length === 1 ? 'an elem
 if (partsDrift.length) throw new Error(`The parts and custom properties of ${partsDrift.length === 1 ? 'an element' : 'some elements'} are not those written down. A part needs \`@csspart name - what it is\` in the JSDoc of the class:\n  ${partsDrift.join('\n  ')}`);
 // `emit(name)` of a class that others extend is no event called "name".
 for (const { declarations } of cem.modules) for (const d of declarations ?? []) if (!d.tagName && d.events) {
-  d.events = d.events.filter((e) => e.name?.startsWith('pm-'));
+  const typed = eventsOf(d.name);
+  d.events = d.events.filter((e) => e.name?.startsWith('pm-')).map((e) => (typed?.map.has(e.name) ? { ...e, type: eventType(typed.map.get(e.name), []) } : e));
   if (!d.events.length) delete d.events;
 }
 
-// Apps and the wrapper packages take data types from the package root, so a type missing there is a type nobody can
-// import. The root may give one a clearer name (`Controller` of pm-theme-switch is `ThemeSwitchController`): that name is listed.
-const rootNames = new Map([...source('src/index.ts').matchAll(/^export\s+(?:type\s+)?\{([^}]*)\}/gm)].flatMap(([, list = '']) => specifiers(list).map(([exported, name]) => [name, exported] as const)));
+// Apps and the wrapper packages take data types from the package root, so a type missing there is a type nobody can import.
 const unexported = components.flatMap((c) => c.types.filter((t) => !rootNames.has(t)).map((t) => `${t} (${c.module.replace('@prismora/elements/', '')})`));
 if (unexported.length) throw new Error(`packages/elements/src/index.ts does not export these types of its elements: ${[...new Set(unexported)].join(', ')}. Add them as \`export type { … }\`.`);
 for (const c of components) c.types = c.types.map((t) => rootNames.get(t) ?? t);

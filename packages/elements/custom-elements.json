@@ -1128,28 +1128,60 @@
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is opening (`detail.waitUntil(promise)` holds the end)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has opened and its transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is closing: its content stays on screen while its exit runs."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has closed, after its exit transition."
             }
@@ -1743,7 +1775,15 @@
             {
               "name": "pm-action",
               "type": {
-                "text": "CustomEvent<UiActionDetail>"
+                "text": "CustomEvent<UiActionDetail>",
+                "references": [
+                  {
+                    "name": "UiActionDetail",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 26
+                  }
+                ]
               },
               "description": "A button, a suggestion or a form of the answer was used. `detail.text` is a message to send to the model as the user's next turn. A sent form is then locked, unless the event is cancelled."
             }
@@ -3376,7 +3416,15 @@
             {
               "name": "pm-layout-change",
               "type": {
-                "text": "CustomEvent<AppLayoutDetail>"
+                "text": "CustomEvent<AppLayoutDetail>",
+                "references": [
+                  {
+                    "name": "AppLayoutDetail",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "The size class, mode or navigation changed."
             },
@@ -5694,28 +5742,60 @@
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "`show()` brought it back (`detail.waitUntil(promise)` holds the end)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It is shown and its transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is being dismissed: still on screen while its exit runs."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It is hidden, after its exit transition."
             }
@@ -6796,7 +6876,15 @@
             {
               "name": "pm-upload-error",
               "type": {
-                "text": "CustomEvent<{ file: File; error: unknown }>"
+                "text": "CustomEvent<{ file: File; error: unknown }>",
+                "references": [
+                  {
+                    "name": "File",
+                    "package": "global:",
+                    "start": 20,
+                    "end": 24
+                  }
+                ]
               },
               "description": "A picture could not be uploaded, or not be shown by this browser. `detail.file`, `detail.error`."
             },
@@ -20274,6 +20362,9 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
+              },
+              "type": {
+                "text": "CustomEvent<{ value: string }>"
               }
             },
             {
@@ -20282,6 +20373,9 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
+              },
+              "type": {
+                "text": "CustomEvent<{ value: string }>"
               }
             }
           ]
@@ -21551,28 +21645,60 @@
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is opening (`detail.waitUntil(promise)` holds the end)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has opened and its transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is closing: its content stays on screen while its exit runs."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has closed, after its exit transition."
             },
@@ -25117,7 +25243,15 @@
             {
               "name": "pm-load",
               "type": {
-                "text": "CustomEvent<{ query: string; options: ComboboxOption[] }>"
+                "text": "CustomEvent<{ query: string; options: ComboboxOption[] }>",
+                "references": [
+                  {
+                    "name": "ComboboxOption",
+                    "package": "@prismora/elements",
+                    "start": 38,
+                    "end": 52
+                  }
+                ]
               },
               "description": "Server results arrived."
             },
@@ -25131,28 +25265,60 @@
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "The list is opening (`detail.waitUntil(promise)` holds the end)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "The list has opened and its enter transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "The list is closing: still on screen while its exit runs."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "The list has closed, after its exit transition."
             }
@@ -26405,7 +26571,15 @@
             {
               "name": "pm-select",
               "type": {
-                "text": "CustomEvent<{ value: string; item: CommandItem }>"
+                "text": "CustomEvent<{ value: string; item: CommandItem }>",
+                "references": [
+                  {
+                    "name": "CommandItem",
+                    "package": "@prismora/elements",
+                    "start": 35,
+                    "end": 46
+                  }
+                ]
               },
               "description": "An item was chosen. Cancel it to keep an item with `href` from opening."
             },
@@ -26419,7 +26593,7 @@
             {
               "name": "pm-request-close",
               "type": {
-                "text": "CustomEvent<{ reason: CloseReason }>"
+                "text": "CustomEvent<{ reason: 'escape' | 'backdrop' | 'button' | 'swipe' | 'navigation' }>"
               },
               "description": "The user asked to close it (Escape, a press outside), or went on to another page (cancelable: `preventDefault()` keeps it open). `detail.reason` says how."
             },
@@ -26433,35 +26607,75 @@
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has opened and its enter transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is closing: still on screen while its exit runs."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has closed, after its exit transition."
             },
             {
               "name": "pm-load",
               "type": {
-                "text": "CustomEvent<{ query: string; items: CommandItem[] }>"
+                "text": "CustomEvent<{ query: string; items: CommandItem[] }>",
+                "references": [
+                  {
+                    "name": "CommandItem",
+                    "package": "@prismora/elements",
+                    "start": 36,
+                    "end": 47
+                  }
+                ]
               },
               "description": "Server results arrived."
             },
@@ -27606,7 +27820,15 @@
             {
               "name": "pm-open",
               "type": {
-                "text": "CustomEvent<{ x: number; y: number; target: EventTarget | null }>"
+                "text": "CustomEvent<{ x: number; y: number; target: EventTarget | null }>",
+                "references": [
+                  {
+                    "name": "EventTarget",
+                    "package": "global:",
+                    "start": 44,
+                    "end": 55
+                  }
+                ]
               },
               "description": "The menu opened."
             }
@@ -28144,7 +28366,15 @@
             {
               "name": "pm-consent",
               "type": {
-                "text": "CustomEvent<{ choice: Consent; action: 'accept' | 'reject' | 'save' }>"
+                "text": "CustomEvent<{ choice: Consent; action: 'accept' | 'reject' | 'save' }>",
+                "references": [
+                  {
+                    "name": "Consent",
+                    "package": "@prismora/elements",
+                    "start": 22,
+                    "end": 29
+                  }
+                ]
               },
               "description": "The visitor chose. `detail.choice` has one boolean per category; `detail.action` is `accept`, `reject` or `save`."
             }
@@ -31935,7 +32165,15 @@
             {
               "name": "pm-sort",
               "type": {
-                "text": "CustomEvent<{ key: string; direction: SortDirection | undefined; sorts: SortState[] }>"
+                "text": "CustomEvent<{ key: string; direction: 'asc' | 'desc' | undefined; sorts: SortState[] }>",
+                "references": [
+                  {
+                    "name": "SortState",
+                    "package": "@prismora/elements",
+                    "start": 73,
+                    "end": 82
+                  }
+                ]
               },
               "description": "The sort order changed. `detail.sorts` is the whole sort order."
             },
@@ -31949,14 +32187,14 @@
             {
               "name": "pm-selection-change",
               "type": {
-                "text": "CustomEvent<{ keys: string[]; rows: R[] }>"
+                "text": "CustomEvent<{ keys: string[]; rows: any[] }>"
               },
               "description": "The selected rows changed. `detail.keys` is the whole selection; `detail.rows` the selected rows the table has (with `manual`, from every page it has shown)."
             },
             {
               "name": "pm-export",
               "type": {
-                "text": "CustomEvent<{ selectedOnly: boolean; keys: string[]; rows: R[]; missing: string[] }>"
+                "text": "CustomEvent<{ selectedOnly: boolean; keys: string[]; rows: any[]; missing: string[] }>"
               },
               "description": "A CSV export is about to be made (`exportCsv()`, the toolbar's Export button). `detail.rows` is what the file will hold, and `detail.missing` the selected keys the table has no row for (with `manual`, rows of pages it never showed). Cancelable: call preventDefault to make the export yourself, from the server with every selected key."
             },
@@ -31970,28 +32208,36 @@
             {
               "name": "pm-row-click",
               "type": {
-                "text": "CustomEvent<{ row: R; key: string }>"
+                "text": "CustomEvent<{ row: any; key: string }>"
               },
               "description": "A row was clicked, or Enter was pressed in it, on a cell that is not edited (with `row-clickable`)."
             },
             {
               "name": "pm-expand",
               "type": {
-                "text": "CustomEvent<{ row: R | undefined; key: string; expanded: boolean }>"
+                "text": "CustomEvent<{ row: any | undefined; key: string; expanded: boolean }>"
               },
               "description": "A row's detail was opened or closed."
             },
             {
               "name": "pm-cell-edit",
               "type": {
-                "text": "CustomEvent<{ row: R; key: string; value: unknown; previous: unknown }>"
+                "text": "CustomEvent<{ row: any; key: string; value: unknown; previous: unknown }>"
               },
               "description": "A cell was edited. Cancelable (call preventDefault to reject)."
             },
             {
               "name": "pm-state-change",
               "type": {
-                "text": "CustomEvent<DataTableState>"
+                "text": "CustomEvent<DataTableState>",
+                "references": [
+                  {
+                    "name": "DataTableState",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 26
+                  }
+                ]
               },
               "description": "Column layout, sort or filters changed."
             },
@@ -32005,14 +32251,30 @@
             {
               "name": "pm-load",
               "type": {
-                "text": "CustomEvent<{ query: DataTableQuery; rows: R[]; total: number | undefined }>"
+                "text": "CustomEvent<{ query: DataTableQuery; rows: any[]; total: number | undefined }>",
+                "references": [
+                  {
+                    "name": "DataTableQuery",
+                    "package": "@prismora/elements",
+                    "start": 21,
+                    "end": 35
+                  }
+                ]
               },
               "description": "Server rows arrived."
             },
             {
               "name": "pm-load-error",
               "type": {
-                "text": "CustomEvent<{ query: DataTableQuery; error: unknown }>"
+                "text": "CustomEvent<{ query: DataTableQuery; error: unknown }>",
+                "references": [
+                  {
+                    "name": "DataTableQuery",
+                    "package": "@prismora/elements",
+                    "start": 21,
+                    "end": 35
+                  }
+                ]
               },
               "description": "A server request failed."
             },
@@ -35063,7 +35325,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`. Before\nthe user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that\nto keep it open, for unsaved changes. `hide()` and `open = false` close it without asking. Android's Back gesture\nasks too, but the browser lets no page refuse a second one in a row.\n\nIn a page that stays while its router changes the address to another page's, it closes then, and asks first in the\nsame way. A change after the `?` leaves it open, and so does an address that the app writes for the dialog as it opens:\ngoing back from that one closes it. `keep-open` is for a dialog that stays from page to page.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.\nAn open dialog that is moved in the page (removed and attached again) stays open and is modal again.",
+          "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`. Before\nthe user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that\nto keep it open, for unsaved changes. `hide()` and `open = false` close it without asking. Android's Back gesture\nasks too, but the browser lets no page refuse a second one in a row.\n\nIn a page that stays while its router changes the address to another page's, it closes then, and asks first in the\nsame way. A change after the `?` leaves it open, and so does an address that the app writes for the dialog as it opens:\ngoing back from that one closes it. `keep-open` is for a dialog that stays from page to page.\n\nAs it opens, the focus goes to the first element in it that has `autofocus` and can take it, as in a native `<dialog>`:\n`<pm-input label=\"Name\" autofocus>`, a native field, a button in the footer, or one of them inside an element of your\nown. Without one it goes to the close button. A drawer does the same, and a popover, a menu and a detail pane that\ncovers the page do too.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.\nAn open dialog that is moved in the page (removed and attached again) stays open and is modal again.",
           "name": "PmDialog",
           "cssProperties": [
             {
@@ -35732,35 +35994,67 @@
             {
               "name": "pm-request-close",
               "type": {
-                "text": "CustomEvent<{ reason: CloseReason }>"
+                "text": "CustomEvent<{ reason: 'escape' | 'backdrop' | 'button' | 'swipe' | 'navigation' }>"
               },
               "description": "The user asked to close it, or went on to another page (cancelable: `preventDefault()` keeps it open). `detail.reason` says how."
             },
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has opened and its enter transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there)."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has closed, after its exit transition."
             }
@@ -37392,35 +37686,67 @@
             {
               "name": "pm-request-close",
               "type": {
-                "text": "CustomEvent<{ reason: CloseReason }>"
+                "text": "CustomEvent<{ reason: 'escape' | 'backdrop' | 'button' | 'swipe' | 'navigation' }>"
               },
               "description": "The user asked to close it, or went on to another page (cancelable: `preventDefault()` keeps it open). `detail.reason` says how."
             },
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has opened and its enter transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there)."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has closed, after its exit transition."
             }
@@ -41281,21 +41607,51 @@
             {
               "name": "pm-change",
               "type": {
-                "text": "CustomEvent<{ files: File[] }>"
+                "text": "CustomEvent<{ files: File[] }>",
+                "references": [
+                  {
+                    "name": "File",
+                    "package": "global:",
+                    "start": 21,
+                    "end": 25
+                  }
+                ]
               },
               "description": "Files added or removed."
             },
             {
               "name": "pm-reject",
               "type": {
-                "text": "CustomEvent<{ file: File; reason: 'type' | 'size' | 'count' | 'unreadable' }>"
+                "text": "CustomEvent<{ file: File; reason: 'type' | 'size' | 'count' | 'unreadable' }>",
+                "references": [
+                  {
+                    "name": "File",
+                    "package": "global:",
+                    "start": 20,
+                    "end": 24
+                  }
+                ]
               },
               "description": "A file was refused: wrong type, too large, more files than allowed, or (`unreadable`) a picture for the crop step that the browser cannot open."
             },
             {
               "name": "pm-crop",
               "type": {
-                "text": "CustomEvent<{ file: File; original: File }>"
+                "text": "CustomEvent<{ file: File; original: File }>",
+                "references": [
+                  {
+                    "name": "File",
+                    "package": "global:",
+                    "start": 20,
+                    "end": 24
+                  },
+                  {
+                    "name": "File",
+                    "package": "global:",
+                    "start": 36,
+                    "end": 40
+                  }
+                ]
               },
               "description": "A picture was cropped: the cropped `file` and the `original`."
             }
@@ -42903,11 +43259,17 @@
           "events": [
             {
               "description": "On every value change while editing.",
-              "name": "pm-input"
+              "name": "pm-input",
+              "type": {
+                "text": "CustomEvent<{ value: string }>"
+              }
             },
             {
               "description": "When the value is committed.",
-              "name": "pm-change"
+              "name": "pm-change",
+              "type": {
+                "text": "CustomEvent<{ value: string }>"
+              }
             }
           ],
           "attributes": [
@@ -43474,7 +43836,15 @@
             {
               "name": "pm-submit",
               "type": {
-                "text": "CustomEvent<FormSubmitDetail>"
+                "text": "CustomEvent<FormSubmitDetail>",
+                "references": [
+                  {
+                    "name": "FormSubmitDetail",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 28
+                  }
+                ]
               },
               "description": "The form is valid and was submitted. Cancel it to keep the browser from sending it to its `action`."
             }
@@ -48938,14 +49308,30 @@
             {
               "name": "pm-move",
               "type": {
-                "text": "CustomEvent<KanbanMove>"
+                "text": "CustomEvent<KanbanMove>",
+                "references": [
+                  {
+                    "name": "KanbanMove",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 22
+                  }
+                ]
               },
               "description": "A card was dropped in a new place (cancelable)."
             },
             {
               "name": "pm-select",
               "type": {
-                "text": "CustomEvent<{ id: string; item: KanbanItem }>"
+                "text": "CustomEvent<{ id: string; item: KanbanItem }>",
+                "references": [
+                  {
+                    "name": "KanbanItem",
+                    "package": "@prismora/elements",
+                    "start": 32,
+                    "end": 42
+                  }
+                ]
               },
               "description": "A card was opened."
             },
@@ -51522,35 +51908,75 @@
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is opening (`detail.waitUntil(promise)` holds the end)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has opened and its enter transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is closing: still on screen while its exit runs."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has closed, after its exit transition."
             },
             {
               "name": "pm-select",
               "type": {
-                "text": "CustomEvent<{ item: HTMLElement; checked?: boolean | undefined }>"
+                "text": "CustomEvent<{ item: HTMLElement; checked?: boolean | undefined }>",
+                "references": [
+                  {
+                    "name": "HTMLElement",
+                    "package": "global:",
+                    "start": 20,
+                    "end": 31
+                  }
+                ]
               },
               "description": "An item was chosen. `detail.checked` is there for checkbox and radio items."
             }
@@ -55240,7 +55666,15 @@
             {
               "name": "pm-select",
               "type": {
-                "text": "CustomEvent<{ id: string; item: NotificationItem }>"
+                "text": "CustomEvent<{ id: string; item: NotificationItem }>",
+                "references": [
+                  {
+                    "name": "NotificationItem",
+                    "package": "@prismora/elements",
+                    "start": 32,
+                    "end": 48
+                  }
+                ]
               },
               "description": "A notification was chosen (it is now read)."
             },
@@ -55268,28 +55702,60 @@
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "The panel is opening (`detail.waitUntil(promise)` holds the end)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "The panel has opened and its enter transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "The panel is closing: still on screen while its exit runs."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "The panel has closed, after its exit transition."
             }
@@ -60726,7 +61192,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).\n\n`for` names an element in the popover's own tree: inside a shadow root, the one in that shadow root.",
+          "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).\n\n`for` names an element in the popover's own tree: inside a shadow root, the one in that shadow root.\n\nAs it opens, an element in it with `autofocus` gets the focus; without one the focus stays on the button.",
           "name": "PmPopover",
           "slots": [
             {
@@ -60858,28 +61324,60 @@
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is opening (`detail.waitUntil(promise)` holds the end)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has opened and its enter transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is closing: still on screen while its exit runs."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has closed, after its exit transition. Regions are plain markup inside it: a `<header>` (a title and a line under it), a `<div class=\"pm-popover-body\">` and a `<footer>` for actions. With a body, the header and footer stay in place and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`)."
             }
@@ -61847,7 +62345,15 @@
             {
               "name": "pm-refresh",
               "type": {
-                "text": "CustomEvent<PullRefreshDetail>"
+                "text": "CustomEvent<PullRefreshDetail>",
+                "references": [
+                  {
+                    "name": "PullRefreshDetail",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 29
+                  }
+                ]
               },
               "description": "The user pulled to refresh. Pass your work to `detail.waitUntil(promise)`: the spinner stays until it settles."
             }
@@ -67781,7 +68287,15 @@
             {
               "name": "pm-event-click",
               "type": {
-                "text": "CustomEvent<{ event: SchedulerEvent }>"
+                "text": "CustomEvent<{ event: SchedulerEvent }>",
+                "references": [
+                  {
+                    "name": "SchedulerEvent",
+                    "package": "@prismora/elements",
+                    "start": 21,
+                    "end": 35
+                  }
+                ]
               },
               "description": "An event was activated."
             },
@@ -67795,7 +68309,7 @@
             {
               "name": "pm-navigate",
               "type": {
-                "text": "CustomEvent<{ date: string | undefined; view: SchedulerView; from: string; to: string }>"
+                "text": "CustomEvent<{ date: string | undefined; view: 'month' | 'week' | 'day'; from: string; to: string }>"
               },
               "description": "The shown period or view changed."
             }
@@ -71406,7 +71920,15 @@
             {
               "name": "pm-load",
               "type": {
-                "text": "CustomEvent<{ options: (SelectOption & { group?: string | undefined })[] }>"
+                "text": "CustomEvent<{ options: (SelectOption & { group?: string | undefined })[] }>",
+                "references": [
+                  {
+                    "name": "SelectOption",
+                    "package": "@prismora/elements",
+                    "start": 24,
+                    "end": 36
+                  }
+                ]
               },
               "description": "Options arrived from the server."
             },
@@ -71420,28 +71942,60 @@
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "The list is opening (`detail.waitUntil(promise)` holds the end)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "The list has opened and its enter transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "The list is closing: still on screen while its exit runs."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "The list has closed, after its exit transition."
             },
@@ -80967,14 +81521,14 @@
             {
               "name": "pm-sort",
               "type": {
-                "text": "CustomEvent<{ key: string; direction: SortState['direction'] | undefined }>"
+                "text": "CustomEvent<{ key: string; direction: 'asc' | 'desc' | undefined }>"
               },
               "description": "The sort order changed. `detail.direction` is not set when the sort was removed."
             },
             {
               "name": "pm-row-click",
               "type": {
-                "text": "CustomEvent<{ row: R; index: number }>"
+                "text": "CustomEvent<{ row: any; index: number }>"
               },
               "description": "A row was clicked, or its button was pressed with the keyboard (with `row-clickable`)."
             }
@@ -81835,7 +82389,15 @@
             {
               "name": "pm-close",
               "type": {
-                "text": "CustomEvent<{ index: number; tab: HTMLElement }>"
+                "text": "CustomEvent<{ index: number; tab: HTMLElement }>",
+                "references": [
+                  {
+                    "name": "HTMLElement",
+                    "package": "global:",
+                    "start": 34,
+                    "end": 45
+                  }
+                ]
               },
               "description": "A tab is about to close (its close button, the Delete key or `close()`). Cancelable; by default the tab and its panel are removed."
             }
@@ -84531,7 +85093,7 @@
             {
               "name": "pm-change",
               "type": {
-                "text": "CustomEvent<{ key: Key | string; value: string | null }>"
+                "text": "CustomEvent<{ key: string; value: string | null }>"
               },
               "description": "A setting changed (`key`, and `value`, or null for the default; a slider's key is its custom property)."
             }
@@ -85075,7 +85637,7 @@
             {
               "name": "pm-change",
               "type": {
-                "text": "CustomEvent<{ mode: Mode }>"
+                "text": "CustomEvent<{ mode: 'light' | 'dark' | 'system' }>"
               },
               "description": "The mode changed."
             }
@@ -90242,28 +90804,60 @@
             {
               "name": "pm-open-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is opening (`detail.waitUntil(promise)` holds the end)."
             },
             {
               "name": "pm-open-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has opened and its enter transition has finished."
             },
             {
               "name": "pm-close-start",
               "type": {
-                "text": "CustomEvent<TransitionStart>"
+                "text": "CustomEvent<TransitionStart>",
+                "references": [
+                  {
+                    "name": "TransitionStart",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 27
+                  }
+                ]
               },
               "description": "It is closing: still on screen while its exit runs."
             },
             {
               "name": "pm-close-end",
               "type": {
-                "text": "CustomEvent<TransitionEnd>"
+                "text": "CustomEvent<TransitionEnd>",
+                "references": [
+                  {
+                    "name": "TransitionEnd",
+                    "package": "@prismora/elements",
+                    "start": 12,
+                    "end": 25
+                  }
+                ]
               },
               "description": "It has closed, after its exit transition."
             }
@@ -90566,7 +91160,15 @@
             {
               "name": "pm-step",
               "type": {
-                "text": "CustomEvent<{ index: number; step: TourStep }>"
+                "text": "CustomEvent<{ index: number; step: TourStep }>",
+                "references": [
+                  {
+                    "name": "TourStep",
+                    "package": "@prismora/elements",
+                    "start": 35,
+                    "end": 43
+                  }
+                ]
               },
               "description": "A step is shown."
             },
@@ -94025,28 +94627,60 @@
             {
               "name": "pm-select",
               "type": {
-                "text": "CustomEvent<{ value: string; item: PmTreeItem }>"
+                "text": "CustomEvent<{ value: string; item: PmTreeItem }>",
+                "references": [
+                  {
+                    "name": "PmTreeItem",
+                    "package": "@prismora/elements",
+                    "start": 35,
+                    "end": 45
+                  }
+                ]
               },
               "description": "An item was selected."
             },
             {
               "name": "pm-check",
               "type": {
-                "text": "CustomEvent<{ values: string[]; item: PmTreeItem; checked: boolean }>"
+                "text": "CustomEvent<{ values: string[]; item: PmTreeItem; checked: boolean }>",
+                "references": [
+                  {
+                    "name": "PmTreeItem",
+                    "package": "@prismora/elements",
+                    "start": 38,
+                    "end": 48
+                  }
+                ]
               },
               "description": "Checkboxes changed."
             },
             {
               "name": "pm-load",
               "type": {
-                "text": "CustomEvent<{ item: PmTreeItem; value: string }>"
+                "text": "CustomEvent<{ item: PmTreeItem; value: string }>",
+                "references": [
+                  {
+                    "name": "PmTreeItem",
+                    "package": "@prismora/elements",
+                    "start": 20,
+                    "end": 30
+                  }
+                ]
               },
               "description": "A `lazy` item was expanded for the first time; append its children (done for you with `src` / `loader`)."
             },
             {
               "name": "pm-load-error",
               "type": {
-                "text": "CustomEvent<{ item: PmTreeItem; value: string; error: unknown }>"
+                "text": "CustomEvent<{ item: PmTreeItem; value: string; error: unknown }>",
+                "references": [
+                  {
+                    "name": "PmTreeItem",
+                    "package": "@prismora/elements",
+                    "start": 20,
+                    "end": 30
+                  }
+                ]
               },
               "description": "Loading children failed."
             }

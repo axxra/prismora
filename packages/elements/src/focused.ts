@@ -33,6 +33,33 @@ export function focusOn(el: HTMLElement, was?: Element | null, options?: FocusOp
   if (!el.matches(':focus-within')) undo();
 }
 
+/** What is drawn in an element, in the order it is drawn: through shadow roots, and in a slot what was given for it. */
+const drawnIn = (el: Element): Element[] => {
+  const given = el instanceof HTMLSlotElement ? el.assignedElements() : [];
+  return given.length ? given : [...(el.shadowRoot ?? el).children];
+};
+/** What asks for the focus in an element. What is in a layer of its own, which opens later, asks there. */
+const asking = (el: Element): HTMLElement[] => drawnIn(el).flatMap((n) => (n.matches('dialog:not([open]), [popover]:not(:popover-open)') ? []
+  : [...(n instanceof HTMLElement && n.autofocus ? [n] : []), ...asking(n)]));
+
+/**
+ * For what has just opened: the focus goes to the first element in it that has `autofocus` and can take it, as in a
+ * native `<dialog>`. The browser looks for one in the same tree alone, and what a page puts into an element is in another
+ * than the element's own dialog. True when something asks. An element that is not there yet (its script is still to
+ * come, or it has not drawn) gets the focus as soon as it is, unless it has moved on.
+ */
+export function focusAsked(layer: Element): boolean {
+  const all = asking(layer);
+  const take = () => all.some((el) => { el.focus(); return el.matches(':focus-within'); });
+  if (!all.length || take()) return all.length > 0;
+  const was = focused();
+  void Promise.all(all.map(async (el) => {
+    if (el.matches(':not(:defined)')) await customElements.whenDefined(el.localName);
+    if ('updateComplete' in el) await el.updateComplete;
+  })).then(() => { if (focused() === was) take(); });
+  return true;
+}
+
 /** What had the focus when a popover opened. */
 const before = new WeakMap<EventTarget, Element | null>();
 

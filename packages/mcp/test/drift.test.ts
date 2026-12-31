@@ -514,7 +514,7 @@ describe('the site address', () => {
 describe('one helper for each job', () => {
   /** Files (outside the tests) whose text matches `pattern`, a git grep regular expression. */
   const filesWith = (pattern: string) => {
-    const found = Bun.spawnSync(['git', 'grep', '--untracked', '-l', '-E', pattern, '--', 'packages', 'apps', 'tools', ':!*.test.ts', ':!**/test/**', ':!packages/elements/src/patterns/sources.ts'], { cwd: ROOT });
+    const found = Bun.spawnSync(['git', 'grep', '--untracked', '-l', '-E', pattern, '--', 'packages', 'apps', 'tools', ':!*.test.ts', ':!**/test/**', ':!packages/elements/src/patterns/sources.ts', ':!packages/elements/custom-elements.json'], { cwd: ROOT });
     // 1 is "nothing found"; anything else is a pattern git cannot read.
     if (found.exitCode !== 0 && found.exitCode !== 1) throw new Error(`git grep -E ${pattern}: ${found.stderr.toString()}`);
     return found.stdout.toString().trim().split('\n').filter(Boolean).sort();

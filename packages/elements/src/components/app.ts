@@ -2,7 +2,7 @@ import { holds } from '../id-ref';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
 import { type AppSize, appSize, onAppSize } from '../app/layout';
-import { focusGoesBack, focused, holdsFocus } from '../focused';
+import { focusAsked, focusGoesBack, focused, holdsFocus } from '../focused';
 import { holdPage } from '../hold-page';
 import { isMobile, onMobileChange } from '../sheet';
 import { escapeTaken } from '../top-layer';
@@ -208,6 +208,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
 
   /** The keys go on in what has just opened. */
   #enter(region: HTMLElement) {
+    if (focusAsked(region)) return;
     if (!region.hasAttribute('tabindex')) region.tabIndex = -1;
     region.focus({ preventScroll: true });
   }

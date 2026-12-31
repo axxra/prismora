@@ -74,6 +74,8 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // 0.23.0: base 10.2 to 10.3, foundation-core 14.9 to 15, foundation 24.1 to 24.2, prismora 70.7 to 71.3, core 61.5 to 62.1, the standalone
 // file 319.4 to 320.4: a press counts to the last pixel of what gives under it (in Firefox too), a button stays pressed while its menu is open, what
 // opens from inside a blurred piece is solid, a select opens under its field, and what is pressed in the dark goes in on every part alike.
+// The standalone file 320.6 to 320.9 (Unreleased): what has `autofocus` in a dialog, a drawer, a popover or a detail pane gets the
+// focus (focused.ts), and the rest of a press of Enter or Space goes nowhere when the focus has moved (input-modality.ts).
 // The standalone file 320.4 to 320.6: the figures of a row stand on one line, whichever note breaks, and the focus finds its way back from
 // a dialog that opened while another closed.
 const BUDGETS: [file: string, kb: number][] = [
@@ -426,7 +428,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // +1 (Unreleased): both text editors leave out pasted text that its page hides, and read bold and italic, and where
   // they end, from the style of every element. Measured: 311.91 KB before, 312.87 with it.
   // 319.3 to 319.4 (0.22.1): the head of a row in a table looks as the cells beside it do, also in a card.
-  ['packages/elements/dist/prismora.standalone.js', 320.6],
+  ['packages/elements/dist/prismora.standalone.js', 320.9],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

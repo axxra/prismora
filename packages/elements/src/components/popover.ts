@@ -9,7 +9,7 @@ import sheetCss from '../styles/sheet';
 import { enableSheetDrag, isCompact } from '../sheet';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { TRANSITIONS, followPopover, type TransitionEvents } from '../transition';
-import { holdsFocus } from '../focused';
+import { focusAsked, holdsFocus } from '../focused';
 
 type Placement = 'bottom' | 'top' | 'start' | 'end';
 
@@ -28,6 +28,8 @@ export interface PmPopoverEvents extends TransitionEvents {}
  * swiped down to close, instead of a panel beside its button (a hover card stays a card).
  *
  * `for` names an element in the popover's own tree: inside a shadow root, the one in that shadow root.
+ *
+ * As it opens, an element in it with `autofocus` gets the focus; without one the focus stays on the button.
  * @tag pm-popover
  * @attr {'auto' | 'manual'} popover - Light-dismiss behaviour (default auto).
  * @attr {'click' | 'hover'} trigger - How it opens: by its `popovertarget` button (default), or on hover and focus of the `for` element.
@@ -162,7 +164,9 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
     this.hidePopover();
   };
   #onToggle = (e: ToggleEvent) => {
-    if (e.newState !== 'open' || this.#hover || this.hasAttribute('data-sheet')) return;
+    if (e.newState !== 'open' || this.#hover) return;
+    if (!holdsFocus(this)) focusAsked(this);
+    if (this.hasAttribute('data-sheet')) return;
     const invoker = invokerOf(this);
     if (invoker) fallbackPosition(this, invoker, this.#placement);
   };

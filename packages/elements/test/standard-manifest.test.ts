@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import type { ApiManifest } from '../src/manifest';
 import { INPUTS } from '../src/theme/inputs';
 
-interface Named { name: string; description?: string; type?: { text: string } }
+interface Reference { name: string; package?: string; start?: number; end?: number }
+interface Named { name: string; description?: string; type?: { text: string; references?: Reference[] } }
 interface Standard { modules: { declarations?: { tagName?: string; attributes?: Named[]; events?: Named[]; cssParts?: Named[]; cssProperties?: Named[] }[] }[] }
 
 const read = (file: string) => Bun.file(join(import.meta.dir, '..', file)).json();
@@ -31,6 +32,26 @@ describe('the standard manifest', () => {
 
   test('names no event that is none: they all begin with pm-', () => {
     expect(declarations.flatMap((d) => d.events ?? []).map((e) => e.name).filter((name) => !name.startsWith('pm-'))).toEqual([]);
+  });
+
+  test('gives each event the type of its detail, and says where every name in it is imported from', async () => {
+    const root = await Bun.file(join(import.meta.dir, '../src/index.ts')).text();
+    const exported = new Set([...root.matchAll(/^export\s+(?:type\s+)?\{([^}]*)\}/gm)].flatMap(([, list = '']) => list.split(',').map((one) => one.trim().split(/\s+/).at(-1))));
+    const events = declarations.flatMap((d) => (d.events ?? []).map((e) => ({ at: `${d.tagName ?? 'a base class'} ${e.name}`, type: e.type })));
+    expect(events.filter(({ type }) => !/^CustomEvent<.+>$/.test(type?.text ?? '')).map(({ at }) => at)).toEqual([]);
+    const wrong = events.flatMap(({ at, type: { text, references = [] } = { text: '' } }) => {
+      // Without what is between quotes, what TypeScript has itself, and what has a reference, no name of a type is left.
+      const rest = references.reduce((left, { start = 0, end = 0 }) => left.slice(0, start) + ' '.repeat(end - start) + left.slice(end), text);
+      const unknown = rest.replace(/'[^']*'/g, '').match(/\b(?!CustomEvent\b|Record\b)[A-Z]\w*\b(?!\??:)/g) ?? [];
+      const lost = references.filter((r) => text.slice(r.start, r.end) !== r.name || !(r.package === 'global:' ? /^(?:File|HTMLElement|EventTarget)$/.test(r.name) : r.package === own.name && exported.has(r.name)));
+      return [...unknown, ...lost.map((r) => r.name)].map((name) => `${at}: ${name}`);
+    });
+    expect(wrong).toEqual([]);
+    const type = (tag: string, name: string) => byTag.get(tag)?.events?.find((e) => e.name === name)?.type;
+    expect(type('pm-kanban', 'pm-move')).toEqual({ text: 'CustomEvent<KanbanMove>', references: [{ name: 'KanbanMove', package: '@prismora/elements', start: 12, end: 22 }] });
+    expect(type('pm-dialog', 'pm-request-close')?.text).toContain("'escape' | 'backdrop'");
+    // The rows of a table are the app's own.
+    expect(type('pm-data-table', 'pm-row-click')).toEqual({ text: 'CustomEvent<{ row: any; key: string }>' });
   });
 
   test('writes the values of an attribute out, where a type name of ours would say nothing to another tool', () => {

@@ -3,6 +3,16 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.24.1 (2026-12-31)
+
+### Added
+- `autofocus` in what opens: a dialog, a drawer, a popover, a menu and a detail pane that covers the page give the focus to the first element in them that has it, also `<pm-input autofocus>` and a field inside an element of your own. Without one nothing changes: a dialog starts at its close button.
+- `custom-elements.json` says where each type in the detail of an event is imported from (`type.references`, as the standard has it), and writes lists of values out. A tool that types the tags in your markup can type `event.detail` with it: a card's move is `KanbanMove` of `@prismora/elements`.
+
+### Fixed
+- One press of Enter or Space does one thing. A dialog that an app opened on `pm-select` of `pm-kanban` was closed again by the same press: the browser gave the rest of it to the close button, which had the focus by then. The same went for a dialog opened as Enter sends a form or as a typed date is taken, for one opened by a handler of your own, and the other way round for the button that opens a dialog when Enter in it closed it. It holds for every element now, also while the key is held.
+- `prismora theme build` writes no property twice in a rule. With the glass and the neumorphic surface `--pm-color-fg-muted` stood there twice, and with `selector: ':host'` the colours of a current item. A linter refuses such a file.
+
 ## 0.24.0 (2026-12-31)
 
 ### Added

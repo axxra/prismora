@@ -278,7 +278,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   #key = (e: KeyboardEvent, item: KanbanItem) => {
     if (e.target !== e.currentTarget) return;
     const held = this._held?.id === item.id ? this._held : null;
-    if (e.key === 'Enter' && !held) { this.emit('pm-select', { id: item.id, item }); return; }
+    if (e.key === 'Enter' && !held) { e.preventDefault(); this.emit('pm-select', { id: item.id, item }); return; }
     if (this.disabled) return;
     if (e.key === ' ') {
       e.preventDefault();
