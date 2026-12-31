@@ -96,6 +96,8 @@
   /* The buttons at the ends of a row that is too long for its box (where there is a mouse: a finger swipes it). */
   :where(.pm-tab-scroll) {
     flex: none; display: grid; place-items: center; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); padding: 0; border: 0; border-block-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border);
+    /* It stands on the row's line: round above it, as a pressed tab beside it. */
+    border-start-start-radius: var(--pm-radius-control); border-start-end-radius: var(--pm-radius-control);
     background: none; color: var(--pm-color-fg-muted);
     &:where([hidden]) { display: none; }
     & > :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }

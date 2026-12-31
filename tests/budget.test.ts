@@ -71,7 +71,7 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // handles glide, a linked button and a sortable row answer the mouse, a ring is straight where its part meets a neighbour.
 // Whatever acts on a press looks pressed, and a button in a row or on a grey bar has a fill that is seen there. What is on answers as what is off does. Unpacked the style sheets are as large as before.
 // The standalone file 316.7 to 317.7: values in table templates, sizes in styles, drops and code are read in full.
-// 0.23.0: base 10.2 to 10.3, foundation-core 14.9 to 15, foundation 24.1 to 24.2, prismora 70.7 to 71.3, core 61.5 to 62, the standalone
+// 0.23.0: base 10.2 to 10.3, foundation-core 14.9 to 15, foundation 24.1 to 24.2, prismora 70.7 to 71.3, core 61.5 to 62.1, the standalone
 // file 319.4 to 320.4: a press counts to the last pixel of what gives under it (in Firefox too), a button stays pressed while its menu is open, what
 // opens from inside a blurred piece is solid, a select opens under its field, and what is pressed in the dark goes in on every part alike.
 const BUDGETS: [file: string, kb: number][] = [
@@ -298,7 +298,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // them.
   // +0.3 (Unreleased): the same as prismora.css above. Measured: 55.93 KB before, 56.19 with them.
   // +0.1 (Unreleased): the same as prismora.css above. Measured: 61.41 KB before, 61.5 with it.
-  ['packages/elements/css/dist/core.css', 62],
+  ['packages/elements/css/dist/core.css', 62.1],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.3],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
