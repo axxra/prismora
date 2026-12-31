@@ -50,8 +50,8 @@ export function ApiTables(props: { api: ApiComponent; level?: 2 | 3 }) {
 <ScrollRegion label={`${props.api.tag} CSS parts`}><table class="pm-table"><thead><tr><th>Part</th><th>Description</th></tr></thead>
 <tbody>{each(props.api.parts, (p) => (<><tr><td><code>::part({p.name})</code></td><td innerHTML={inlineMd(p.description)} /></tr></>))}</tbody></table></ScrollRegion></>) : null}
 {(props.api.cssProperties.length) ? (<><H level={props.level ?? 2} id={(props.level ?? 2) === 2 ? 'css-properties' : undefined}>CSS custom properties</H>
-<ScrollRegion label={`${props.api.tag} CSS custom properties`}><table class="pm-table"><thead><tr><th>Property</th><th>Value</th><th>Default</th><th>Description</th></tr></thead>
-<tbody>{each(props.api.cssProperties, (p) => (<><tr><td><code>{p.name}</code></td><td>{p.syntax ? (<><code>{p.syntax === '*' ? 'any' : p.syntax}</code></>) : (<><span class="pm-muted">—</span></>)}</td><td>{p.default ? (<><code>{p.default}</code></>) : (<><span class="pm-muted">—</span></>)}</td><td innerHTML={inlineMd(p.description)} /></tr></>))}</tbody></table></ScrollRegion></>) : null}
+<ScrollRegion label={`${props.api.tag} CSS custom properties`}><table class="pm-table"><thead><tr><th>Property</th><th>Description</th></tr></thead>
+<tbody>{each(props.api.cssProperties, (p) => (<><tr><td><code>{p.name}</code></td><td><span innerHTML={inlineMd(p.description)} />{p.syntax && p.default ? (<><br /><span class="pm-text-xs pm-muted">{p.syntax === '*' ? 'Any value' : (<><code>{p.syntax}</code></>)}, default <code>{p.default}</code></span></>) : null}</td></tr></>))}</tbody></table></ScrollRegion></>) : null}
 {(props.api.methods.length) ? (<><H level={props.level ?? 2} id={(props.level ?? 2) === 2 ? 'methods' : undefined}>Methods</H>
 <p>{each(props.api.methods, (m, i) => (<><code>{m}()</code>{i < props.api.methods.length - 1 ? ', ' : ''}</>))}</p></>) : null}</>
   )

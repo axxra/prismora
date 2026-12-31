@@ -13,6 +13,7 @@ import { auditImports, importChecks } from './import-audit';
 import { CLI_PACKAGE, KINDS, ancestors, cliCommand, detectProject, installCommand, isKind } from './init';
 import { MOVED, MOVED_PACKAGES } from './moved';
 import { wiringGaps } from './plan';
+import { styleNameChecks } from './style-names';
 import { VERSION } from './version';
 import { usesDefaultTokens } from './wire';
 
@@ -108,7 +109,7 @@ export async function doctor(file?: string) {
     if (!gaps.length && !dead.length) checks.push({ level: 'ok', message: 'styles, elements and the no-flash script are wired in' });
   }
 
-  checks.push(...classChecks(kind));
+  checks.push(...classChecks(kind), ...styleNameChecks(p.cwd));
 
   let audit: ReturnType<typeof auditSummary> | undefined;
   let config: ThemeConfig | undefined;

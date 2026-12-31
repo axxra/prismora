@@ -5,6 +5,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ## 0.23.1 (2026-12-31)
 
+### Added
+- `prismora doctor` names what a browser leaves out without a word: a `--pm-…` property a letter off (`--pm-dialog-widht`: did you mean `--pm-dialog-width`?) and a `::part()` that its element does not draw. A property that a project both sets and reads is its own.
+
 ### Fixed
 - `custom-elements.json`, which editors, Storybook and frameworks read: the events are those an element fires (116 of 130 named one called `name`), an attribute has its values written out (`'success' | 'danger'…` and not `Tone`), and every part an element draws is named and described (92 elements named none).
 - The page of each element shows its parts and the CSS custom properties it reads, with the kind of value and the default. So do the manifests (`cssProperties` in `components.json`) and the text for AI tools.
