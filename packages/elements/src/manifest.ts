@@ -81,10 +81,19 @@ export interface ApiComponent {
   events: ApiEvent[];
   slots: ApiMember[];
   parts: ApiMember[];
+  /** The custom properties it reads: set one on the element or on anything around it. */
+  cssProperties: ApiCssProperty[];
   methods: string[];
   /** Types for the element's data (options, rows, event details): exports of `@prismora/elements` and of the wrapper packages. */
   types: string[];
   examples: string[];
+}
+
+export interface ApiCssProperty extends ApiMember {
+  /** The kind of value (`<length>`, `<color>`…; `*` for any). Absent for a parameter of the whole theme. */
+  syntax?: string | undefined;
+  /** What applies when it is not set; several when it depends on the place. */
+  default?: string | undefined;
 }
 
 export interface ApiManifest {

@@ -69,7 +69,7 @@ Check get_component for supported attributes and values before using variant, to
 
   tool('get_component', {
     title: 'Get component API',
-    description: 'Full API (attributes with enums/defaults, events, slots, CSS parts, methods) plus an idiomatic example for the requested framework.',
+    description: 'Full API (attributes with enums/defaults, events, slots, CSS parts and custom properties, methods) plus an idiomatic example for the requested framework.',
     inputSchema: { name: z.string().describe('Tag or name: "pm-button", "button", "Button", "RadioGroup"…'), framework },
     annotations: ro,
   }, async ({ name, framework: fw }) => {

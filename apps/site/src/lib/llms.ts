@@ -115,6 +115,7 @@ function componentBlock(c: ApiComponent): string {
   if (c.events.length) lines.push(`Events: ${c.events.map((e) => `${e.name}${e.detail && e.detail !== 'void' ? ` detail ${e.detail}` : ''}${e.description ? ` (${e.description})` : ''}`).join('; ')}`);
   if (c.slots.length) lines.push(`Slots: ${c.slots.map((s) => `${s.name || 'default'}${s.description ? ` (${s.description})` : ''}`).join('; ')}`);
   if (c.parts.length) lines.push(`Parts: ${c.parts.map((p) => p.name).join(', ')}`);
+  if (c.cssProperties.length) lines.push('CSS custom properties:', ...c.cssProperties.map((p) => `  - ${p.name}${p.default ? ` = ${p.default}` : ''}${p.description ? ` — ${p.description}` : ''}`));
   if (c.methods.length) lines.push(`Methods: ${c.methods.map((m) => `${m}()`).join(', ')}`);
   if (entry && !entry.childOf) lines.push('Example:', '```html', entry.demo, '```');
   return lines.join('\n');

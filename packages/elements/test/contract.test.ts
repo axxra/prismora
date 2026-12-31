@@ -1,6 +1,6 @@
 /**
  * Public API contract. These snapshots are the published surface of the system: element tags with their attributes,
- * events, slots and parts; the exports of each JavaScript package; and every `--pm-*` design token.
+ * events, slots, parts and custom properties; the exports of each JavaScript package; and every `--pm-*` design token.
  *
  * A failure here means the public API changed. That is fine when intended:
  *   - something was ADDED: run `bun test packages/elements/test/contract.test.ts --update-snapshots`;
@@ -39,11 +39,11 @@ describe('public API contract', () => {
     expect(without).toEqual(NONE);
   });
 
-  test('elements: tags, attributes, events, slots and parts', () => {
+  test('elements: tags, attributes, events, slots, parts and custom properties', () => {
     const manifest = JSON.parse(readFileSync(join(PACKAGES, 'elements/components.json'), 'utf8')) as ApiManifest;
     const api = Object.fromEntries(manifest.components.map((c) => [c.tag, {
       attributes: (c.attributes ?? []).map((a) => `${a.name}${a.type === 'enum' ? `: ${(a.values ?? []).join(' | ')}` : `: ${a.type}`}`).sort(),
-      events: names(c.events), slots: names(c.slots), parts: names(c.parts), methods: [...c.methods].sort(),
+      events: names(c.events), slots: names(c.slots), parts: names(c.parts), cssProperties: names(c.cssProperties), methods: [...c.methods].sort(),
     }]).sort(([a], [b]) => (a! < b! ? -1 : 1)));
     expect(api).toMatchSnapshot();
   });

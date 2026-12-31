@@ -43,8 +43,6 @@ export interface PmDialogEvents extends TransitionEvents {
  * An open dialog that is moved in the page (removed and attached again) stays open and is modal again.
  * @attr {boolean} mobile - Native mobile patterns on phones (inherits from ancestors; `mobile="false"` opts out).
  * @tag pm-dialog
- * @cssprop --pm-dialog-backdrop - Colour over the page behind it (default the theme's overlay; `transparent` keeps the page clear).
- * @cssprop --pm-dialog-backdrop-filter - Filter on the page behind it (default a small blur; `none` keeps it sharp).
  *
  * Three regions: the header (`heading`, `description` and the close button), the body and the `footer`. When the
  * content is taller than the dialog the body scrolls; the header and the footer stay where they are.
@@ -57,8 +55,6 @@ export interface PmDialogEvents extends TransitionEvents {
  * @fires pm-open-end - It has opened and its enter transition has finished.
  * @fires pm-close-start - It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there).
  * @fires pm-close-end - It has closed, after its exit transition.
- * @cssprop --pm-transition-duration - Its open and close duration (default the motion scale's).
- * @cssprop --pm-transition-easing - Its open and close easing.
  * @cssprop --pm-enter-distance - How far it travels as it enters (slides); `--pm-exit-distance` as it leaves.
  * @cssprop --pm-enter-scale - The scale it enters from (`scale`); `--pm-exit-scale` the one it leaves to.
  * @csspart dialog - The native `<dialog>` box (size, padding, background).

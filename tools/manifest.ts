@@ -11,7 +11,8 @@ import ts from 'typescript';
 import { MOVED } from '../packages/cli/src/moved';
 import { CONTEXT_ATTRS } from '../packages/elements/src/light-element';
 import { camelCase } from '../packages/elements/src/utils/names';
-import type { ApiAttribute, ApiComponent, ApiEvent, ApiManifest, ApiMember } from '../packages/elements/src/manifest';
+import { INPUTS } from '../packages/elements/src/theme/inputs';
+import type { ApiAttribute, ApiComponent, ApiCssProperty, ApiEvent, ApiManifest, ApiMember } from '../packages/elements/src/manifest';
 export type { ApiAttribute, ApiComponent };
 
 const pkg = join(import.meta.dir, '../packages/elements');
@@ -20,7 +21,7 @@ const pkg = join(import.meta.dir, '../packages/elements');
 type Declared = { name: string; inheritedFrom?: { name: string; module: string } };
 type Field = Declared & { kind: string; static?: boolean; readonly?: boolean; privacy?: string; attribute?: string; deprecated?: boolean | string; description?: string; type?: { text: string } };
 type Attribute = Declared & { translatable?: true; fieldName?: string; type?: { text: string }; default?: string; description?: string };
-interface Declaration { kind: string; name: string; tagName?: string; description?: string; superclass?: { name: string }; attributes?: Attribute[]; members?: Field[]; events?: (ApiMember & { type?: { text: string } })[]; slots?: ApiMember[]; cssParts?: ApiMember[]; cssProperties?: ApiMember[] }
+interface Declaration { kind: string; name: string; tagName?: string; description?: string; superclass?: { name: string }; attributes?: Attribute[]; members?: Field[]; events?: (ApiMember & { type?: { text: string } })[]; slots?: ApiMember[]; cssParts?: ApiMember[]; cssProperties?: ApiCssProperty[] }
 interface Module { path: string; declarations?: Declaration[] }
 
 const isDeclaration = (v: unknown): v is Declaration => isRecord(v) && typeof v.kind === 'string' && typeof v.name === 'string'
@@ -420,6 +421,13 @@ function drawnParts(name: string, file: string, out = new Set<string>(), seen = 
   return out;
 }
 
+/** The elements a setting is for: those it names, and those whose class it names (`.pm-marquee-view` is of `pm-marquee`). */
+const TAGS = cem.modules.flatMap((m) => (m.declarations ?? []).flatMap((d) => d.tagName ?? [])).sort((a, b) => b.length - a.length);
+const readsInput = new Map<string, { about: ApiCssProperty; of: Set<string | undefined> }>(INPUTS.map((i) => [i.token, {
+  about: { name: i.token, syntax: i.syntax, default: typeof i.default === 'string' ? i.default : i.default.join(' | '), description: i.about },
+  of: new Set((i.for.match(/(?<![\w-])pm-[a-z-]+/g) ?? []).map((word) => TAGS.find((tag) => word === tag || word.startsWith(`${tag}-`)))),
+}]));
+
 /** The type of an attribute with its values written out: a name of ours (`Tone`) says nothing to another tool. */
 const typeText = (a: ApiAttribute): string => a.tsType ?? (a.values?.length ? a.values.map((v) => `'${v}'`).join(' | ') : a.type);
 
@@ -517,6 +525,10 @@ for (const mod of cem.modules) {
     }
     d.events = events.map(({ name, description, detail }) => ({ name, type: { text: `CustomEvent<${detail ?? 'void'}>` }, ...(description ? { description } : {}) }));
     d.cssParts = parts;
+    const twice = (d.cssProperties ?? []).filter((p) => readsInput.has(p.name)).map((p) => p.name);
+    if (twice.length) partsDrift.push(`<${d.tagName}> (${file}) describes ${twice.join(', ')} again: that is done in src/theme/inputs.ts`);
+    const cssProperties = [...[...readsInput.values()].filter((i) => i.of.has(d.tagName)).map((i) => i.about), ...(d.cssProperties ?? [])];
+    d.cssProperties = cssProperties;
     const generic = typeParameters(d.name, file);
     const dataTypes = [...attributes.filter((a) => a.type === 'json').map((a) => a.tsType ?? ''), ...propertyFields.map((m) => m.type?.text ?? '')];
     const ownClass = new RegExp(`^ownClass\\(${d.name}, '(pm-[\\w-]+)'\\);`, 'm').exec(source(file))?.[1];
@@ -534,6 +546,7 @@ for (const mod of cem.modules) {
       events,
       slots: (d.slots ?? []).map((s: { name: string; description?: string | undefined }) => ({ name: s.name, description: s.description })),
       parts,
+      cssProperties,
       methods: (d.members ?? [])
         .filter((m: { kind: string; privacy?: string | undefined; name: string; static?: boolean | undefined }) => m.kind === 'method' && !m.privacy && !m.static && !m.name.startsWith('#') && !['render', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formResetCallback', 'formStateRestoreCallback', 'formDisabledCallback'].includes(m.name))
         .map((m: { name: string }) => m.name),
@@ -547,7 +560,7 @@ components.sort((a, b) => a.tag.localeCompare(b.tag));
 if (unlisted.length) throw new Error(`An app can set what is in no manifest and in no wrapper. Make it a \`get\` and a \`set\`, or private (\`#name\`):\n  ${unlisted.join('\n  ')}`);
 if (drift.length) throw new Error(`The events of ${drift.length === 1 ? 'an element' : 'some elements'} are not the same in the \`@fires\` tags and in the \`Pm…Events\` interface:\n  ${drift.join('\n  ')}`);
 
-if (partsDrift.length) throw new Error(`The parts of ${partsDrift.length === 1 ? 'an element' : 'some elements'} are not those it draws. Write \`@csspart name - what it is\` in the JSDoc of the class:\n  ${partsDrift.join('\n  ')}`);
+if (partsDrift.length) throw new Error(`The parts and custom properties of ${partsDrift.length === 1 ? 'an element' : 'some elements'} are not those written down. A part needs \`@csspart name - what it is\` in the JSDoc of the class:\n  ${partsDrift.join('\n  ')}`);
 // `emit(name)` of a class that others extend is no event called "name".
 for (const { declarations } of cem.modules) for (const d of declarations ?? []) if (!d.tagName && d.events) {
   d.events = d.events.filter((e) => e.name?.startsWith('pm-'));

@@ -3,6 +3,14 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.23.1 (2026-12-31)
+
+### Fixed
+- `custom-elements.json`, which editors, Storybook and frameworks read: the events are those an element fires (116 of 130 named one called `name`), an attribute has its values written out (`'success' | 'danger'…` and not `Tone`), and every part an element draws is named and described (92 elements named none).
+- The page of each element shows its parts and the CSS custom properties it reads, with the kind of value and the default. So do the manifests (`cssProperties` in `components.json`) and the text for AI tools.
+- The settings list says what these do: `--pm-marquee-size` is the height of a vertical marquee, `--pm-kanban-height` the height of a column's list, `--pm-drawer-size` the width of a drawer from the side.
+- `prismora doctor` follows a relative import into another package of the workspace. It reported such a file as missing.
+
 ## 0.23.0 (2026-12-31)
 
 ### Fixed

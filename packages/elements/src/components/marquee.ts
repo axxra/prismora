@@ -31,9 +31,6 @@ function give(from: Element, to: Element | undefined): void {
  * @slot - The items (logos, cards, text).
  * @csspart base - The clipping container.
  * @csspart track - One run of the items.
- * @cssprop --pm-marquee-gap - Space between items.
- * @cssprop --pm-marquee-size - Height of a vertical marquee.
- * @cssprop --pm-marquee-fade - Width of the faded edges with `fade` (default 10%).
  * @example <pm-marquee label="Customers" fade><span>Acme</span><span>Globex</span><span>Initech</span><span>Umbrella</span></pm-marquee>
  */
 export class PmMarquee extends PmElement {

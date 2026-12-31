@@ -747,6 +747,14 @@
               "name": "base",
               "description": "The outer box of the element."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-transition-easing",
+              "syntax": "*",
+              "default": "var(--pm-ease-standard) | var(--pm-ease-emphasized, var(--pm-ease-decelerate)) | var(--pm-ease-decelerate) | var(--pm-ease-spring) | var(--pm-ease-accelerate)",
+              "description": "The easing a part enters with (an easing function)."
+            }
           ]
         },
         {
@@ -1261,7 +1269,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-accordion-item",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -1859,7 +1868,8 @@
           },
           "tagName": "pm-ai-response",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         },
         {
           "kind": "variable",
@@ -2409,7 +2419,8 @@
               "name": "title",
               "description": "The heading."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -3088,7 +3099,15 @@
             "module": "/src/base"
           },
           "tagName": "pm-app-bar",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-app-bar-bg",
+              "syntax": "<color>",
+              "default": "var(--pm-sf-region-bg)",
+              "description": "The app bar's background."
+            }
+          ]
         }
       ],
       "exports": [
@@ -3485,7 +3504,51 @@
           },
           "tagName": "pm-app",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--pm-app-side",
+              "syntax": "<length>",
+              "default": "16rem",
+              "description": "The width of the side navigation."
+            },
+            {
+              "name": "--pm-app-side-bg",
+              "syntax": "<color>",
+              "default": "var(--pm-sf-region-bg)",
+              "description": "The side navigation's background."
+            },
+            {
+              "name": "--pm-app-rail",
+              "syntax": "<length>",
+              "default": "4rem | 5rem",
+              "description": "The width of a side navigation drawn as icons (4rem) or as a rail with labels (5rem)."
+            },
+            {
+              "name": "--pm-app-detail",
+              "syntax": "<length>",
+              "default": "24rem",
+              "description": "The width of the detail pane beside the content."
+            },
+            {
+              "name": "--pm-app-bar-height",
+              "syntax": "<length>",
+              "default": "3.5rem",
+              "description": "The height of the bar at the top of the shell (the bar publishes it), so what the page scrolls to stops below it."
+            },
+            {
+              "name": "--pm-bottom-inset",
+              "syntax": "<length>",
+              "default": "0px | 4.5rem | 4.75rem",
+              "description": "The height of a bar fixed to the bottom of the screen (a tab bar publishes it), so floating parts stay above it; a tab bar's own height when one is shown and has not published it."
+            },
+            {
+              "name": "--pm-keyboard-inset",
+              "syntax": "<length>",
+              "default": "0px",
+              "description": "The height of the on-screen keyboard, so a bar at the bottom stays above it."
+            }
+          ]
         }
       ],
       "exports": [
@@ -3927,7 +3990,8 @@
           },
           "tagName": "pm-avatar-group",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -4392,7 +4456,8 @@
               "name": "status",
               "description": "The status."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -4877,7 +4942,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -5278,7 +5344,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -5845,6 +5912,38 @@
             {
               "name": "body",
               "description": "The box around the content."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-transition-duration",
+              "syntax": "<time>",
+              "default": "var(--_t-fade) | var(--_t-span)",
+              "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+            },
+            {
+              "name": "--pm-exit-duration",
+              "syntax": "<time>",
+              "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+              "description": "How long a part takes to leave; as it entered when not set."
+            },
+            {
+              "name": "--pm-exit-easing",
+              "syntax": "*",
+              "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+              "description": "The easing a part leaves with."
+            },
+            {
+              "name": "--pm-exit-distance",
+              "syntax": "<length>",
+              "default": "var(--pm-enter-distance, 0.5rem)",
+              "description": "How far a part moves as it leaves; as far as it came when not set."
+            },
+            {
+              "name": "--pm-exit-scale",
+              "syntax": "<number>",
+              "default": "var(--pm-enter-scale, 0.95)",
+              "description": "The scale a part shrinks to as it leaves."
             }
           ]
         }
@@ -6860,7 +6959,33 @@
           },
           "tagName": "pm-block-editor",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--pm-listbox-max",
+              "syntax": "<length>",
+              "default": "18rem | 20rem | 16rem | 22rem",
+              "description": "How tall a list of options grows before it scrolls (each kind of list has its own default)."
+            },
+            {
+              "name": "--pm-block-editor-min",
+              "syntax": "<length>",
+              "default": "16rem",
+              "description": "The least height of a block editor."
+            },
+            {
+              "name": "--pm-block-editor-max",
+              "syntax": "*",
+              "default": "none",
+              "description": "How tall a block editor grows before it scrolls (none: it grows)."
+            },
+            {
+              "name": "--pm-block-editor-sticky",
+              "syntax": "<length>",
+              "default": "0",
+              "description": "Where the block editor's toolbar sticks, from the top."
+            }
+          ]
         }
       ],
       "exports": [
@@ -7346,6 +7471,14 @@
               "name": "base",
               "description": "The outer box of the element."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-breadcrumb-separator",
+              "syntax": "<string>",
+              "default": "\"/\"",
+              "description": "What stands between the steps of a breadcrumb."
+            }
           ]
         },
         {
@@ -7747,7 +7880,8 @@
           },
           "tagName": "pm-breadcrumb-item",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -8248,7 +8382,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-bulk-bar",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -8651,7 +8786,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -9463,7 +9599,15 @@
           },
           "tagName": "pm-button",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": [
+            {
+              "name": "--pm-corner-control",
+              "syntax": "*",
+              "default": "round",
+              "description": "The older name of --pm-corner-shape, for these controls. Read until 0.18."
+            }
+          ]
         }
       ],
       "exports": [
@@ -10461,7 +10605,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -10986,7 +11131,8 @@
           },
           "tagName": "pm-card",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -11936,7 +12082,21 @@
             "module": "/src/base"
           },
           "tagName": "pm-carousel",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-carousel-per-view",
+              "syntax": "<number>",
+              "default": "1",
+              "description": "How many slides show at once."
+            },
+            {
+              "name": "--pm-carousel-gap",
+              "syntax": "<length>",
+              "default": "var(--pm-space-4)",
+              "description": "The space between slides."
+            }
+          ]
         }
       ],
       "exports": [
@@ -13405,6 +13565,20 @@
               "name": "popup",
               "description": "The panel that opens."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-dash-mask",
+              "syntax": "<image>",
+              "default": "var(--_dash-mask)",
+              "description": "The dash drawn in a box that is partly checked."
+            },
+            {
+              "name": "--pm-listbox-max",
+              "syntax": "<length>",
+              "default": "18rem | 20rem | 16rem | 22rem",
+              "description": "How tall a list of options grows before it scrolls (each kind of list has its own default)."
+            }
           ]
         }
       ],
@@ -14457,7 +14631,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-chart",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -14960,7 +15135,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -15443,7 +15619,8 @@
           },
           "tagName": "pm-chat-message",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -16208,7 +16385,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-composer",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -17655,7 +17833,8 @@
               "name": "label",
               "description": "The label."
             }
-          ]
+          ],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -17698,7 +17877,15 @@
           "tagName": "pm-choice",
           "customElement": true,
           "events": [],
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--pm-choice-min",
+              "syntax": "<length>",
+              "default": "9rem",
+              "description": "The narrowest a choice card gets before the row wraps."
+            }
+          ]
         }
       ],
       "exports": [
@@ -19024,6 +19211,26 @@
             {
               "name": "label",
               "description": "The label."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-check-size",
+              "syntax": "<length>",
+              "default": "1.125rem",
+              "description": "The size of a checkbox or radio (sizes scale it)."
+            },
+            {
+              "name": "--pm-check-mask",
+              "syntax": "<image>",
+              "default": "var(--_check-mask) | var(--_tick)",
+              "description": "The tick of a checked box, a chosen option or a pressed tag (an image used as a mask)."
+            },
+            {
+              "name": "--pm-dash-mask",
+              "syntax": "<image>",
+              "default": "var(--_dash-mask)",
+              "description": "The dash drawn in a box that is partly checked."
             }
           ]
         }
@@ -21148,7 +21355,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-code-block",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -21785,7 +21993,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-collapsible",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -23440,7 +23649,8 @@
             "module": "/src/components/form-control"
           },
           "tagName": "pm-color-picker",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -25594,7 +25804,15 @@
             "module": "/src/components/form-control"
           },
           "tagName": "pm-combobox",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-listbox-max",
+              "syntax": "<length>",
+              "default": "18rem | 20rem | 16rem | 22rem",
+              "description": "How tall a list of options grows before it scrolls (each kind of list has its own default)."
+            }
+          ]
         }
       ],
       "exports": [
@@ -26849,7 +27067,39 @@
             "module": "/src/base"
           },
           "tagName": "pm-command",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-command-width",
+              "syntax": "<length>",
+              "default": "36rem",
+              "description": "The command palette's width."
+            },
+            {
+              "name": "--pm-command-top",
+              "syntax": "<length>",
+              "default": "min(15vh, 8rem)",
+              "description": "How far below the top of the screen the command palette opens."
+            },
+            {
+              "name": "--pm-command-list-height",
+              "syntax": "<length>",
+              "default": "var(--pm-listbox-max, 22rem) | 60dvh",
+              "description": "How tall the palette's results grow before they scroll (60dvh on a phone)."
+            },
+            {
+              "name": "--pm-command-image-radius",
+              "syntax": "<length-percentage>",
+              "default": "50%",
+              "description": "The corner of a result's picture (a circle by default)."
+            },
+            {
+              "name": "--pm-listbox-max",
+              "syntax": "<length>",
+              "default": "18rem | 20rem | 16rem | 22rem",
+              "description": "How tall a list of options grows before it scrolls (each kind of list has its own default)."
+            }
+          ]
         },
         {
           "kind": "class",
@@ -26967,7 +27217,8 @@
           "tagName": "pm-command-item",
           "customElement": true,
           "events": [],
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -27005,12 +27256,6 @@
           "kind": "class",
           "description": "Compare: two pictures in one frame with a handle to drag between them, for before and after, old and new.\n\nPut the first picture in the `before` slot and the second in `after`; give both the same size. Drag anywhere on\nthe picture, or use the arrow keys (the handle is a slider: Home and End jump to either side).",
           "name": "PmCompare",
-          "cssProperties": [
-            {
-              "description": "Corner radius of the frame.",
-              "name": "--pm-compare-radius"
-            }
-          ],
           "cssParts": [
             {
               "name": "base",
@@ -27482,7 +27727,15 @@
             "module": "/src/base"
           },
           "tagName": "pm-compare",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-compare-radius",
+              "syntax": "<length>",
+              "default": "min(var(--pm-radius-surface), var(--pm-space-12))",
+              "description": "The corner of a before-and-after comparison."
+            }
+          ]
         }
       ],
       "exports": [
@@ -27721,7 +27974,8 @@
           },
           "tagName": "pm-context-menu",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -28429,7 +28683,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-cookie-consent",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -29003,7 +29258,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -29502,7 +29758,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -32487,7 +32744,27 @@
             "module": "/src/base"
           },
           "tagName": "pm-data-table",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-chevron",
+              "syntax": "<image>",
+              "default": "var(--_chevron)",
+              "description": "The arrow of a select and of a summary (an image used as a mask)."
+            },
+            {
+              "name": "--pm-data-table-max-height",
+              "syntax": "*",
+              "default": "none",
+              "description": "How tall a data table grows before it scrolls (none: as tall as its rows)."
+            },
+            {
+              "name": "--pm-dt-detail-width",
+              "syntax": "<length>",
+              "default": "100cqi",
+              "description": "The width of a row's detail panel."
+            }
+          ]
         }
       ],
       "exports": [
@@ -34319,7 +34596,8 @@
               "name": "trigger",
               "description": "The button that opens the panel."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -34748,6 +35026,20 @@
               "name": "base",
               "description": "The outer box of the element."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-dl-columns",
+              "syntax": "<integer>",
+              "default": "1",
+              "description": "How many columns of pairs a description list takes."
+            },
+            {
+              "name": "--pm-dl-label",
+              "syntax": "<length>",
+              "default": "11rem",
+              "description": "The width of the labels of a description list."
+            }
           ]
         },
         {
@@ -35115,7 +35407,8 @@
               "name": "value",
               "description": "The value."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -35147,20 +35440,58 @@
           "name": "PmDialog",
           "cssProperties": [
             {
-              "description": "Colour over the page behind it (default the theme's overlay; `transparent` keeps the page clear).",
-              "name": "--pm-dialog-backdrop"
+              "name": "--pm-dialog-width",
+              "syntax": "<length>",
+              "default": "32rem",
+              "description": "A dialog's width (sizes sm and lg are 0.75 and 1.5 times it)."
             },
             {
-              "description": "Filter on the page behind it (default a small blur; `none` keeps it sharp). Three regions: the header (`heading`, `description` and the close button), the body and the `footer`. When the content is taller than the dialog the body scrolls; the header and the footer stay where they are.",
-              "name": "--pm-dialog-backdrop-filter"
+              "name": "--pm-dialog-backdrop",
+              "syntax": "<color>",
+              "default": "var(--pm-color-overlay)",
+              "description": "The colour over the page behind it (`transparent` keeps the page clear)."
             },
             {
-              "description": "Its open and close duration (default the motion scale's).",
-              "name": "--pm-transition-duration"
+              "name": "--pm-dialog-backdrop-filter",
+              "syntax": "*",
+              "default": "blur(var(--pm-blur-sm))",
+              "description": "The filter on the page behind it (a backdrop-filter value; `none` keeps the page sharp)."
             },
             {
-              "description": "Its open and close easing.",
-              "name": "--pm-transition-easing"
+              "name": "--pm-sheet-top",
+              "syntax": "<length>",
+              "default": "1.75rem",
+              "description": "The room a sheet leaves at the top of the screen."
+            },
+            {
+              "name": "--pm-transition-duration",
+              "syntax": "<time>",
+              "default": "var(--_t-fade) | var(--_t-span)",
+              "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+            },
+            {
+              "name": "--pm-exit-duration",
+              "syntax": "<time>",
+              "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+              "description": "How long a part takes to leave; as it entered when not set."
+            },
+            {
+              "name": "--pm-exit-easing",
+              "syntax": "*",
+              "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+              "description": "The easing a part leaves with."
+            },
+            {
+              "name": "--pm-exit-distance",
+              "syntax": "<length>",
+              "default": "var(--pm-enter-distance, 0.5rem)",
+              "description": "How far a part moves as it leaves; as far as it came when not set."
+            },
+            {
+              "name": "--pm-exit-scale",
+              "syntax": "<number>",
+              "default": "var(--pm-enter-scale, 0.95)",
+              "description": "The scale a part shrinks to as it leaves."
             },
             {
               "description": "How far it travels as it enters (slides); `--pm-exit-distance` as it leaves.",
@@ -36354,6 +36685,14 @@
               "name": "base",
               "description": "The outer box of the element."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-divider-space",
+              "syntax": "<length>",
+              "default": "var(--pm-space-4) | var(--pm-space-3)",
+              "description": "The space on each side of a divider (less for a vertical one)."
+            }
           ]
         }
       ],
@@ -36376,64 +36715,6 @@
           "kind": "class",
           "description": "Side sheet / drawer (a modal dialog anchored to an edge). `side=\"bottom\"` is a bottom sheet with a grab handle\nthat can be swiped down to close on touch screens.\n\n`size` sets the width of a start or end drawer: `sm` (20rem), `md` (24rem, the default, or `--pm-drawer-size`), `lg`\n(32rem) or `full` (the screen); a top or bottom drawer is as wide as the screen, and `full` makes it as tall too.\nWith native mobile on (`mobile` here or on an ancestor, or `setMobile(true)`), a phone shows every drawer the way\n`mobile-variant` says: a bottom sheet (`sheet`, the default), the whole screen (`fullscreen`) or a dialog in the\nmiddle (`center`). `mobile=\"false\"` keeps it at its side.",
           "name": "PmDrawer",
-          "cssProperties": [
-            {
-              "description": "Width of a start or end drawer without `size` (default 24rem).",
-              "name": "--pm-drawer-size"
-            },
-            {
-              "description": "Tallest a top or bottom drawer grows (default 85dvh); below that it is as tall as its content.",
-              "name": "--pm-drawer-max-size"
-            },
-            {
-              "description": "Colour over the page behind it (default the theme's overlay; `transparent` keeps the page clear).",
-              "name": "--pm-dialog-backdrop",
-              "inheritedFrom": {
-                "name": "PmDialog",
-                "module": "src/components/dialog.ts"
-              }
-            },
-            {
-              "description": "Filter on the page behind it (default a small blur; `none` keeps it sharp).",
-              "name": "--pm-dialog-backdrop-filter",
-              "inheritedFrom": {
-                "name": "PmDialog",
-                "module": "src/components/dialog.ts"
-              }
-            },
-            {
-              "description": "Its open and close duration (default the motion scale's).",
-              "name": "--pm-transition-duration",
-              "inheritedFrom": {
-                "name": "PmDialog",
-                "module": "src/components/dialog.ts"
-              }
-            },
-            {
-              "description": "Its open and close easing.",
-              "name": "--pm-transition-easing",
-              "inheritedFrom": {
-                "name": "PmDialog",
-                "module": "src/components/dialog.ts"
-              }
-            },
-            {
-              "description": "How far it travels as it enters (slides); `--pm-exit-distance` as it leaves.",
-              "name": "--pm-enter-distance",
-              "inheritedFrom": {
-                "name": "PmDialog",
-                "module": "src/components/dialog.ts"
-              }
-            },
-            {
-              "description": "The scale it enters from (`scale`); `--pm-exit-scale` the one it leaves to.",
-              "name": "--pm-enter-scale",
-              "inheritedFrom": {
-                "name": "PmDialog",
-                "module": "src/components/dialog.ts"
-              }
-            }
-          ],
           "members": [
             {
               "kind": "field",
@@ -37420,6 +37701,72 @@
               "description": "The heading."
             }
           ],
+          "cssProperties": [
+            {
+              "name": "--pm-drawer-size",
+              "syntax": "<length>",
+              "default": "24rem",
+              "description": "The width of a drawer from the start or end that has no `size`."
+            },
+            {
+              "name": "--pm-drawer-max-size",
+              "syntax": "<length>",
+              "default": "85dvh",
+              "description": "The tallest a drawer from the top or bottom grows; below that it is as tall as its content."
+            },
+            {
+              "name": "--pm-transition-duration",
+              "syntax": "<time>",
+              "default": "var(--_t-fade) | var(--_t-span)",
+              "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+            },
+            {
+              "name": "--pm-transition-easing",
+              "syntax": "*",
+              "default": "var(--pm-ease-standard) | var(--pm-ease-emphasized, var(--pm-ease-decelerate)) | var(--pm-ease-decelerate) | var(--pm-ease-spring) | var(--pm-ease-accelerate)",
+              "description": "The easing a part enters with (an easing function)."
+            },
+            {
+              "name": "--pm-exit-duration",
+              "syntax": "<time>",
+              "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+              "description": "How long a part takes to leave; as it entered when not set."
+            },
+            {
+              "name": "--pm-exit-easing",
+              "syntax": "*",
+              "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+              "description": "The easing a part leaves with."
+            },
+            {
+              "name": "--pm-exit-distance",
+              "syntax": "<length>",
+              "default": "var(--pm-enter-distance, 0.5rem)",
+              "description": "How far a part moves as it leaves; as far as it came when not set."
+            },
+            {
+              "name": "--pm-exit-scale",
+              "syntax": "<number>",
+              "default": "var(--pm-enter-scale, 0.95)",
+              "description": "The scale a part shrinks to as it leaves."
+            },
+            {
+              "description": "How far it travels as it enters (slides); `--pm-exit-distance` as it leaves.",
+              "name": "--pm-enter-distance",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "description": "The scale it enters from (`scale`); `--pm-exit-scale` the one it leaves to.",
+              "name": "--pm-enter-scale",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            }
+          ],
           "events": [
             {
               "name": "pm-open",
@@ -38230,7 +38577,21 @@
           },
           "tagName": "pm-editor",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--pm-editor-min",
+              "syntax": "<length>",
+              "default": "8rem",
+              "description": "The least height of a text editor."
+            },
+            {
+              "name": "--pm-editor-max",
+              "syntax": "<length>",
+              "default": "24rem",
+              "description": "How tall a text editor grows before it scrolls."
+            }
+          ]
         }
       ],
       "exports": [
@@ -38705,7 +39066,8 @@
               "name": "icon",
               "description": "The box around the icon."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -39345,7 +39707,15 @@
             "module": "/src/base"
           },
           "tagName": "pm-fab",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-bottom-inset",
+              "syntax": "<length>",
+              "default": "0px | 4.5rem | 4.75rem",
+              "description": "The height of a bar fixed to the bottom of the screen (a tab bar publishes it), so floating parts stay above it; a tab bar's own height when one is shown and has not published it."
+            }
+          ]
         }
       ],
       "exports": [
@@ -41567,7 +41937,15 @@
             "module": "/src/components/field-element"
           },
           "tagName": "pm-file-upload",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-crop-width",
+              "syntax": "<length>",
+              "default": "32rem",
+              "description": "The width of the dialog that crops a picture."
+            }
+          ]
         }
       ],
       "exports": [
@@ -42146,7 +42524,15 @@
             "module": "/src/base"
           },
           "tagName": "pm-filter-bar",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-filter-min",
+              "syntax": "<length>",
+              "default": "26rem",
+              "description": "The width under which a filter bar folds its filters away."
+            }
+          ]
         }
       ],
       "exports": [
@@ -43542,7 +43928,8 @@
           },
           "tagName": "pm-form",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -44104,7 +44491,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -44592,7 +44980,8 @@
           },
           "tagName": "pm-icon",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -45220,7 +45609,21 @@
             "module": "/src/base"
           },
           "tagName": "pm-image",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-image-fit",
+              "syntax": "*",
+              "default": "cover",
+              "description": "How a picture fills its frame (an object-fit value)."
+            },
+            {
+              "name": "--pm-ratio",
+              "syntax": "*",
+              "default": "16 / 9 | auto",
+              "description": "The shape of a frame (an aspect-ratio value)."
+            }
+          ]
         }
       ],
       "exports": [
@@ -45851,7 +46254,8 @@
           },
           "tagName": "pm-indicator",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -46517,7 +46921,15 @@
             "module": "/src/base"
           },
           "tagName": "pm-inline-edit",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-inline-edit-width",
+              "syntax": "<length>",
+              "default": "16rem",
+              "description": "The width of the field an inline edit opens."
+            }
+          ]
         }
       ],
       "exports": [
@@ -48218,7 +48630,15 @@
             "module": "/src/components/form-control"
           },
           "tagName": "pm-input",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-corner-control",
+              "syntax": "*",
+              "default": "round",
+              "description": "The older name of --pm-corner-shape, for these controls. Read until 0.18."
+            }
+          ]
         },
         {
           "kind": "function",
@@ -48298,16 +48718,6 @@
           "kind": "class",
           "description": "Kanban board: columns of cards that people move between stages, for a sales pipeline, tasks or hiring.\n\nGive it `columns` and `items`; it draws the cards, so it works the same in every framework. Drag a card with the\nmouse, or press and hold it on a touch screen. Without a drag: press the card's button, then the column or the card\nwhose place it takes. With the keyboard: Space picks a card up, the arrow keys move it\nwithin and between columns, Space drops it and Escape puts it back; every step is announced. Enter or a click\nopens a card (`pm-select`). A move fires `pm-move` first: call `preventDefault()` to refuse it (then nothing\nchanges), otherwise the board reorders itself and `detail.items` is the new list to save. Until then `items` stays\nas it is, and new `items` may come at any time: a card that is held stays held.",
           "name": "PmKanban",
-          "cssProperties": [
-            {
-              "description": "Smallest width of a column (default 17rem).",
-              "name": "--pm-kanban-column"
-            },
-            {
-              "description": "Greatest height of a column's list; longer lists scroll.",
-              "name": "--pm-kanban-height"
-            }
-          ],
           "cssParts": [
             {
               "name": "base",
@@ -49188,7 +49598,27 @@
             "module": "/src/base"
           },
           "tagName": "pm-kanban",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-kanban-column",
+              "syntax": "<length>",
+              "default": "17rem",
+              "description": "A board column's width before the columns share what room is left."
+            },
+            {
+              "name": "--pm-kanban-column-max",
+              "syntax": "<length>",
+              "default": "24rem",
+              "description": "The widest a board column gets."
+            },
+            {
+              "name": "--pm-kanban-height",
+              "syntax": "*",
+              "default": "none",
+              "description": "How tall a column's list of cards grows before it scrolls (none: as tall as its cards)."
+            }
+          ]
         },
         {
           "kind": "variable",
@@ -49567,7 +49997,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -49981,7 +50412,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -50708,7 +51140,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-list-item",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -50738,20 +51171,6 @@
           "kind": "class",
           "description": "Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker.\n\nPut the items in it. To loop without a gap the element adds copies of them after your own (marked\n`data-pm-copy`, hidden from assistive technology and from the keyboard); your items are not moved or changed.\nLinks and buttons work wherever they are pressed: your own items stand in for the copy the pointer is on.\nIt waits offscreen and in hidden tabs. By default it also pauses on hover and while focus is inside.\nA \"Pause\" button appears on keyboard focus.\nWith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it does not move: the items become a\nrow the reader scrolls. A sideways marquee is as wide as its container (its items never widen a grid or flex\nparent); `vertical` needs a height: set `--pm-marquee-size`.",
           "name": "PmMarquee",
-          "cssProperties": [
-            {
-              "description": "Space between items.",
-              "name": "--pm-marquee-gap"
-            },
-            {
-              "description": "Height of a vertical marquee.",
-              "name": "--pm-marquee-size"
-            },
-            {
-              "description": "Width of the faded edges with `fade` (default 10%).",
-              "name": "--pm-marquee-fade"
-            }
-          ],
           "cssParts": [
             {
               "name": "base",
@@ -51438,7 +51857,39 @@
           },
           "tagName": "pm-marquee",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": [
+            {
+              "name": "--pm-marquee-duration",
+              "syntax": "<time>",
+              "default": "30s",
+              "description": "How long one pass of a marquee takes."
+            },
+            {
+              "name": "--pm-marquee-gap",
+              "syntax": "<length>",
+              "default": "var(--pm-space-8)",
+              "description": "The space between the items of a marquee."
+            },
+            {
+              "name": "--pm-marquee-size",
+              "syntax": "<length>",
+              "default": "16rem",
+              "description": "The height of a vertical marquee."
+            },
+            {
+              "name": "--pm-marquee-fade",
+              "syntax": "<percentage>",
+              "default": "10%",
+              "description": "How far the fade at each end reaches, as a share of the width."
+            },
+            {
+              "name": "--pm-marquee-room",
+              "syntax": "<length>",
+              "default": "max(var(--pm-space-4), var(--pm-sf-room, 0px))",
+              "description": "The room above and below the items."
+            }
+          ]
         }
       ],
       "exports": [
@@ -51658,7 +52109,39 @@
           },
           "tagName": "pm-menu",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--pm-transition-duration",
+              "syntax": "<time>",
+              "default": "var(--_t-fade) | var(--_t-span)",
+              "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+            },
+            {
+              "name": "--pm-exit-duration",
+              "syntax": "<time>",
+              "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+              "description": "How long a part takes to leave; as it entered when not set."
+            },
+            {
+              "name": "--pm-exit-easing",
+              "syntax": "*",
+              "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+              "description": "The easing a part leaves with."
+            },
+            {
+              "name": "--pm-exit-distance",
+              "syntax": "<length>",
+              "default": "var(--pm-enter-distance, 0.5rem)",
+              "description": "How far a part moves as it leaves; as far as it came when not set."
+            },
+            {
+              "name": "--pm-exit-scale",
+              "syntax": "<number>",
+              "default": "var(--pm-enter-scale, 0.95)",
+              "description": "The scale a part shrinks to as it leaves."
+            }
+          ]
         }
       ],
       "exports": [
@@ -51809,7 +52292,8 @@
           "tagName": "pm-menubar",
           "customElement": true,
           "events": [],
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -52388,7 +52872,15 @@
           },
           "tagName": "pm-meter",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": [
+            {
+              "name": "--pm-value",
+              "syntax": "<length-percentage>",
+              "default": "50% | 0",
+              "description": "Where a slider's thumb or a meter's fill is (the element writes it from its value)."
+            }
+          ]
         }
       ],
       "exports": [
@@ -53099,7 +53591,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-nav-filter",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -53787,7 +54280,8 @@
           },
           "tagName": "pm-nav",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -54152,7 +54646,8 @@
               "name": "heading",
               "description": "The heading."
             }
-          ]
+          ],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -54802,7 +55297,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-nav-item",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -55467,7 +55963,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-notification-center",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -56919,7 +57416,8 @@
               },
               "description": "When the value is committed."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -57621,7 +58119,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-pagination",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -59212,7 +59711,8 @@
             "module": "/src/components/form-control"
           },
           "tagName": "pm-phone-input",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -60785,7 +61285,8 @@
             "module": "/src/components/form-control"
           },
           "tagName": "pm-pin-input",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -61006,7 +61507,39 @@
           },
           "tagName": "pm-popover",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--pm-transition-duration",
+              "syntax": "<time>",
+              "default": "var(--_t-fade) | var(--_t-span)",
+              "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+            },
+            {
+              "name": "--pm-exit-duration",
+              "syntax": "<time>",
+              "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+              "description": "How long a part takes to leave; as it entered when not set."
+            },
+            {
+              "name": "--pm-exit-easing",
+              "syntax": "*",
+              "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+              "description": "The easing a part leaves with."
+            },
+            {
+              "name": "--pm-exit-distance",
+              "syntax": "<length>",
+              "default": "var(--pm-enter-distance, 0.5rem)",
+              "description": "How far a part moves as it leaves; as far as it came when not set."
+            },
+            {
+              "name": "--pm-exit-scale",
+              "syntax": "<number>",
+              "default": "var(--pm-enter-scale, 0.95)",
+              "description": "The scale a part shrinks to as it leaves."
+            }
+          ]
         }
       ],
       "exports": [
@@ -61485,7 +62018,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -62022,7 +62556,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-pull-refresh",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -62499,7 +63034,21 @@
           },
           "tagName": "pm-qr-code",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": [
+            {
+              "name": "--pm-qr-fg",
+              "syntax": "<color>",
+              "default": "#000",
+              "description": "The colour of a QR code's dots (dark on light reads best)."
+            },
+            {
+              "name": "--pm-qr-bg",
+              "syntax": "<color>",
+              "default": "#fff",
+              "description": "The colour behind a QR code's dots."
+            }
+          ]
         }
       ],
       "exports": [
@@ -63837,7 +64386,8 @@
               "name": "label",
               "description": "The label."
             }
-          ]
+          ],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -63880,7 +64430,15 @@
           "tagName": "pm-radio",
           "customElement": true,
           "events": [],
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--pm-check-size",
+              "syntax": "<length>",
+              "default": "1.125rem",
+              "description": "The size of a checkbox or radio (sizes scale it)."
+            }
+          ]
         }
       ],
       "exports": [
@@ -65024,7 +65582,15 @@
             "module": "/src/components/field-element"
           },
           "tagName": "pm-range-slider",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-slider-thumb",
+              "syntax": "<length>",
+              "default": "1.125rem",
+              "description": "The size of a slider's thumbs (sizes scale it)."
+            }
+          ]
         }
       ],
       "exports": [
@@ -66075,7 +66641,15 @@
             "module": "/src/components/field-element"
           },
           "tagName": "pm-rating",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-rating-color",
+              "syntax": "<color>",
+              "default": "var(--pm-color-warning-mark, var(--pm-color-warning-text))",
+              "description": "The colour of a filled star."
+            }
+          ]
         }
       ],
       "exports": [
@@ -66599,7 +67173,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -67091,7 +67666,8 @@
           },
           "tagName": "pm-result",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -68009,7 +68585,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-scheduler",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -68047,20 +68624,6 @@
           "kind": "class",
           "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the end is in view (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).\n\nA row that swipes: `orientation=\"horizontal\"` keeps what is inside on one row (a wrapping row of chips, tabs or\ncards stays one) that the reader swipes or scrolls; `arrows` adds a button at each side while more is hidden past\nit, which moves the row by most of its width. `when` is a media query for when it is a scroll area at all\n(`when=\"(width < 40rem)\"`: a row that swipes on a phone and lays out as usual on a wider screen). Without `when`,\nand with the phone width Prismora's layouts use (`(width < 40rem)`), it is a row before its script runs, so nothing\nmoves when it starts; another query lays the row out once the script has read it.",
           "name": "PmScrollArea",
-          "cssProperties": [
-            {
-              "description": "Highest the box grows before it scrolls (default 20rem).",
-              "name": "--pm-scroll-height"
-            },
-            {
-              "description": "Length of an edge fade (default 1.5rem).",
-              "name": "--pm-scroll-fade"
-            },
-            {
-              "description": "Depth of an edge shadow (default 0.75rem).",
-              "name": "--pm-scroll-shadow"
-            }
-          ],
           "cssParts": [
             {
               "name": "arrow",
@@ -68693,7 +69256,27 @@
             "module": "/src/base"
           },
           "tagName": "pm-scroll-area",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": [
+            {
+              "name": "--pm-scroll-height",
+              "syntax": "<length>",
+              "default": "20rem",
+              "description": "How tall the box grows before it scrolls."
+            },
+            {
+              "name": "--pm-scroll-fade",
+              "syntax": "<length>",
+              "default": "1.5rem",
+              "description": "How far the fade at a scrolled edge reaches."
+            },
+            {
+              "name": "--pm-scroll-shadow",
+              "syntax": "<length>",
+              "default": "0.75rem",
+              "description": "How far the shadow at a scrolled edge reaches."
+            }
+          ]
         }
       ],
       "exports": [
@@ -69775,7 +70358,8 @@
               "name": "scroll-button",
               "description": "The arrow at each end of a row that is too long."
             }
-          ]
+          ],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -70198,7 +70782,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -71831,6 +72416,62 @@
               "name": "popup",
               "description": "The panel that opens."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-corner-control",
+              "syntax": "*",
+              "default": "round",
+              "description": "The older name of --pm-corner-shape, for these controls. Read until 0.18."
+            },
+            {
+              "name": "--pm-transition-duration",
+              "syntax": "<time>",
+              "default": "var(--_t-fade) | var(--_t-span)",
+              "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+            },
+            {
+              "name": "--pm-transition-origin",
+              "syntax": "*",
+              "default": "var(--_t-origin, center) | var(--_t-origin, top)",
+              "description": "Where a part grows from as it enters (a transform-origin value)."
+            },
+            {
+              "name": "--pm-exit-duration",
+              "syntax": "<time>",
+              "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+              "description": "How long a part takes to leave; as it entered when not set."
+            },
+            {
+              "name": "--pm-exit-easing",
+              "syntax": "*",
+              "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+              "description": "The easing a part leaves with."
+            },
+            {
+              "name": "--pm-exit-distance",
+              "syntax": "<length>",
+              "default": "var(--pm-enter-distance, 0.5rem)",
+              "description": "How far a part moves as it leaves; as far as it came when not set."
+            },
+            {
+              "name": "--pm-exit-scale",
+              "syntax": "<number>",
+              "default": "var(--pm-enter-scale, 0.95)",
+              "description": "The scale a part shrinks to as it leaves."
+            },
+            {
+              "name": "--pm-chevron",
+              "syntax": "<image>",
+              "default": "var(--_chevron)",
+              "description": "The arrow of a select and of a summary (an image used as a mask)."
+            },
+            {
+              "name": "--pm-listbox-max",
+              "syntax": "<length>",
+              "default": "18rem | 20rem | 16rem | 22rem",
+              "description": "How tall a list of options grows before it scrolls (each kind of list has its own default)."
+            }
           ]
         }
       ],
@@ -72392,7 +73033,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-share-button",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         },
         {
           "kind": "variable",
@@ -73606,7 +74248,8 @@
             "module": "/src/components/field-element"
           },
           "tagName": "pm-signature",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -74027,7 +74670,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -75477,6 +76121,20 @@
               },
               "description": "When the value is committed."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-slider-thumb",
+              "syntax": "<length>",
+              "default": "1.125rem",
+              "description": "The size of a slider's thumbs (sizes scale it)."
+            },
+            {
+              "name": "--pm-value",
+              "syntax": "<length-percentage>",
+              "default": "50% | 0",
+              "description": "Where a slider's thumb or a meter's fill is (the element writes it from its value)."
+            }
           ]
         }
       ],
@@ -75763,7 +76421,8 @@
           },
           "tagName": "pm-sortable",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -76168,6 +76827,20 @@
               "name": "base",
               "description": "The outer box of the element."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-sparkline-width",
+              "syntax": "<length>",
+              "default": "6rem",
+              "description": "A sparkline's width."
+            },
+            {
+              "name": "--pm-sparkline-height",
+              "syntax": "<length>",
+              "default": "1.75rem",
+              "description": "A sparkline's height."
+            }
           ]
         }
       ],
@@ -76553,7 +77226,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -77157,7 +77831,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-splitter",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -77691,7 +78366,8 @@
           },
           "tagName": "pm-stat",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -78106,7 +78782,8 @@
           },
           "tagName": "pm-status",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -78630,7 +79307,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -79128,7 +79806,8 @@
           },
           "tagName": "pm-step",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -80483,6 +81162,20 @@
               "name": "label",
               "description": "The label."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-switch-width",
+              "syntax": "<length>",
+              "default": "2.5rem",
+              "description": "A switch's width (sizes scale it)."
+            },
+            {
+              "name": "--pm-switch-height",
+              "syntax": "<length>",
+              "default": "1.4rem",
+              "description": "A switch's height (sizes scale it)."
+            }
           ]
         }
       ],
@@ -81154,6 +81847,20 @@
             {
               "name": "scroll",
               "description": "The part that scrolls."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-data-table-max-height",
+              "syntax": "*",
+              "default": "none",
+              "description": "How tall a data table grows before it scrolls (none: as tall as its rows)."
+            },
+            {
+              "name": "--pm-table-max-height",
+              "syntax": "*",
+              "default": "var(--pm-data-table-max-height, none)",
+              "description": "How tall a table grows before it scrolls."
             }
           ]
         }
@@ -81945,7 +82652,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-tabs",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -82052,7 +82760,8 @@
           },
           "tagName": "pm-tab",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -82071,7 +82780,8 @@
           "tagName": "pm-tab-panel",
           "customElement": true,
           "events": [],
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -82643,7 +83353,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-tag",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -84031,7 +84742,8 @@
               },
               "description": "When the value is committed."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -84620,7 +85332,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-theme-settings",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -85219,7 +85932,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -86867,7 +87581,8 @@
               "name": "trigger",
               "description": "The button that opens the panel."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -87246,7 +87961,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -87672,7 +88388,8 @@
           },
           "tagName": "pm-timeline-item",
           "customElement": true,
-          "events": []
+          "events": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -87790,7 +88507,8 @@
           "tagName": "pm-toaster",
           "customElement": true,
           "events": [],
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -88426,7 +89144,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-toc",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -89476,7 +90195,8 @@
               "name": "hint",
               "description": "The help text under the control."
             }
-          ]
+          ],
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -89971,7 +90691,8 @@
               "name": "base",
               "description": "The outer box of the element."
             }
-          ]
+          ],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -90136,7 +90857,8 @@
           "tagName": "pm-toolbar",
           "customElement": true,
           "events": [],
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -90317,7 +91039,39 @@
           },
           "tagName": "pm-tooltip",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--pm-transition-duration",
+              "syntax": "<time>",
+              "default": "var(--_t-fade) | var(--_t-span)",
+              "description": "How long a part takes to enter (a fade by default, a move for a part that travels)."
+            },
+            {
+              "name": "--pm-exit-duration",
+              "syntax": "<time>",
+              "default": "var(--pm-transition-duration, var(--_t-fade)) | var(--pm-transition-duration, var(--_t-span))",
+              "description": "How long a part takes to leave; as it entered when not set."
+            },
+            {
+              "name": "--pm-exit-easing",
+              "syntax": "*",
+              "default": "var(--pm-transition-easing, var(--pm-ease-accelerate)) | var(--pm-transition-easing, var(--pm-ease-standard))",
+              "description": "The easing a part leaves with."
+            },
+            {
+              "name": "--pm-exit-distance",
+              "syntax": "<length>",
+              "default": "var(--pm-enter-distance, 0.5rem)",
+              "description": "How far a part moves as it leaves; as far as it came when not set."
+            },
+            {
+              "name": "--pm-exit-scale",
+              "syntax": "<number>",
+              "default": "var(--pm-enter-scale, 0.95)",
+              "description": "The scale a part shrinks to as it leaves."
+            }
+          ]
         }
       ],
       "exports": [
@@ -90603,7 +91357,8 @@
           },
           "tagName": "pm-tour",
           "customElement": true,
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -91858,7 +92613,8 @@
             "module": "/src/components/field-element"
           },
           "tagName": "pm-transfer",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -93420,6 +94176,14 @@
               "name": "popup",
               "description": "The panel that opens."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-dash-mask",
+              "syntax": "<image>",
+              "default": "var(--_dash-mask)",
+              "description": "The dash drawn in a box that is partly checked."
+            }
           ]
         }
       ],
@@ -94287,6 +95051,14 @@
               "name": "base",
               "description": "The outer box of the element."
             }
+          ],
+          "cssProperties": [
+            {
+              "name": "--pm-tree-indent",
+              "syntax": "<length>",
+              "default": "1.25rem",
+              "description": "How far each level of a tree is indented."
+            }
           ]
         },
         {
@@ -94994,7 +95766,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-tree-item",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -95652,7 +96425,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-typewriter",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -96288,7 +97062,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-virtual-list",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -96993,7 +97768,8 @@
             "module": "/src/base"
           },
           "tagName": "pm-wizard",
-          "customElement": true
+          "customElement": true,
+          "cssProperties": []
         },
         {
           "kind": "class",
@@ -97363,7 +98139,8 @@
           "tagName": "pm-wizard-step",
           "customElement": true,
           "events": [],
-          "cssParts": []
+          "cssParts": [],
+          "cssProperties": []
         }
       ],
       "exports": [
@@ -97403,8 +98180,10 @@
           "name": "PmZoom",
           "cssProperties": [
             {
-              "description": "Background of the view (default transparent).",
-              "name": "--pm-zoom-bg"
+              "name": "--pm-zoom-bg",
+              "syntax": "<color>",
+              "default": "transparent",
+              "description": "The colour behind a zoomed picture."
             },
             {
               "description": "Corner radius of the view.",
