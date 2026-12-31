@@ -484,10 +484,10 @@ export function surfacesCss(ownSurface: readonly string[] = [], nested = false):
   }
   // A style control set where a surface is set (or above it) changes the shadows there: they are worked out again.
   const shadows = `[data-surface], :root[data-surface] {\n  ${[...shadowColorDeclarations(), ...shadowDeclarations()].join('\n  ')}\n}`;
-  return `${shadows}\n${blocks.join('\n')}`;
+  return `${shadows}\n${blocks.join('\n')}\n${everySurfaceCss()}`;
 }
 
-/** What holds on every surface: the light behind glass, and what people asked their system for. After all of them. */
+/** What holds on every surface: the light behind glass, and what people asked their system for. `surfacesCss()` ends with it. */
 export function everySurfaceCss(): string {
   // It wins wherever a surface or a theme is declared: the id that no element has only lifts these rules above every
   // selector before them.

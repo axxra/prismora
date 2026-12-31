@@ -9,6 +9,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `css/base-classes.css`: the base for a page whose markup is classes alone, 2.7 KB instead of the 9.2 of `base.css` (Brotli). It leaves out the room that elements take before their script has run. `css/base-elements.css` is that part by itself, for the pages that have elements. `base.css` is both, as before.
 - `prismora theme build --no-switches` and `buildThemeCss(config, { switches: false })`: a theme for a site that keeps one look, without the rules for `data-surface`, `data-radius`, `data-density`, `data-motion`, `data-font` and `data-current-mark`. 5.2 KB instead of 7.3. What people ask their system for (less motion, more contrast, less transparency) stays. `prismora.json` keeps the choice, and `prismora doctor` names markup that would need the rules.
 
+### Fixed
+- `prismora doctor` and `init` know `css/base.css` as the styles of a project. They reported a project that loads it, as the guide says, as not set up.
+- `prismora doctor` names `css/layout.css` or `css/typography.css` when a page uses their classes (`.pm-stack`, `.pm-lead`) and loads a base without them.
+
 ## 0.24.0 (2026-12-31)
 
 ### Added

@@ -13,7 +13,7 @@ import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, 
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
 import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations, currentWidthDeclarations } from './current';
 import { commentText, themeAttribute } from './names';
-import { SURFACES, type Surface, shadowColorDeclarations, surfaceDeclarations, everySurfaceCss, surfacesCss } from './surfaces';
+import { SURFACES, type Surface, shadowColorDeclarations, everySurfaceCss, surfaceDeclarations, surfacesCss } from './surfaces';
 import { entryOf, keysOf } from '../tables';
 import { isRecord } from '../utils/validate';
 import { colorOf, isNumber, parseThemeConfig } from './validate';
@@ -240,7 +240,7 @@ function themeParts(input: ThemeConfig, { includeSurfaces = true, switches = tru
   if (selector === ':root') after.push(scriptsCss());
   if (includeSurfaces) {
     const fixed = named.filter((t) => t.hasSurface).map((t) => t.name);
-    if (switches) after.push(`${surfacesCss(fixed, named.length > fixed.length)}\n${everySurfaceCss()}`, presetAttributesCss());
+    if (switches) after.push(surfacesCss(fixed, named.length > fixed.length), presetAttributesCss());
     else after.push(everySurfaceCss(), REDUCED_MOTION);
   }
   after.push(forcedColorsCss(), printCss(selector));
