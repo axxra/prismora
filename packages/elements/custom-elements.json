@@ -25999,6 +25999,12 @@
             },
             {
               "kind": "method",
+              "name": "#anew",
+              "privacy": "private",
+              "description": "What was typed and found the last time is gone."
+            },
+            {
+              "kind": "method",
               "name": "#ask",
               "privacy": "private",
               "parameters": [

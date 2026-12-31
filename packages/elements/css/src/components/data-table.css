@@ -265,7 +265,8 @@
     position: fixed;
     inset: auto;
     min-inline-size: min(12rem, 100vw - 1rem);
-    max-block-size: min(24rem, var(--_room, 80dvh));
+    /* As high as the room beside its button lets it: a menu that hides its last action is only for a small screen. */
+    max-block-size: var(--_room, 80dvh);
     overflow: auto;
     padding: var(--pm-space-1);
     & :where(hr) { margin: var(--pm-space-1) 0; border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }

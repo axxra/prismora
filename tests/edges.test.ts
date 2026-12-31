@@ -12,6 +12,7 @@ import { CATALOG } from '../packages/elements/src/catalog';
 import { PARAMS } from '../packages/elements/src/theme/params';
 import { DEMOS, openLooks, ring } from './looks';
 import { launch, serve, settle } from './serve';
+import { PIECES, TEMPLATES, dress, lots, together } from './states';
 
 setDefaultTimeout(120_000);
 let browser: Browser;
@@ -284,6 +285,73 @@ describe('edge cases', () => {
     })).toEqual({ wide: 320, rows: 2, starts: [0], few: [[0, 32, 64], 104], fits: [0, 32, 64, 104] });
     await page.context().close();
   }, 60_000);
+
+  test('no avatar of a stack covers the initials of the one before it, in any size and either direction', async () => {
+    const people = ['Grace Hopper', 'Ada Lovelace', 'Olga Quist', 'Nora Hall', 'Max West'].map((name) => `<pm-avatar name="${name}"></pm-avatar>`).join('');
+    const group = (size: string) => `<pm-avatar-group size="${size}" max="4">${people}</pm-avatar-group>
+      <span class="pm-avatar-group">${['GH', 'AL', 'OQ', 'NH'].map((of) => `<span class="pm-avatar" data-size="${size}"><span>${of}</span></span>`).join('')}</span>`;
+    const all = ['xs', 'sm', 'md', 'lg', 'xl'].map((size) => `<p>${group(size)}</p>`).join('');
+    const { page } = await openLooks(browser, server.port, `<div>${all}</div><div dir="rtl">${all}</div>`);
+    const seen = await page.evaluate(() => [...document.querySelectorAll('pm-avatar-group, .pm-avatar-group')].flatMap((group) => {
+      const shown = [...group.children, ...group.shadowRoot?.querySelectorAll('[part="overflow"]') ?? []].filter((el) => el.checkVisibility());
+      const text = (el: Element) => (el.shadowRoot ?? el).querySelector('span > span')?.getBoundingClientRect() ?? el.getBoundingClientRect();
+      return shown.slice(0, -1).map((el, i) => {
+        const [own, next] = [text(el), (shown[i + 1] ?? el).getBoundingClientRect()];
+        // The ring of the next one is 2px wide.
+        return { of: `${el.getAttribute('size') ?? el.getAttribute('data-size')} ${el.getAttribute('name') ?? el.textContent}`, free: getComputedStyle(el).direction === 'rtl' ? own.left - next.right - 2 : next.left - 2 - own.right };
+      });
+    }));
+    expect(seen.length).toBe(2 * 5 * (4 + 3));
+    expect(seen.filter(({ free }) => free < -0.5)).toEqual([]);
+    await page.context().close();
+  }, 60_000);
+
+  test('the value of a slider stands beside its track, with marks as without', async () => {
+    const slider = (size: string, marks = '') => `<pm-slider label="Size" size="${size}" show-value unit="%" value="100" ${marks}></pm-slider>`;
+    const { page } = await openLooks(browser, server.port, ['xs', 'sm', 'md', 'lg', 'xl'].map((size) => slider(size) + slider(size, `marks='[0,50,100]'`)).join(''));
+    expect(await page.evaluate(() => [...document.querySelectorAll('pm-slider')].map((el) => {
+      const [value, track] = ['output', 'input'].map((part) => el.shadowRoot?.querySelector(part));
+      if (!value || !track) return ['no value'];
+      const middle = (part: Element) => { const r = part.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+      // On one line: a value of a few characters has room.
+      const lines = value.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(value).lineHeight);
+      return [...Math.abs(middle(value) - middle(track)) > 1 ? ['beside the track'] : [], ...lines > 1.5 ? ['in lines'] : []];
+    }).flat())).toEqual([]);
+    await page.context().close();
+  }, 60_000);
+
+  test('on the outline surface nothing has a frame with straight corners, in any element or template', async () => {
+    // The buttons between the first and the last of a group share their sides.
+    const MEANT = /^pm-button-group|^group/;
+    const square = new Set<string>();
+    await together(lots({ ...PIECES, ...TEMPLATES }, 8).map((lot) => async () => {
+      const { page } = await openLooks(browser, server.port, Object.entries(lot).map(([name, html]) => `<section data-demo="${name}">${html}</section>`).join(''), { viewport: { width: 1280, height: 900 } });
+      await dress(page, { surface: 'outline' });
+      await settle(page);
+      for (const one of await page.evaluate(() => {
+        const found: string[] = [];
+        const SIDES = ['top', 'right', 'bottom', 'left'];
+        const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+        const seen = (colour: string) => colour !== 'transparent' && !/[/,] ?0\)$/.test(colour);
+        const walk = (root: Document | ShadowRoot, demo: string) => {
+          for (const el of root.querySelectorAll('*')) {
+            const name = demo || (el.closest('[data-demo]')?.getAttribute('data-demo') ?? '');
+            const look = getComputedStyle(el);
+            const of = (property: string) => look.getPropertyValue(property);
+            const box = el.getBoundingClientRect();
+            const line = (look.outlineStyle !== 'none' && Number.parseFloat(look.outlineWidth) > 0 && seen(look.outlineColor))
+              || SIDES.every((side) => of(`border-${side}-style`) !== 'none' && Number.parseFloat(of(`border-${side}-width`)) > 0 && seen(of(`border-${side}-color`)));
+            if (name && line && box.width > 8 && box.height > 8 && CORNERS.every((corner) => Number.parseFloat(of(`border-${corner}-radius`)) === 0)) found.push(`${name}: ${el.localName}.${el.getAttribute('class') ?? ''}`);
+            if (el.shadowRoot) walk(el.shadowRoot, name);
+          }
+        };
+        walk(document, '');
+        return found;
+      })) if (!MEANT.test(one)) square.add(one);
+      await page.context().close();
+    }));
+    expect([...square].sort()).toEqual([]);
+  });
 
   test('no line or area of a radar chart is drawn over the numbers of its rings', async () => {
     const { page } = await openLooks(browser, server.port, '<pm-chart type="radar" label="A" categories=\'["One","Two","Three","Four","Five"]\' series=\'[{"name":"A","values":[4,3,5,2,4]},{"name":"B","values":[3,4,2,5,3]}]\'></pm-chart>');

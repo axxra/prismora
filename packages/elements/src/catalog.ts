@@ -214,23 +214,25 @@ export const CATALOG: CatalogEntry[] = /* @__PURE__ */ ((): CatalogEntry[] => [
     demo: `<pm-banner tone="info" icon="sparkles" dismissible>Version 2 is here. <a href="/docs">See what changed</a></pm-banner>
 <pm-banner tone="warning" variant="solid"><pm-icon slot="icon" name="alert-triangle"></pm-icon>Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" variant="soft" tone="neutral">Details</pm-button></pm-banner>` },
   { tag: 'pm-scroll-area', category: 'Display', aka: ['custom scrollbar'], playground: ['orientation', 'edges', 'arrows'],
-    demo: `<pm-scroll-area label="Activity" style="--pm-scroll-height: 12rem; inline-size: min(100%, 22rem)">
-  <ul class="pm-stack" role="list" style="--pm-gap: var(--pm-space-3); margin: 0; padding: var(--pm-space-1) 0; list-style: none">
-    <li><strong>Ada</strong> signed in<br><span class="pm-muted pm-text-sm">09:41</span></li>
-    <li><strong>Invoice 1042</strong> was paid<br><span class="pm-muted pm-text-sm">09:38</span></li>
-    <li><strong>Grace</strong> joined the team<br><span class="pm-muted pm-text-sm">09:12</span></li>
-    <li><strong>Plan</strong> changed to Pro<br><span class="pm-muted pm-text-sm">08:55</span></li>
-    <li><strong>Export</strong> finished<br><span class="pm-muted pm-text-sm">08:30</span></li>
-    <li><strong>Linus</strong> updated their password<br><span class="pm-muted pm-text-sm">08:02</span></li>
-    <li><strong>Backup</strong> completed<br><span class="pm-muted pm-text-sm">07:45</span></li>
-  </ul>
-</pm-scroll-area>
-<pm-scroll-area label="Topics" orientation="horizontal" edges="shadow" style="inline-size: min(100%, 22rem)">
-  <div class="pm-cluster" style="padding-block: var(--pm-space-2)"><span class="pm-tag">Billing</span><span class="pm-tag">Design</span><span class="pm-tag">Engineering</span><span class="pm-tag">Marketing</span><span class="pm-tag">Operations</span><span class="pm-tag">Research</span><span class="pm-tag">Sales</span><span class="pm-tag">Support</span></div>
-</pm-scroll-area>
-<pm-scroll-area label="Filters" orientation="horizontal" arrows when="(width < 40rem)" style="inline-size: 100%">
-  <div class="pm-cluster"><pm-button size="sm" variant="soft">All</pm-button><pm-button size="sm" variant="soft" tone="neutral">Open</pm-button><pm-button size="sm" variant="soft" tone="neutral">Closed</pm-button><pm-button size="sm" variant="soft" tone="neutral">Assigned to me</pm-button><pm-button size="sm" variant="soft" tone="neutral">Waiting for review</pm-button></div>
-</pm-scroll-area>` },
+    demo: `<div class="pm-stack" style="--pm-gap: var(--pm-space-6); inline-size: min(100%, 40rem)">
+  <pm-scroll-area label="Activity" style="--pm-scroll-height: 12rem; inline-size: min(100%, 22rem)">
+    <ul class="pm-stack" role="list" style="--pm-gap: var(--pm-space-3); margin: 0; padding: var(--pm-space-1) 0; list-style: none">
+      <li><strong>Ada</strong> signed in<br><span class="pm-muted pm-text-sm">09:41</span></li>
+      <li><strong>Invoice 1042</strong> was paid<br><span class="pm-muted pm-text-sm">09:38</span></li>
+      <li><strong>Grace</strong> joined the team<br><span class="pm-muted pm-text-sm">09:12</span></li>
+      <li><strong>Plan</strong> changed to Pro<br><span class="pm-muted pm-text-sm">08:55</span></li>
+      <li><strong>Export</strong> finished<br><span class="pm-muted pm-text-sm">08:30</span></li>
+      <li><strong>Linus</strong> updated their password<br><span class="pm-muted pm-text-sm">08:02</span></li>
+      <li><strong>Backup</strong> completed<br><span class="pm-muted pm-text-sm">07:45</span></li>
+    </ul>
+  </pm-scroll-area>
+  <pm-scroll-area label="Topics" orientation="horizontal" edges="shadow" style="inline-size: min(100%, 22rem)">
+    <div class="pm-cluster" style="padding-block: var(--pm-space-2)"><span class="pm-tag">Billing</span><span class="pm-tag">Design</span><span class="pm-tag">Engineering</span><span class="pm-tag">Marketing</span><span class="pm-tag">Operations</span><span class="pm-tag">Research</span><span class="pm-tag">Sales</span><span class="pm-tag">Support</span></div>
+  </pm-scroll-area>
+  <pm-scroll-area label="Filters" orientation="horizontal" arrows when="(width < 40rem)" style="inline-size: 100%">
+    <div class="pm-cluster"><pm-button size="sm" variant="soft">All</pm-button><pm-button size="sm" variant="soft" tone="neutral">Open</pm-button><pm-button size="sm" variant="soft" tone="neutral">Closed</pm-button><pm-button size="sm" variant="soft" tone="neutral">Assigned to me</pm-button><pm-button size="sm" variant="soft" tone="neutral">Waiting for review</pm-button></div>
+  </pm-scroll-area>
+</div>` },
   { tag: 'pm-filter-bar', category: 'Data', aka: ['filters', 'facets'], playground: ['active', 'disabled'],
     demo: `<pm-filter-bar label="Search orders" placeholder="Search orders" active="1" style="inline-size: 100%">
   <pm-select label="Status" hide-label placeholder="Any status" value="paid"><option value="paid">Paid</option><option value="pending">Pending</option><option value="refunded">Refunded</option></pm-select>
@@ -286,7 +288,7 @@ export const CATALOG: CatalogEntry[] = /* @__PURE__ */ ((): CatalogEntry[] => [
     demo: `<pm-zoom label="Office floor plan" max="6" style="inline-size: min(100%, 34rem)">
   <svg viewBox="0 0 400 240" role="img" aria-label="Floor plan: four rooms around a corridor" style="inline-size: 100%; block-size: auto; color: var(--pm-color-fg)">
     <g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="10" width="380" height="220" rx="4"/><path d="M10 120h150M240 120h150M160 10v80M240 10v80M160 150v80M240 150v80"/></g>
-    <g fill="currentColor" font-family="system-ui, sans-serif" font-size="12" text-anchor="middle"><text x="85" y="65">Studio</text><text x="315" y="65">Meeting room</text><text x="85" y="180">Kitchen</text><text x="315" y="180">Library</text><text x="200" y="125" font-size="9">Corridor</text><text x="315" y="200" font-size="5">Shelf 3B: design books</text></g>
+    <g fill="currentColor" font-family="system-ui, sans-serif" font-size="12" text-anchor="middle"><text x="85" y="65">Studio</text><text x="315" y="65">Meeting room</text><text x="85" y="180">Kitchen</text><text x="315" y="180">Library</text><text x="200" y="125" font-size="9">Corridor</text><text x="85" y="82" font-size="5">Shelf 3B: design books</text></g>
   </svg>
 </pm-zoom>` },
   { tag: 'pm-image', category: 'Display', aka: ['picture', 'photo', 'lazy image'], playground: ['ratio', 'fit', 'zoomable'],
@@ -402,7 +404,7 @@ export const CATALOG: CatalogEntry[] = /* @__PURE__ */ ((): CatalogEntry[] => [
 </pm-menubar>` },
   { tag: 'pm-toaster', category: 'Overlays', aka: ['toast', 'snackbar', 'flash message', 'notification'], playground: ['position', 'max', 'transition'],
     demo: `<pm-toaster position="bottom-end"></pm-toaster>
-<pm-button tone="success" data-toast='{"title":"Changes saved","description":"Your profile is up to date.","tone":"success"}'>Success</pm-button>
+<pm-button tone="success" variant="soft" data-toast='{"title":"Changes saved","description":"Your profile is up to date.","tone":"success"}'>Success</pm-button>
 <pm-button tone="danger" variant="soft" data-toast='{"title":"Payment failed","description":"Your card was declined.","tone":"danger"}'>Error</pm-button>
 <pm-button tone="warning" variant="soft" data-toast='{"title":"Storage almost full","description":"90% of 10 GB used.","tone":"warning"}'>Warning</pm-button>
 <pm-button variant="outline" tone="neutral" data-toast='{"title":"Message archived","tone":"info","duration":6000}'>Info</pm-button>` },

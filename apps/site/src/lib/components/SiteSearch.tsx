@@ -67,7 +67,7 @@ export function SiteSearch() {
       void goto(item.href);
     }
   return (
-    <><button class="pm-button search-btn s-site-search" type="button" data-variant="soft" data-tone="neutral" onClick={open} aria-keyshortcuts={shortcut.value ? mac.value ? 'Meta+K' : 'Control+K' : undefined}><Raw html={icon(search)} /><span class="pm-visually-hidden">Search</span><span class="search-text" aria-hidden="true">Search</span>{/* Both keys are in the page and SiteSearch.css shows one, from `data-apple` on <html> (written before the first paint): the server does not know the keyboard. */}<kbd class="pm-kbd" data-size="sm" aria-hidden="true"><span class="pm-key-apple">⌘</span><span class="pm-key-other">Ctrl</span>{' '}K</kbd></button>{' '}
+    <><button class="pm-search-trigger search-btn s-site-search" type="button" onClick={open} aria-keyshortcuts={shortcut.value ? mac.value ? 'Meta+K' : 'Control+K' : undefined}><Raw html={icon(search)} /><span class="pm-visually-hidden">Search</span><span class="pm-search-trigger-text" aria-hidden="true">Search</span>{/* Both keys are in the page and SiteSearch.css shows one, from `data-apple` on <html> (written before the first paint): the server does not know the keyboard. */}<kbd class="pm-kbd" data-size="sm" aria-hidden="true"><span class="pm-key-apple">⌘</span><span class="pm-key-other">Ctrl+</span>K</kbd></button>{' '}
 <pm-command data-defer-elements class="s-site-search" id="site-search" group-display="inline" label="Search Prismora" placeholder="Search components, templates, docs, icons…" empty-text={EMPTY[index.value ?? 'loading']} shortcut="" onInput={load} onPm-select={onSelect} ref={refTo(palette, 'pm-command')}></pm-command></>
   )
 }

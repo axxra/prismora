@@ -249,7 +249,7 @@
  },
  "dialog.css": {
   "border-radius": {
-   "own value": 2
+   "own value": 1
   },
   "transition": {
    "own value": 1

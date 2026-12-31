@@ -90,8 +90,8 @@ export const periods: Record<PeriodId, Period> = {
     label: 'Last 30 days',
     summary: 'Revenue grew 12.4% on the 30 days before, led by the app.',
     kpis: [
-      kpi('revenue', '$48,210', '+12.4%', 'up', 'vs. prior 30 days', MONTH.revenue),
-      kpi('orders', '1,284', '+8.1%', 'up', 'vs. prior 30 days', MONTH.orders),
+      kpi('revenue', '$48,210', '+12.4%', 'up', 'vs. prior month', MONTH.revenue),
+      kpi('orders', '1,284', '+8.1%', 'up', 'vs. prior month', MONTH.orders),
       kpi('conversion', '3.6%', '+0.4 pt', 'up', 'visits that bought', series(15, 31, 37, 4, 3.3)),
       kpi('refunds', '1.8%', '+0.3 pt', 'up', 'of all orders', series(15, 14, 19, 4, 4.9)),
     ],

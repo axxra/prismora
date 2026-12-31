@@ -7,6 +7,9 @@
     box-shadow: var(--pm-sf-shadow);
     -webkit-backdrop-filter: var(--pm-sf-backdrop);
     backdrop-filter: var(--pm-sf-backdrop);
+    /* A browser does not blur the page again for what lies in a blurred piece (css: filter effects, backdrop root). A menu,
+       a list or a sheet that opens from inside one would show the page's text through it, so it is solid there. */
+    & > * { --pm-sf-float-bg: var(--pm-sf-float-solid); }
     color: var(--pm-color-fg);
   }
   /* The page under a surface, for a region that sets its own surface (the document's body already paints it). */

@@ -14,8 +14,11 @@ import { elementLocale } from '../locale';
  * <pm-slider label="Size" min="0" max="4" marks='[{"value":0,"label":"XS"},{"value":1,"label":"S"},{"value":2,"label":"M"},{"value":3,"label":"L"},{"value":4,"label":"XL"}]'></pm-slider>
  */
 export class PmSlider extends PmFormControl {
+  // The value stands beside the track, and the marks under the track alone.
   static override styles = [...PmFormControl.styles, sliderCss, css`
-    .wrap { display: grid; gap: var(--pm-space-1); flex: 1; min-inline-size: 0; }
+    .wrap { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); row-gap: var(--pm-space-1); align-items: center; min-inline-size: 0; }
+    .pm-slider-value { grid-area: 1 / 2; max-inline-size: none; margin-inline-start: var(--pm-space-3); }
+    .pm-slider-marks { grid-area: 2 / 1; }
   `];
   static override componentName = 'slider';
   static override properties: PropertyDeclarations = {
@@ -93,8 +96,7 @@ export class PmSlider extends PmFormControl {
     const listId = marks.length ? `${this.controlId}-marks` : undefined;
     const labelOf = (m: { value: number; label?: string | undefined }) => m.label ?? this.#fmt(m.value);
     const said = marks.find((m) => m.value === v && m.label)?.label ?? this.#fmt(v);
-    return this.field(html`<div style="display:flex;align-items:center;gap:var(--pm-space-3)">
-      <div class="wrap">
+    return this.field(html`<div class="wrap">
         <input data-control part="control" type="range" class="pm-slider" id=${this.controlId}
           name=${ifDefined(this.name)} min=${min} max=${max} step=${step} list=${ifDefined(listId)}
           .value=${live(String(v))} style=${`--pm-value:${pct}%`} data-size=${ifDefined(this.size)}
@@ -104,7 +106,6 @@ export class PmSlider extends PmFormControl {
         ${listId ? html`<datalist id=${listId}>${marks.map((m) => html`<option value=${m.value} label=${labelOf(m)}></option>`)}</datalist>
           <div class="pm-slider-marks" part="marks" aria-hidden="true" style=${`--_n:${marks.length}`} data-size=${ifDefined(this.size)} ?data-readonly=${this.readonly}>${marks.map((m) => html`<button type="button" tabindex="-1" class="mark pm-slider-mark" ?data-on=${m.value === v} ?disabled=${this.off}
             style=${`--_at:${(m.value - min) / span}`} @click=${() => this.#set(m.value)}>${labelOf(m)}</button>`)}</div>` : nothing}
-      </div>
       ${this.showValue ? html`<output for=${this.controlId} class="pm-slider-value" aria-live="off">${said}</output>` : nothing}
     </div>`);
   }

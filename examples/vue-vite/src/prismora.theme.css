@@ -269,6 +269,7 @@
     --pm-sf-region-shadow: var(--pm-elevation-1);
     --pm-sf-region-backdrop: blur(var(--pm-glass-blur, 18px)) saturate(var(--pm-glass-saturation, 170%));
     --pm-sf-float-bg: color-mix(in oklab, var(--pm-glass-tint, var(--pm-color-bg-surface)) min(100%, calc(var(--pm-glass-opacity, 58%) + 28%)), transparent);
+    --pm-sf-float-solid: var(--pm-glass-tint, var(--pm-color-bg-surface));
     --pm-sf-float-shadow: inset 0 1px 0 light-dark(oklch(100% 0 0 / calc(0.7*var(--pm-glass-edge, 1))), oklch(100% 0 0 / calc(0.1*var(--pm-glass-edge, 1)))), var(--pm-elevation-4);
     --pm-sf-modal-shadow: var(--pm-sf-float-shadow);
     --pm-sf-float-backdrop: blur(var(--pm-glass-blur, 18px)) saturate(var(--pm-glass-saturation, 170%));
@@ -287,6 +288,7 @@
     --pm-sf-groove: var(--pm-color-border);
     --pm-sf-groove-lit: transparent;
     --pm-sf-joined-shadow: initial;
+    --pm-sf-press-image: initial;
     --pm-sf-mark-filter: none;
     --pm-sf-track-min: 0px;
     --pm-sf-mark-track: 0;
@@ -470,6 +472,7 @@
     --pm-sf-region-shadow: none;
     --pm-sf-region-backdrop: blur(var(--pm-blur-md, 12px));
     --pm-sf-float-bg: var(--pm-color-bg-surface);
+    --pm-sf-float-solid: var(--pm-color-bg-surface);
     --pm-sf-float-shadow: var(--pm-elevation-4);
     --pm-sf-modal-shadow: var(--pm-sf-float-shadow);
     --pm-sf-float-backdrop: none;
@@ -488,6 +491,7 @@
     --pm-sf-groove: var(--pm-color-border);
     --pm-sf-groove-lit: transparent;
     --pm-sf-joined-shadow: initial;
+    --pm-sf-press-image: initial;
     --pm-sf-mark-filter: none;
     --pm-sf-track-min: 0px;
     --pm-sf-mark-track: 0;
@@ -525,6 +529,7 @@
     --pm-sf-region-shadow: none;
     --pm-sf-region-backdrop: blur(var(--pm-blur-md, 12px));
     --pm-sf-float-bg: var(--pm-color-bg-surface);
+    --pm-sf-float-solid: var(--pm-color-bg-surface);
     --pm-sf-float-shadow: var(--pm-elevation-4);
     --pm-sf-modal-shadow: var(--pm-sf-float-shadow);
     --pm-sf-float-backdrop: none;
@@ -543,6 +548,7 @@
     --pm-sf-groove: var(--pm-color-border);
     --pm-sf-groove-lit: transparent;
     --pm-sf-joined-shadow: initial;
+    --pm-sf-press-image: initial;
     --pm-sf-mark-filter: none;
     --pm-sf-track-min: 0px;
     --pm-sf-mark-track: 0;
@@ -581,6 +587,7 @@
     --pm-sf-region-shadow: var(--pm-elevation-1);
     --pm-sf-region-backdrop: blur(var(--pm-blur-md, 12px));
     --pm-sf-float-bg: var(--pm-color-bg-surface);
+    --pm-sf-float-solid: var(--pm-color-bg-surface);
     --pm-sf-float-shadow: var(--pm-elevation-4);
     --pm-sf-modal-shadow: var(--pm-sf-float-shadow);
     --pm-sf-float-backdrop: none;
@@ -599,6 +606,7 @@
     --pm-sf-groove: var(--pm-color-border);
     --pm-sf-groove-lit: transparent;
     --pm-sf-joined-shadow: initial;
+    --pm-sf-press-image: initial;
     --pm-sf-mark-filter: none;
     --pm-sf-track-min: 0px;
     --pm-sf-mark-track: 0;
@@ -639,6 +647,7 @@
     --pm-sf-region-shadow: var(--pm-elevation-1);
     --pm-sf-region-backdrop: blur(var(--pm-glass-blur, 18px)) saturate(var(--pm-glass-saturation, 170%));
     --pm-sf-float-bg: color-mix(in oklab, var(--pm-glass-tint, var(--pm-color-bg-surface)) min(100%, calc(var(--pm-glass-opacity, 58%) + 28%)), transparent);
+    --pm-sf-float-solid: var(--pm-glass-tint, var(--pm-color-bg-surface));
     --pm-sf-float-shadow: inset 0 1px 0 light-dark(oklch(100% 0 0 / calc(0.7*var(--pm-glass-edge, 1))), oklch(100% 0 0 / calc(0.1*var(--pm-glass-edge, 1)))), var(--pm-elevation-4);
     --pm-sf-modal-shadow: var(--pm-sf-float-shadow);
     --pm-sf-float-backdrop: blur(var(--pm-glass-blur, 18px)) saturate(var(--pm-glass-saturation, 170%));
@@ -657,6 +666,7 @@
     --pm-sf-groove: var(--pm-color-border);
     --pm-sf-groove-lit: transparent;
     --pm-sf-joined-shadow: initial;
+    --pm-sf-press-image: initial;
     --pm-sf-mark-filter: none;
     --pm-sf-track-min: 0px;
     --pm-sf-mark-track: 0;
@@ -690,7 +700,8 @@
     --pm-sf-well-shadow: inset calc(var(--pm-neu-x)*2.83px) calc(var(--pm-neu-y)*2.83px) calc(var(--pm-shadow-blur)*5px) var(--pm-neu-shade), inset calc(var(--pm-neu-x)*-2.83px) calc(var(--pm-neu-y)*-2.83px) calc(var(--pm-shadow-blur)*5px) var(--pm-neu-lit);
     --pm-sf-neutral: light-dark(color-mix(in oklab, var(--pm-neu-light, white) 40%, var(--pm-sf-page)), color-mix(in oklab, var(--pm-neu-light, white) 5%, var(--pm-sf-page)));
     --pm-sf-hover: light-dark(color-mix(in oklab, var(--pm-neu-light, white) 25%, var(--pm-sf-page)), color-mix(in oklab, var(--pm-neu-light, white) 4%, var(--pm-sf-page)));
-    --pm-sf-active: light-dark(color-mix(in oklab, var(--pm-color-fg) 10%, transparent), color-mix(in oklab, var(--pm-color-fg) 14%, transparent));
+    --pm-sf-active: light-dark(color-mix(in oklab, var(--pm-color-fg) 10%, transparent), oklch(0% 0 0 / 0.28));
+    --pm-sf-press-image: linear-gradient(light-dark(transparent, oklch(0% 0 0 / 0.5)) 0 0);
     --pm-sf-lift-1: calc(var(--pm-neu-x)*-4.245px) calc(var(--pm-neu-y)*-4.245px) calc(var(--pm-shadow-blur)*9px) var(--pm-neu-lit), calc(var(--pm-neu-x)*4.245px) calc(var(--pm-neu-y)*4.245px) calc(var(--pm-shadow-blur)*10.5px) var(--pm-neu-shade);
     --pm-sf-lift-2: calc(var(--pm-neu-x)*-7.075px) calc(var(--pm-neu-y)*-7.075px) calc(var(--pm-shadow-blur)*13px) var(--pm-neu-lit), calc(var(--pm-neu-x)*7.075px) calc(var(--pm-neu-y)*7.075px) calc(var(--pm-shadow-blur)*15px) var(--pm-neu-shade);
     --pm-sf-lift-3: calc(var(--pm-neu-x)*-9.905000000000001px) calc(var(--pm-neu-y)*-9.905000000000001px) calc(var(--pm-shadow-blur)*17px) var(--pm-neu-lit), calc(var(--pm-neu-x)*9.905000000000001px) calc(var(--pm-neu-y)*9.905000000000001px) calc(var(--pm-shadow-blur)*19.5px) var(--pm-neu-shade);
@@ -700,6 +711,7 @@
     --pm-sf-region-shadow: calc(var(--pm-neu-x)*-4.24px) calc(var(--pm-neu-y)*-4.24px) calc(var(--pm-shadow-blur)*8px) var(--pm-neu-lit), calc(var(--pm-neu-x)*4.24px) calc(var(--pm-neu-y)*4.24px) calc(var(--pm-shadow-blur)*10px) var(--pm-neu-shade);
     --pm-sf-region-backdrop: none;
     --pm-sf-float-bg: var(--pm-neu-base, light-dark(color-mix(in oklab, var(--pm-color-bg-canvas) 35%, var(--pm-color-bg-active)), var(--pm-color-bg-muted)));
+    --pm-sf-float-solid: var(--pm-neu-base, light-dark(color-mix(in oklab, var(--pm-color-bg-canvas) 35%, var(--pm-color-bg-active)), var(--pm-color-bg-muted)));
     --pm-sf-float-shadow: calc(var(--pm-neu-x)*-8.49px) calc(var(--pm-neu-y)*-8.49px) calc(var(--pm-shadow-blur)*14px) var(--pm-neu-lit), calc(var(--pm-neu-x)*8.49px) calc(var(--pm-neu-y)*8.49px) calc(var(--pm-shadow-blur)*16px) var(--pm-neu-shade), var(--pm-elevation-3);
     --pm-sf-modal-shadow: inset 0 1px 0 var(--pm-neu-lit), var(--pm-elevation-4);
     --pm-sf-float-backdrop: none;

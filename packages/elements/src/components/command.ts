@@ -433,10 +433,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     if (!d?.isConnected) return;
     if (this.open && !d.open) {
       this.#returnFocus = focused();
-      this._query = '';
-      this._active = undefined;
-      this._rows = ROWS;
-      this.#forget();
+      this.#anew();
       openModal(d);
       this.#watch();
       this.renderRoot.querySelector<HTMLInputElement>('input')?.focus();
@@ -444,11 +441,20 @@ export class PmCommand extends PmElement<PmCommandEvents> {
       void this.#presence.opened();
     } else if (this.open && this.#presence.closing) {
       this.#presence.cancel();
+      this.#anew();
       void this.#presence.opened();
     } else if (!this.open && d.open && !this.#presence.closing) {
       // On screen, modal, until its exit has run; focus goes back after that.
       void this.#presence.close(() => d.close());
     }
+  }
+
+  /** What was typed and found the last time is gone. */
+  #anew() {
+    this._query = '';
+    this._active = undefined;
+    this._rows = ROWS;
+    this.#forget();
   }
 
   #ask(reason: CloseReason) { if (this.open && this.emit('pm-request-close', { reason }, { cancelable: true })) this.hide(); }

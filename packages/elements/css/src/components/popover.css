@@ -36,6 +36,8 @@
       /* At the side away from its trigger it stops at the screen's inset. */
       margin: var(--pm-space-1-5);
       margin-inline-end: max(var(--pm-space-1-5), var(--pm-safe-x, 0px));
+      /* It begins where its trigger begins (turned round, it ends where that ends). */
+      margin-inline-start: 0;
       position-area: block-end span-inline-end;
       /* The last ones are for what is longer than the room on any side: over its trigger, the whole of it on the screen. */
       position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, span-all span-inline-end, span-all span-inline-start, span-all;
@@ -43,7 +45,7 @@
     /* Placement for popovers; submenus open beside their item. */
     :where(.pm-popover[data-placement="top"]) { position-area: block-start span-inline-end; }
     :where(.pm-popover[data-placement="start"]) { position-area: inline-start span-block-end; position-try-fallbacks: flip-inline, flip-block, inline-start span-all, inline-end span-all; margin-inline: max(var(--pm-space-1-5), var(--pm-safe-x, 0px)) var(--pm-space-1-5); }
-    :where(.pm-popover[data-placement="end"], .pm-menu[data-submenu]) { position-area: inline-end span-block-end; position-try-fallbacks: flip-inline, flip-block, flip-inline flip-block, inline-end span-all, inline-start span-all; }
+    :where(.pm-popover[data-placement="end"], .pm-menu[data-submenu]) { margin-inline-start: var(--pm-space-1-5); position-area: inline-end span-block-end; position-try-fallbacks: flip-inline, flip-block, flip-inline flip-block, inline-end span-all, inline-start span-all; }
     :where(.pm-menu[data-submenu]) { margin: 0 var(--pm-space-1); margin-inline-end: max(var(--pm-space-1), var(--pm-safe-x, 0px)); }
     :where(.pm-tooltip) { position-area: block-start; position-try-fallbacks: flip-block; margin-inline: max(var(--pm-space-1-5), var(--pm-safe-x, 0px)); }
     :where(.pm-tooltip[data-side="bottom"]) { position-area: block-end; }

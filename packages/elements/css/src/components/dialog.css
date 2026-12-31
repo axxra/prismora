@@ -54,7 +54,8 @@
   }
   :where(.pm-dialog[data-size="sm"]) { --_dw-scale: 0.75; }
   :where(.pm-dialog[data-size="lg"]) { --_dw-scale: 1.5; }
-  :where(.pm-dialog[data-size="full"]) { --_dw: 100vw; max-block-size: 100dvh; border-radius: 0; }
+  /* As large as the screen lets it: the same space on every side, so it keeps the corners of a dialog. */
+  :where(.pm-dialog[data-size="full"]) { --_dw: 100vw; max-inline-size: none; max-block-size: calc(100dvh - 2rem); }
   /* Phones: bottom sheet (default) or full screen; same markup. A sheet slides up from the bottom (sheet.css). */
   :where(.pm-dialog[data-fullscreen]) { inline-size: 100vw; max-inline-size: none; block-size: 100dvh; max-block-size: none; border-radius: 0; padding-block-start: max(var(--pm-space-6), var(--pm-safe-top, 0px)); }
   :where(.pm-dialog, .pm-drawer):modal { overscroll-behavior: contain; }

@@ -44,6 +44,7 @@
     background: var(--pm-sf-image), var(--pm-app-side-bg, var(--pm-sf-region-bg));
     -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
     backdrop-filter: var(--pm-sf-region-backdrop);
+    & > * { --pm-sf-float-bg: var(--pm-sf-float-solid); }
     /* The sidebar may carry `popover` (it opens as a drawer on small screens): in the page it is a normal column. */
     &:where([popover]) { inset: auto; inset-block-start: 0; margin: 0; border-block: 0; border-inline-start: 0; color: inherit; }
   }
@@ -63,6 +64,8 @@
   :where(.pm-workspace-chevron) { flex: none; color: var(--pm-color-fg-muted); }
   /* Its menu: each workspace on two lines (name, then plan and members), with room above and below. */
   :where(.pm-workspace-menu) { --_row-pad: var(--pm-space-1-5); }
+  /* As wide as the switcher at least, like the list of a select. */
+  @supports (width: anchor-size(width)) { :where(.pm-workspace-menu) { min-inline-size: max(12rem, anchor-size(self-inline, 0px)); } }
   /* Shown only while the sidebar is a tab bar (native phones), where the sidebar itself is not drawn: the
      workspace switcher's avatar in the bar's start. */
   :where(.pm-tab-bar-only) { display: none; }
@@ -75,7 +78,13 @@
   :where(.pm-app-search) {
     display: flex;
     inline-size: 100%;
-    &::part(base) { inline-size: 100%; justify-content: flex-start; color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400); }
+    /* Drawn as the field it stands for (.pm-search-trigger), which nothing presses in or makes smaller. */
+    &::part(base) {
+      --_bg: var(--pm-sf-control-bg); --_border: var(--pm-sf-control-border); --_shadow: var(--pm-sf-control-shadow); --_press: initial; --_give: none;
+      inline-size: 100%; justify-content: flex-start; color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400);
+    }
+    @media (hover: hover) { &:hover::part(base) { --_border: var(--pm-color-accent-text); } }
+    &:active::part(base) { --_bg: var(--pm-sf-active); }
   }
   /* A phone or a tablet has no keyboard to press it on. */
   @media (hover: none) and (pointer: coarse) { :where(.pm-app-search) > :where(pm-kbd, .pm-kbd) { display: none; } }
@@ -133,6 +142,7 @@
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
     -webkit-backdrop-filter: var(--pm-sf-float-backdrop);
     backdrop-filter: var(--pm-sf-float-backdrop);
+    & > * { --pm-sf-float-bg: var(--pm-sf-float-solid); }
     &::backdrop { background: var(--pm-color-overlay); }
     @media (prefers-reduced-motion: no-preference) {
       transition: translate var(--pm-duration-move) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete, overlay var(--pm-duration-moderate) allow-discrete;
@@ -191,6 +201,7 @@
     background: var(--pm-sf-image), var(--pm-sf-region-bg);
     -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
     backdrop-filter: var(--pm-sf-region-backdrop);
+    & > * { --pm-sf-float-bg: var(--pm-sf-float-solid); }
   }
   :where(pm-app, .pm-app):where(:not([detail-open])) > :where(.pm-app-detail) { display: none; }
   :where(pm-app, .pm-app):where([data-size="phone"], [data-size="tablet"]:not([data-native])) > :where(.pm-app-detail) {
@@ -205,6 +216,7 @@
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
     -webkit-backdrop-filter: var(--pm-sf-float-backdrop);
     backdrop-filter: var(--pm-sf-float-backdrop);
+    & > * { --pm-sf-float-bg: var(--pm-sf-float-solid); }
     @media (prefers-reduced-motion: no-preference) {
       transition: translate var(--pm-duration-move) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete;
       @starting-style { translate: 100% 0; }

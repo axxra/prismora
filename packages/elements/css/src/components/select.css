@@ -48,6 +48,12 @@
       &:open::picker-icon { rotate: 180deg; }
     }
     :where(.pm-select)::picker(select) {
+      /* Under the field where the list fits, as every other list: the browser's own rule takes the side with more room,
+         which put a short list over the field's label. A long one wants this much under it, or it opens above. */
+      position-try-order: normal;
+      min-block-size: calc-size(fit-content, min(size, var(--pm-listbox-max, 18rem)));
+      /* As high as there is room on its side. Without a limit of its own Safari's engine lays a long list over the field. */
+      max-block-size: calc(100% - 2 * var(--pm-space-1));
       margin-block: var(--pm-space-1);
       padding: var(--pm-space-1);
       border: var(--pm-border-width, 1px) solid var(--pm-sf-border);

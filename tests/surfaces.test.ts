@@ -313,21 +313,28 @@ describe('surfaces', () => {
     for (const surface of ['neumorphic', 'flat'] as const) {
       await page.goto(`${base}/components/button-group/preview?mode=light&surface=${surface}`);
       await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+      // The buttons let go of their own shadow as the group takes them in, which fades.
+      await page.locator('pm-button-group pm-button').evaluateAll((all) => Promise.all(all.flatMap((b) => (b.shadowRoot?.getAnimations() ?? []).map((a) => a.finished))));
       const group = await page.locator('pm-button-group').first().evaluate((el) => ({
         base: getComputedStyle(el.shadowRoot!.querySelector('[part="base"]')!).boxShadow,
         buttons: [...el.querySelectorAll('pm-button')].map((b) => getComputedStyle(b.shadowRoot!.querySelector('.pm-button')!).boxShadow),
       }));
       await page.goto(`${base}/components/avatar-group/preview?mode=light&surface=${surface}`);
       await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
-      const avatars = await page.locator('pm-avatar-group').first().evaluate((el) => ({
-        base: getComputedStyle(el.shadowRoot!.querySelector('[part="base"]')!).boxShadow,
-        items: [...el.querySelectorAll('pm-avatar')].filter((a) => !(a as HTMLElement).hidden).map((a) => getComputedStyle(a.shadowRoot!.querySelector('.pm-avatar')!).boxShadow),
-      }));
+      const avatars = await page.locator('pm-avatar-group').first().evaluate((el) => {
+        const { filter, boxShadow } = getComputedStyle(el.shadowRoot!.querySelector('[part="base"]')!);
+        return {
+          filter, box: boxShadow,
+          items: [...el.querySelectorAll('pm-avatar')].filter((a) => !(a as HTMLElement).hidden).map((a) => getComputedStyle(a.shadowRoot!.querySelector('.pm-avatar')!).boxShadow),
+        };
+      });
       if (surface === 'neumorphic') {
         // The group rises as one; nothing inside it throws a shadow on the next piece.
         expect(outer(group.base).length).toBeGreaterThan(0);
         expect(group.buttons.flatMap(outer)).toEqual([]);
-        expect(outer(avatars.base).length).toBeGreaterThan(0);
+        // By a filter, which follows the circles: the shadow of a box would show straight edges between them.
+        expect(avatars.filter).toContain('drop-shadow');
+        expect(avatars.box).toBe('none');
         // An avatar keeps only its ring (no blur): it separates, it does not shade.
         expect(avatars.items.flatMap(outer).filter((l) => !/0px 0px 0px 2px/.test(l))).toEqual([]);
       } else {

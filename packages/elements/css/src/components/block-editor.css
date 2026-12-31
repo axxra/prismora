@@ -24,6 +24,7 @@
     border-start-end-radius: inherit;
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
     backdrop-filter: var(--pm-sf-float-backdrop);
+    & > * { --pm-sf-float-bg: var(--pm-sf-float-solid); }
     /* One row that scrolls sideways when it runs out of room (a phone): a toolbar never wraps a separator onto a line of its own. */
     flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
     /* The edge with more to scroll to fades out (where scroll-driven animations run). */

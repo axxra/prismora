@@ -11,6 +11,9 @@ import { shared } from './shared';
  */
 const modals = /* @__PURE__ */ shared('modals', () => ({ open: new Set<Element>(), heard: new Set<VoidFunction>(), homes: new Map<Element, string>() }));
 
+/** What had the focus when a dialog opened. */
+const cameFrom = new WeakMap<Element, Element>();
+
 /** Open a dialog as the modal one on top. */
 export function openModal(dialog: HTMLDialogElement): void {
   // As it closes, what has the focus now gets it back. An item of a menu would be gone by then: the browser closes the
@@ -20,6 +23,20 @@ export function openModal(dialog: HTMLDialogElement): void {
   for (let at = focused(); at && !around.has(at); at = parentScope(at)) {
     if (at instanceof HTMLElement && builtIn(at, 'matches').call(at, '[popover]:not([popover=manual]):popover-open')) at.hidePopover();
   }
+  // One that is on its way out has the page inert until it is gone, and nothing in it can take the focus after that: it
+  // goes to where that one would have given it.
+  let back = focused();
+  for (let at = back; at;) {
+    if (around.has(at) || !at.matches('dialog[data-closing]')) { at = parentScope(at); continue; }
+    // Each is asked once: two can have opened from one another.
+    around.add(at);
+    back = at = cameFrom.get(at) ?? null;
+  }
+  if (back) cameFrom.set(dialog, back);
+  if (back !== focused()) dialog.addEventListener('close', () => {
+    const now = focused();
+    if (back instanceof HTMLElement && (!now || now === document.body || !now.checkVisibility())) back.focus({ preventScroll: true });
+  }, { once: true });
   for (const one of modals.open) if (one === dialog || !one.matches(':modal')) modals.open.delete(one);
   for (const one of document.querySelectorAll('dialog:modal')) modals.open.add(one);
   dialog.showModal();

@@ -1,6 +1,8 @@
 /* Alert */
 @layer pm.components {
   /* ---------- Alert / callout ---------- */
+  /* The words of a program (an error it wrote) stay inside the message: long lines go on in the next one. */
+  :where(.pm-alert-body, pm-alert) > :where(pre) { margin-block: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   :where(.pm-alert) {
     display: grid;
     /* minmax(0, …) and anywhere: a long URL or identifier (an error, a path) wraps inside the alert, not past it. */
@@ -14,6 +16,7 @@
     border: var(--pm-border-width, 1px) solid var(--pm-tone-border);
     background: color-mix(in oklab, var(--pm-tone-soft) var(--pm-sf-soft-mix), transparent);
     backdrop-filter: var(--pm-sf-backdrop);
+    & > * { --pm-sf-float-bg: var(--pm-sf-float-solid); }
     color: var(--pm-color-fg);
     /* One icon wide whatever is in it, so the titles of alerts under each other start at one place. */
     & > :where(.pm-alert-icon) { color: var(--pm-tone-text); grid-row: span 2; display: grid; place-items: center; min-inline-size: var(--pm-icon-sm); block-size: 1lh; }

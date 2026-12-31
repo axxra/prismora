@@ -81,7 +81,7 @@ export function stats(list: Order[]): Stat[] {
   const revenue = among(list, 'Paid', 'Shipped').reduce((sum, o) => sum + o.total, 0);
   return [
     { id: 'orders', label: 'Orders', value: `${list.length}`, delta: '+8.1%', trend: 'up', icon: 'box', note: 'in this list', inverse: false },
-    { id: 'revenue', label: 'Revenue', value: money(revenue, 0), delta: '+12.4%', trend: 'up', icon: 'wallet', note: 'paid and shipped', inverse: false },
+    { id: 'revenue', label: 'Revenue', value: money(revenue, 0), delta: '+12.4%', trend: 'up', icon: 'wallet', note: 'paid orders', inverse: false },
     { id: 'fulfil', label: 'To fulfil', value: `${pending + among(list, 'Paid').length}`, delta: `${pending} unpaid`, trend: 'neutral', icon: 'clock', note: 'waiting for you', inverse: false },
     { id: 'refunds', label: 'Refund rate', value: `${((among(list, 'Refunded').length / Math.max(1, list.length)) * 100).toFixed(1)}%`, delta: '+0.3 pt', trend: 'up', icon: 'rotate-ccw', note: 'of this list', inverse: true },
   ];

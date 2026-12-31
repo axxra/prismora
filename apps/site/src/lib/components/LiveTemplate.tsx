@@ -3,7 +3,7 @@ import { computed } from 'fyrqo'
 import { boxSize, state, watch, refTo, bindTo } from '#lib/reactive.ts'
 import { GallerySkeleton } from '#lib/components/GallerySkeleton.tsx'
 import { PreviewFrame } from '#lib/components/PreviewFrame.tsx'
-import { inView } from '#lib/in-view.ts'
+import { inTurn, inView } from '#lib/in-view.ts'
 import { useSiteLook } from '#lib/site-mode.ts'
 import { type PreviewOptions, lookOptions } from '#lib/preview.ts'
 
@@ -12,7 +12,7 @@ export function LiveTemplate(props: { id: string; title: string }) {
   /**
      * A template drawn live in a gallery card: its own preview page in a frame at a desktop size, scaled down to the
      * card, in the site's mode, theme, surface, corners and density (a change in Display settings reaches it at once).
-     * The frame is made when the card first comes near the window and then kept: scrolling away and back, or a change
+     * The frame is made when the card first comes near the window, one card after the other, and then kept: scrolling away and back, or a change
      * of Display settings, never draws it again; a skeleton shaped like a page shows until it has drawn once. Only to look at: the card's
      * link opens the template.
      */
@@ -26,10 +26,19 @@ export function LiveTemplate(props: { id: string; title: string }) {
     const loaded = state(false);
     const look = useSiteLook();
 
+    // The frames are made one after the other, and a card that has left before its turn gives it up.
+    let endTurn: (() => void) | undefined;
     watch(() => {
       if (!box.value) return;
-      if (near.value) return boxSize('clientWidth', (v) => (width.value = v))(box.value);
-      return inView(box.value, (v) => { if (v) near.value = true; }, '50%');
+      const unwatch = inView(box.value, (v) => {
+        if (v) endTurn ??= inTurn(() => { near.value = true; });
+        else if (!near.value) { endTurn?.(); endTurn = undefined; }
+      }, '50%');
+      return () => { unwatch(); endTurn?.(); };
+    });
+    watch(() => { if (loaded.value) endTurn?.(); });
+    watch(() => {
+      if (box.value && near.value) return boxSize('clientWidth', (v) => (width.value = v))(box.value);
     });
     // The site's own Display settings, as <html> carries them.
     const options = computed<PreviewOptions>(() => lookOptions(look.current));
