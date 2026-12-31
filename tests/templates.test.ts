@@ -237,7 +237,7 @@ describe('every template', () => {
     const page = await open('dashboard', 1280);
     const uneven: string[] = [];
     let rows = 0, broken = 0;
-    for (const p of PATTERNS.filter((x) => x.html.includes('pm-stat') || x.id === 'dashboard')) {
+    for (const p of PATTERNS.filter((x) => /<pm-stat[\s>]/.test(x.html) && (!templateTarget || route(x.id)))) {
       await page.goto(`http://localhost:${server.port}${link(p.id)}`, { waitUntil: 'load' });
       await waitForTemplate(page);
       for (const font of ['', 'monospace']) for (const surface of ['flat', 'neumorphic']) {
