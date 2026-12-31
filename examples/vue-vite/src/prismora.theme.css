@@ -148,7 +148,7 @@
     --pm-color-bg-active: light-dark(oklch(90.5% 0.011 163.23), oklch(31.8% 0.014 163.23));
     --pm-color-bg-inverse: light-dark(oklch(29% 0.0137 163.23), oklch(94% 0.0175 163.23));
     --pm-color-fg: light-dark(oklch(29% 0.0137 163.23), oklch(94% 0.0175 163.23));
-    --pm-color-fg-muted: light-dark(oklch(49.27% 0.0137 163.23), oklch(80% 0.0175 163.23));
+    --pm-color-fg-muted: light-dark(color-mix(in oklab, var(--pm-color-fg) 80%, var(--pm-color-bg-canvas)), color-mix(in oklab, var(--pm-color-fg) 88%, var(--pm-color-bg-canvas)));
     --pm-color-fg-inverse: light-dark(oklch(99.25% 0.0105 163.93), oklch(16.5% 0.014 163.23));
     --pm-color-fg-disabled: light-dark(oklch(58.95% 0.011 163.23), oklch(58.92% 0.014 163.23));
     --pm-color-border: light-dark(oklch(87.2% 0.011 163.23), oklch(36.2% 0.014 163.23));
@@ -242,7 +242,6 @@
     --pm-surface: glass;
     --pm-glow-accent: var(--pm-color-accent-solid);
     --pm-glow-secondary: var(--pm-color-secondary-solid);
-    --pm-color-fg-muted: light-dark(color-mix(in oklab, var(--pm-color-fg) 80%, var(--pm-color-bg-canvas)), color-mix(in oklab, var(--pm-color-fg) 88%, var(--pm-color-bg-canvas)));
     --pm-sf-page: var(--pm-color-bg-canvas);
     --pm-sf-page-image: radial-gradient(ellipse at 8% -6%, light-dark(color-mix(in oklab, var(--pm-glow-accent) calc(23%*var(--pm-glass-backdrop, 1)), transparent), color-mix(in oklab, var(--pm-glow-accent) calc(40%*var(--pm-glass-backdrop, 1)), transparent)), transparent 62%), radial-gradient(ellipse at 104% 12%, light-dark(color-mix(in oklab, var(--pm-glow-secondary) calc(19%*var(--pm-glass-backdrop, 1)), transparent), color-mix(in oklab, var(--pm-glow-secondary) calc(34%*var(--pm-glass-backdrop, 1)), transparent)), transparent 62%), radial-gradient(ellipse at 46% 112%, light-dark(color-mix(in oklab, var(--pm-glow-accent) calc(15%*var(--pm-glass-backdrop, 1)), transparent), color-mix(in oklab, var(--pm-glow-accent) calc(28%*var(--pm-glass-backdrop, 1)), transparent)), transparent 62%);
     --pm-sf-bg: color-mix(in oklab, var(--pm-glass-tint, var(--pm-color-bg-surface)) var(--pm-glass-opacity, 58%), transparent);

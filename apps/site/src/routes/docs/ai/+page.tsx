@@ -14,7 +14,7 @@ export default function AiPage() {
 <tr><td><a href="/docs/theming.md"><code>/docs/theming.md</code></a></td><td>A guide as Markdown: every page under <code>/docs</code> has one at its address with <code>.md</code>.</td></tr>
 <tr><td><a href="/llms-full.txt"><code>/llms-full.txt</code></a></td><td>Every component with its attributes, properties, enums, events, slots, parts and examples, then all guides.</td></tr>
 <tr><td><code>@prismora/elements/components.json</code></td><td>The same API as JSON: the source for wrappers, docs and the MCP server.</td></tr>
-<tr><td><code>@prismora/elements/custom-elements.json</code></td><td>The standard Custom Elements Manifest (IDE and Storybook tooling).</td></tr></tbody></table>
+<tr><td><code>@prismora/elements/custom-elements.json</code></td><td>The standard Custom Elements Manifest, for editors, Storybook and frameworks: attributes with their values, and events with the type of their detail.</td></tr></tbody></table>
 <h2 id="mcp-server">MCP server</h2>
 <p>Give Claude Code, Cursor or any MCP client direct access to the design system:</p>
 <Code code={`claude mcp add prismora -- npx -y @prismora/mcp

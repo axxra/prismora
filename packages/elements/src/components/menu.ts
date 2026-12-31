@@ -90,7 +90,8 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
       if (!this.hasAttribute('data-sheet') && inv && !isPlaced(this)) fallbackPosition(this, inv, this.hasAttribute('data-submenu') ? 'end' : 'bottom');
       // Every item leaves the Tab order, the disabled ones too: a disabled link would otherwise be a stop for Tab.
       for (const it of this.querySelectorAll<HTMLElement>('[role^="menuitem"]')) if (it.closest('pm-menu') === this) it.tabIndex = -1;
-      this.items[0]?.focus();
+      const { items } = this;
+      (items.find((it) => it.autofocus) ?? items[0])?.focus();
     }
   };
   /** The submenu an item opens, if any. */

@@ -107,14 +107,13 @@ function colorPairs(t: ResolvedTheme): [string, string, string][] {
   return rows;
 }
 
-/** `shadow`: the theme's own colour of its shadows, which its other options write. */
-function colorDeclarations(t: ResolvedTheme, shadow: StyleOptions['shadow']): string[] {
+function colorDeclarations(t: ResolvedTheme): string[] {
   // A theme for dark mode alone has the light colours as well: paper is white (printCss).
   const d = colorPairs(t).map(([name, l, dk]) => (t.scheme === 'light' || l === dk ? `${name}: ${l};` : `${name}: light-dark(${l}, ${dk});`));
   const hue = Math.round(t.light.scales.neutral[8].h);
   d.push(`--pm-neutral-hue: ${hue};`);
   // What shadows are made of. `shadow.color` in a config, or this property in CSS, replaces it.
-  if (!colorOf(shadow?.color)) d.push(`--pm-shadow-ink: light-dark(oklch(30% 0.04 ${hue}), oklch(0% 0 0));`);
+  d.push(`--pm-shadow-ink: light-dark(oklch(30% 0.04 ${hue}), oklch(0% 0 0));`);
   d.push(...shadowColorDeclarations());
   return d;
 }
@@ -200,7 +199,7 @@ function themeParts(input: ThemeConfig, { includeSurfaces = true, switches = tru
     }),
     ...currentSwitchDeclarations(config.currentMark),
     ...currentColorDeclarations(),
-    ...colorDeclarations(root, config.shadow),
+    ...colorDeclarations(root),
     // After the palette: a surface may need a colour of its own (muted text on glass).
     `--pm-surface: ${config.surface ?? 'flat'};`,
     ...surfaceDeclarations(config.surface ?? 'flat'),
@@ -211,7 +210,7 @@ function themeParts(input: ThemeConfig, { includeSurfaces = true, switches = tru
     ...componentDefaultDeclarations(config),
   ];
 
-  const before: string[] = [`${selector} {\n  ${rootDecls.join('\n  ')}\n}`];
+  const before: string[] = [block(selector, rootDecls)];
 
   before.push(
     `${attrSelector('[data-mode="light"]')} { color-scheme: light; }`,
@@ -226,7 +225,7 @@ function themeParts(input: ThemeConfig, { includeSurfaces = true, switches = tru
       surface: set.surface ?? config.surface ?? 'flat',
       hasSurface: !!set.surface,
       own: [
-        ...colorDeclarations(t, set.shadow),
+        ...colorDeclarations(t),
         ...styleDeclarations({ ...set, ...tuningOptions(set) }),
         ...fontDeclarations(set.typography, typo),
         ...(set.currentMark ? currentMarkDeclarations(set.currentMark) : []),
@@ -236,7 +235,7 @@ function themeParts(input: ThemeConfig, { includeSurfaces = true, switches = tru
   });
 
   // Share the formulas across the root and scopes that can override their inputs.
-  const after = [`${selector}, ${TUNED_SCOPES} {\n  ${sharedDeclarations().join('\n  ')}\n}`];
+  const after = [block(`${selector}, ${TUNED_SCOPES}`, sharedDeclarations())];
   if (selector === ':root') after.push(scriptsCss());
   if (includeSurfaces) {
     const fixed = named.filter((t) => t.hasSurface).map((t) => t.name);
@@ -248,7 +247,13 @@ function themeParts(input: ThemeConfig, { includeSurfaces = true, switches = tru
 }
 
 const sharedDeclarations = (): string[] => [...tunedDeclarations(), ...currentWidthDeclarations()];
-const block = (selector: string, declarations: readonly string[]) => `${selector} {\n  ${declarations.join('\n  ')}\n}`;
+const propertyOf = (declaration: string) => declaration.slice(0, declaration.indexOf(':'));
+/**
+ * A rule. The parts of a theme are written one after the other, and a later one may replace what an earlier one worked
+ * out (the shadow colour of a config, the muted text of a surface): each property is written once, as it was said last.
+ */
+const block = (selector: string, declarations: readonly string[]) =>
+  `${selector} {\n  ${[...new Map(declarations.map((declaration) => [propertyOf(declaration), declaration])).values()].join('\n  ')}\n}`;
 
 function sheet(title: string, blocks: readonly string[], layer = true): string {
   const body = blocks.join('\n\n');
@@ -305,7 +310,6 @@ export function buildThemeFiles(input: ThemeConfig, opts: Omit<BuildOptions, 'se
 
 /** An attribute's rule that comes after the named themes in the one stylesheet, and so wins on the same element. */
 interface Later { on: string; sets: ReadonlySet<string> }
-const propertyOf = (declaration: string) => declaration.slice(0, declaration.indexOf(':'));
 const later = (on: string, declarations: readonly string[]): Later => ({ on, sets: new Set(declarations.map(propertyOf)) });
 
 /**

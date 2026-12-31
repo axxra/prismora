@@ -179,6 +179,8 @@ export default defineNuxtConfig({
 <p>Every element declares the events it fires with the type of each detail, and its{' '}<code>addEventListener</code>{' '}
   and{' '}<code>removeEventListener</code>{' '}know them: no cast to{' '}<code>CustomEvent</code>. The DOM's own events
   and any other name work as before.</p>
+<p>Tools that type the tags in your markup read{' '}<code>@prismora/elements/custom-elements.json</code>, the standard manifest. It has the type of
+  every event (<code>{'CustomEvent<KanbanMove>'}</code>) and, in{' '}<code>type.references</code>, the package that exports each name in it.</p>
 <Code code={`const view = document.querySelector('pm-segmented')!;
 view.addEventListener('pm-change', (e) => show(e.detail.value));   // e: CustomEvent<{ value: string }>
 

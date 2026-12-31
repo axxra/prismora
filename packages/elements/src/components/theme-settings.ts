@@ -28,7 +28,7 @@ export interface ThemeSettingsController {
   readonly fixedMode?: 'light' | 'dark' | null | undefined;
 }
 
-export interface PmThemeSettingsEvents { 'pm-change': { key: Key | string; value: string | null } }
+export interface PmThemeSettingsEvents { 'pm-change': { key: string; value: string | null } }
 
 const WORDS: Record<string, MessageKey> = {
   sm: 'Small', md: 'Default', lg: 'Large', xl: 'Extra large',

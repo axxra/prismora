@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
-import { type BuildOptions, SURFACES, THEME_SWITCHES, type ThemeConfig, auditTheme, buildThemeCss, buildThemeFiles, decodeTheme, encodeTheme, parseThemeConfig, resolveThemes } from '../../src/theme';
+import { type BuildOptions, STYLE_COLORS, STYLE_CONTROLS, SURFACES, THEME_SWITCHES, type ThemeConfig, auditTheme, buildThemeCss, buildThemeFiles, decodeTheme, encodeTheme, parseThemeConfig, resolveThemes } from '../../src/theme';
 import { styleRules } from '../../../../tools/css-rules';
 
 const SEEDS = ['#7c5cff', '#e11d48', '#f59e0b', '#facc15', '#16a34a', '#06b6d4', '#2563eb', '#111827', '#f8fafc', '#ff00ff'];
@@ -129,5 +129,25 @@ describe('theme matrix: every non-colour option changes the compiled CSS', () =>
     // In stylesheets of their own the named themes have nothing to give way to.
     const files = buildThemeFiles(config, { switches: false });
     for (const { css } of files.themes) expect(css).not.toMatch(/:not\(\[data-(?:surface|radius|font)/);
+  });
+});
+
+describe('theme matrix: a rule declares a property once', () => {
+  /** What a stylesheet declares again in the same rule. A linter in an app refuses such a file (`noDuplicateProperties`). */
+  const twice = (css: string) => styleRules(css).flatMap(({ at, selector, properties }) => properties.filter((p, i) => properties.indexOf(p) !== i).map((p) => `${[...at, selector].join(' ')} { ${p} }`));
+  /** Every number and every colour that a theme can set, each with a value of its own. */
+  const every: Record<string, Record<string, unknown>> = {};
+  for (const { group, key, min, max } of STYLE_CONTROLS) (every[group] ??= {})[key] = (min + max) / 2;
+  for (const { group, key } of STYLE_COLORS) (every[group] ??= {})[key] = '#c2410c';
+  const typography = { font: 'editorial', sans: 'Arial', growth: 0.1 };
+
+  for (const surface of SURFACES) test(`${surface}: with every option set, in one stylesheet and in one for each theme`, () => {
+    // Nothing but the surface, a colour for the shadows, and all there is.
+    for (const own of [{ surface }, { surface, shadow: { color: '#c2410c' } }, { ...every, surface, currentMark: 'bar', typography: { ...every['typography'], ...typography } }]) {
+      const config = parseThemeConfig({ seed: '#7c5cff', ...own, themes: { ocean: { seed: '#0277bd', ...own }, night: { scheme: 'dark', ...own }, plain: {} } });
+      for (const options of [{}, { switches: false }, { includeSurfaces: false }, { selector: ':host' }] satisfies BuildOptions[]) expect(twice(buildThemeCss(config, options)), JSON.stringify(options)).toEqual([]);
+      const { css, themes } = buildThemeFiles(config);
+      for (const sheet of [css, ...themes.map((t) => t.css)]) expect(twice(sheet)).toEqual([]);
+    }
   });
 });

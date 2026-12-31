@@ -43,7 +43,7 @@ describe('names in the docs', () => {
 
   test('an attribute that stands in a tag is one of that element', () => {
     // The attributes of any element, those of the frameworks, and `mobile`, which works on any element.
-    const ANY = /^(?:class|id|slot|style|hidden|lang|dir|title|role|key|ref|mobile|(?:aria|data|client|v|prop|bind|on)[-:].*|[:@].*|on[A-Z].*)$/;
+    const ANY = /^(?:class|id|slot|style|hidden|lang|dir|title|role|autofocus|key|ref|mobile|(?:aria|data|client|v|prop|bind|on)[-:].*|[:@].*|on[A-Z].*)$/;
     let seen = 0;
     const wrong = DOCS.flatMap(({ file, text }) => [...text.matchAll(/(?:&lt;|<)(pm-[a-z-]+)((?:\s+[^<>&]*?)?)\/?(?:&gt;|>)/g)].flatMap(([, tag = '', inner = '']) => {
       const element = byTag.get(tag);

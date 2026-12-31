@@ -5,6 +5,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
 import { openModal, pressOutside, restoreModal, whileModal } from '../top-layer';
+import { focusAsked } from '../focused';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 import { transitionSheet } from '../transition-sheet';
 import overlayCss from '../styles/overlay';
@@ -37,6 +38,11 @@ export interface PmDialogEvents extends TransitionEvents {
  * In a page that stays while its router changes the address to another page's, it closes then, and asks first in the
  * same way. A change after the `?` leaves it open, and so does an address that the app writes for the dialog as it opens:
  * going back from that one closes it. `keep-open` is for a dialog that stays from page to page.
+ *
+ * As it opens, the focus goes to the first element in it that has `autofocus` and can take it, as in a native `<dialog>`:
+ * `<pm-input label="Name" autofocus>`, a native field, a button in the footer, or one of them inside an element of your
+ * own. Without one it goes to the close button. A drawer does the same, and a popover, a menu and a detail pane that
+ * covers the page do too.
  * Responsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html
  * mobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant="center"` keeps it
  * centred and `mobile-variant="fullscreen"` fills the screen. Same markup on every device.
@@ -165,11 +171,12 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     if (wasClosing) void this.#presence.opened();
     if (told && d?.isConnected && !d.open) {
       openModal(d);
+      focusAsked(d);
       this.#watch(d);
       this.emit('pm-open');
       if (this.open && !this.#presence.closing) void this.#presence.opened();
     }
-    restoreModal(d);
+    if (d && restoreModal(d)) focusAsked(d);
   }
   #unwatch?: VoidFunction | undefined;
   /** What asks to close it while it is open: Escape, and another page's address. */
@@ -210,7 +217,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     // Moved in the page while open (an app that moves a view): it is still open, so it is modal again, without a
     // second `pm-open`. The browser dropped it from the top layer when it left the page.
     const d = this.dialog;
-    if (this.open && d?.open) { restoreModal(d); this.#watch(d); }
+    if (this.open && d?.open) { if (restoreModal(d)) focusAsked(d); this.#watch(d); }
     // Lit can finish an update while detached. Reconcile the requested state and reinstall sheet gestures.
     this.requestUpdate('open');
   }

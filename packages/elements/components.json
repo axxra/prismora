@@ -9515,7 +9515,7 @@
       "tag": "pm-dialog",
       "className": "PmDialog",
       "module": "@prismora/elements/dialog",
-      "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`. Before\nthe user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that\nto keep it open, for unsaved changes. `hide()` and `open = false` close it without asking. Android's Back gesture\nasks too, but the browser lets no page refuse a second one in a row.\n\nIn a page that stays while its router changes the address to another page's, it closes then, and asks first in the\nsame way. A change after the `?` leaves it open, and so does an address that the app writes for the dialog as it opens:\ngoing back from that one closes it. `keep-open` is for a dialog that stays from page to page.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.\nAn open dialog that is moved in the page (removed and attached again) stays open and is modal again.",
+      "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`. Before\nthe user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that\nto keep it open, for unsaved changes. `hide()` and `open = false` close it without asking. Android's Back gesture\nasks too, but the browser lets no page refuse a second one in a row.\n\nIn a page that stays while its router changes the address to another page's, it closes then, and asks first in the\nsame way. A change after the `?` leaves it open, and so does an address that the app writes for the dialog as it opens:\ngoing back from that one closes it. `keep-open` is for a dialog that stays from page to page.\n\nAs it opens, the focus goes to the first element in it that has `autofocus` and can take it, as in a native `<dialog>`:\n`<pm-input label=\"Name\" autofocus>`, a native field, a button in the footer, or one of them inside an element of your\nown. Without one it goes to the close button. A drawer does the same, and a popover, a menu and a detail pane that\ncovers the page do too.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.\nAn open dialog that is moved in the page (removed and attached again) stays open and is modal again.",
       "formAssociated": false,
       "attributes": [
         {
@@ -16477,7 +16477,7 @@
       "tag": "pm-popover",
       "className": "PmPopover",
       "module": "@prismora/elements/popover",
-      "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).\n\n`for` names an element in the popover's own tree: inside a shadow root, the one in that shadow root.",
+      "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).\n\n`for` names an element in the popover's own tree: inside a shadow root, the one in that shadow root.\n\nAs it opens, an element in it with `autofocus` gets the focus; without one the focus stays on the button.",
       "formAssociated": false,
       "ownClass": "pm-popover",
       "attributes": [
@@ -22287,7 +22287,7 @@
         {
           "name": "pm-sort",
           "description": "The sort order changed. `detail.direction` is not set when the sort was removed.",
-          "detail": "{ key: string; direction: SortState['direction'] | undefined }"
+          "detail": "{ key: string; direction: SortDirection | undefined }"
         },
         {
           "name": "pm-row-click",
@@ -23149,7 +23149,7 @@
         {
           "name": "pm-change",
           "description": "A setting changed (`key`, and `value`, or null for the default; a slider's key is its custom property).",
-          "detail": "{ key: Key | string; value: string | null }"
+          "detail": "{ key: string; value: string | null }"
         }
       ],
       "slots": [],

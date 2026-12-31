@@ -12,23 +12,39 @@
 const KEY = 'pm-input';
 let watching = false;
 
-/** The menu, dialog or other layer that Enter was pressed in, and none for the page. */
+/** The menu, dialog or other layer that Enter or Space was pressed in, and none for the page. */
 let layer: EventTarget | undefined;
+/** What it was pressed on, as long as it is down. */
+let pressed: EventTarget | null | undefined;
 /**
- * Enter that is held repeats, and acts only in the layer it was pressed in. The one that opens a menu or a dialog moves
- * the focus into it: the next repeat would choose the first item there, or press the first button.
+ * One press of Enter or Space is for what it was pressed on. An element or the app answers as the key goes down, opens a
+ * dialog or closes one, and the focus is elsewhere before the press is over. The browser then sends the rest of it there:
+ * - `keypress` and `keyup`, from which it makes the click of a button, sends a form and types a space;
+ * - the repeats of a key that is held, which would choose the first item of a menu that it has opened. In the layer it
+ *   was pressed in they go on.
  */
-function holdEnter(e: KeyboardEvent): void {
-  if (e.key !== 'Enter') return;
-  const now = e.composedPath().find((n) => n instanceof Element && n.matches('[popover], dialog'));
-  if (!e.repeat) layer = now;
-  else if (now !== layer) { e.preventDefault(); e.stopImmediatePropagation(); }
+function onePress(e: KeyboardEvent): void {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const path = e.composedPath();
+  if (e.type === 'keydown') {
+    [pressed] = path;
+    const now = path.find((n) => n instanceof Element && n.matches('[popover], dialog'));
+    if (!e.repeat) layer = now;
+    else if (now !== layer) { e.preventDefault(); e.stopImmediatePropagation(); }
+    return;
+  }
+  if (pressed && pressed !== path[0]) e.preventDefault();
+  if (e.type === 'keyup') pressed = undefined;
 }
 
-/** Starts following the input once per page; elements call it as they start. Nothing on a server. */
-export function watchInputModality(): void {
+/**
+ * Starts following the input once per page; elements call it as they start. Nothing on a server. `at` is what has the
+ * focus, for a dialog that is the first of Prismora on the page: the key that opens it may be down already.
+ */
+export function watchInputModality(at?: Element | null): void {
   if (watching || typeof document === 'undefined') return;
   watching = true;
+  pressed = at;
   const root = document.documentElement;
   const set = (input: 'keyboard' | 'pointer') => {
     if (root.dataset['pmInput'] === input) return;
@@ -38,5 +54,5 @@ export function watchInputModality(): void {
   try { const saved = sessionStorage.getItem(KEY); if (saved === 'keyboard' || saved === 'pointer') root.dataset['pmInput'] = saved; } catch { /* storage off */ }
   document.addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && /^(Tab|Arrow|Enter$| $|Home$|End$|Page)/.test(e.key)) set('keyboard'); }, true);
   document.addEventListener('pointerdown', () => set('pointer'), true);
-  document.addEventListener('keydown', holdEnter, true);
+  for (const type of ['keydown', 'keypress', 'keyup'] as const) document.addEventListener(type, onePress, true);
 }

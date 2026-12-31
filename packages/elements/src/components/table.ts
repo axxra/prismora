@@ -10,11 +10,11 @@ import skeletonCss from '../styles/skeleton';
 import tableCss from '../styles/table';
 import badgeCss from '../styles/badge';
 import toneCss from '../styles/tone';
-import { SORT_ICON, alignOf, cellClassOf, cellContent, headerContent, nameCustomHeaders, tellRows, watchTemplates, noWrap, sortRows, type Row, type SortState, type TableColumn } from '../table-core';
+import { SORT_ICON, alignOf, cellClassOf, cellContent, headerContent, nameCustomHeaders, tellRows, watchTemplates, noWrap, sortRows, type Row, type SortDirection, type SortState, type TableColumn } from '../table-core';
 import { cssValue } from '../css-value';
 
 export interface PmTableEvents<R extends Row = Row> {
-  'pm-sort': { key: string; direction: SortState['direction'] | undefined };
+  'pm-sort': { key: string; direction: SortDirection | undefined };
   'pm-row-click': { row: R; index: number };
 }
 

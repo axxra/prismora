@@ -148,7 +148,7 @@
     --pm-color-bg-active: light-dark(oklch(90.5% 0.011 262.88), oklch(31.8% 0.014 262.88));
     --pm-color-bg-inverse: light-dark(oklch(29% 0.0137 262.88), oklch(94% 0.0175 262.88));
     --pm-color-fg: light-dark(oklch(29% 0.0137 262.88), oklch(94% 0.0175 262.88));
-    --pm-color-fg-muted: light-dark(oklch(49.35% 0.0137 262.88), oklch(80% 0.0175 262.88));
+    --pm-color-fg-muted: light-dark(color-mix(in oklab, var(--pm-color-neutral-text) 80%, var(--pm-color-fg)), color-mix(in oklab, var(--pm-color-neutral-text) 100%, var(--pm-color-fg)));
     --pm-color-fg-inverse: light-dark(oklch(99.14% 0.0051 228.77), oklch(16.5% 0.014 262.88));
     --pm-color-fg-disabled: light-dark(oklch(58.99% 0.011 262.88), oklch(58.93% 0.014 262.88));
     --pm-color-border: light-dark(oklch(87.2% 0.011 262.88), oklch(36.2% 0.014 262.88));
@@ -242,7 +242,6 @@
     --pm-surface: neumorphic;
     --pm-neu-x: calc((0 - sin(var(--pm-light-angle, 315deg))) * var(--pm-shadow-depth, 1));
     --pm-neu-y: calc(cos(var(--pm-light-angle, 315deg)) * var(--pm-shadow-depth, 1));
-    --pm-color-fg-muted: light-dark(color-mix(in oklab, var(--pm-color-neutral-text) 80%, var(--pm-color-fg)), color-mix(in oklab, var(--pm-color-neutral-text) 100%, var(--pm-color-fg)));
     --pm-neu-lit: light-dark(color-mix(in oklab, var(--pm-neu-light, white) calc(90%*var(--pm-neu-highlight, 1)), transparent), color-mix(in oklab, var(--pm-neu-light, white) calc(9%*var(--pm-neu-highlight, 1)), transparent));
     --pm-neu-shade: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(34%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(65%*var(--pm-shadow-strength, 1)), transparent));
     --pm-solid-raise: none;
