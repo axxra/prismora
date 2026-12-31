@@ -407,7 +407,9 @@ function drawnParts(name: string, file: string, out = new Set<string>(), seen = 
       for (const [, quoted, bare] of node.text.matchAll(/\spart=(?:"([^"]+)"|([\w-]+))/g)) for (const part of (quoted ?? bare ?? '').split(/\s+/)) if (part) out.add(part);
       // A name that is worked out: the words written in it (`which ? 'thumb-high' : 'thumb-low'`, `select ${key}`).
       if (/\spart=$/.test(node.text) && !ts.isNoSubstitutionTemplateLiteral(node)) {
-        const value = ts.isTemplateHead(node) ? node.parent.templateSpans[0]?.expression : ts.isTemplateSpan(node.parent) ? node.parent.parent.templateSpans[node.parent.parent.templateSpans.indexOf(node.parent) + 1]?.expression : undefined;
+        const spans = ts.isTemplateExpression(node.parent) ? node.parent.templateSpans
+          : ts.isTemplateSpan(node.parent) && ts.isTemplateExpression(node.parent.parent) ? node.parent.parent.templateSpans : [];
+        const value = spans[ts.isTemplateHead(node) ? 0 : spans.findIndex((span) => span.literal === node) + 1]?.expression;
         const words = value ? writtenWords(value) : [];
         if (!words.length) throw new Error(`${file}: ${name} draws a part whose name nobody can read. Write it in the template.`);
         for (const word of words) out.add(word);
