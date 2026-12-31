@@ -323,6 +323,61 @@ describe('a dialog that is asked to close', () => {
     quiet();
   });
 
+  test('one that opens while another is on its way out gives the focus back to where that one came from', async () => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const kinds = ['pm-dialog', 'pm-drawer', 'pm-command'] as const;
+    const lost: string[] = [];
+    for (const first of kinds) for (const second of kinds) {
+      await mount(`<button id="opener">Open</button>${BOXES[first].replace('id="box"', 'id="first"')}${BOXES[second].replace('id="box"', 'id="second"')}`);
+      const was = await page.evaluate(async () => {
+        const [one, two] = ['first', 'second'].map((id) => document.getElementById(id) as HTMLElement & { show(): void; hide(): void; open: boolean });
+        const frames = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+        const gone = (el?: Element) => new Promise((on) => el?.addEventListener('pm-close', on, { once: true }));
+        document.getElementById('opener')?.focus();
+        one?.show();
+        await frames(3);
+        const both = [gone(one), gone(two)];
+        one?.hide();
+        await frames(2);
+        const closing = !!one?.shadowRoot?.querySelector('dialog[data-closing]');
+        two?.show();
+        await both[0];
+        two?.hide();
+        await both[1];
+        await frames(3);
+        return `${closing ? '' : 'the first was gone already, '}${document.activeElement?.id || 'nothing'}`;
+      });
+      if (was !== 'opener') lost.push(`${second} over ${first}: ${was}`);
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(lost).toEqual([]);
+    quiet();
+  });
+
+  test('the palette that is opened again while it closes begins anew', async () => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await mount(BOXES['pm-command']);
+    const typed = await page.evaluate(async () => {
+      const box = document.querySelector('pm-command');
+      const field = () => box?.shadowRoot?.querySelector('input');
+      const frames = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+      box?.show();
+      await frames(3);
+      const input = field();
+      if (input) { input.value = 'old'; input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true })); }
+      await frames(2);
+      box?.hide();
+      await frames(2);
+      const closing = !!box?.shadowRoot?.querySelector('dialog[data-closing]');
+      box?.show();
+      await frames(3);
+      return [closing, box?.open, field()?.value];
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(typed).toEqual([true, true, '']);
+    quiet();
+  });
+
   test('the palette gives the focus back before the app hears that it has closed, and leaves it where the app puts it', async () => {
     await mount(`<button id="opener">Open</button><input id="field" aria-label="Name">${BOXES['pm-command']}`);
     await page.evaluate(() => {
