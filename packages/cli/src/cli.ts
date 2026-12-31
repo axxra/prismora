@@ -141,6 +141,9 @@ Options
       --split     a stylesheet of its own for each named theme, next to the one that every page loads. Kept in
                   prismora.json for the next build, unless -o names another file
       --no-split  one stylesheet with every theme again
+      --no-switches  a smaller stylesheet for a site that keeps one look: without the rules for data-surface,
+                  data-radius, data-density, data-motion, data-font and data-current-mark. Kept in the same way
+      --switches  with them again
   prismora theme import <generator-url|code> [-o file] [--config prismora.theme.ts]
   prismora theme export [config] --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]
       --format figma -o <folder>   the files that Figma imports, one per mode
@@ -301,11 +304,11 @@ function writeTheme({ config, css }: { config: ThemeConfig; css: string }) {
   if (!flags.out && !flags.json) out(css);
 }
 
-/** Whether each named theme gets a stylesheet of its own: as asked, or as the project keeps it for its theme CSS. */
-function splitThemes(target: string | undefined, saved: Settings): boolean {
-  if (flags.split && flags['no-split']) throw new CliError('--split and --no-split exclude each other.');
-  if (flags.split || flags['no-split']) return !!flags.split;
-  return !!saved.split && isProjectCss(target, saved);
+/** A choice for the theme CSS: as asked, or as the project keeps it for its own, or as it is without one. */
+function themeChoice(name: 'split' | 'switches', target: string | undefined, saved: Settings, otherwise: boolean): boolean {
+  if (flags[name] && flags[`no-${name}`]) throw new CliError(`--${name} and --no-${name} exclude each other.`);
+  if (flags[name] || flags[`no-${name}`]) return !!flags[name];
+  return (isProjectCss(target, saved) ? saved[name] : undefined) ?? otherwise;
 }
 /** Whether this is the theme CSS that prismora.json names, however the path is written. */
 const isProjectCss = (target: string | undefined, saved: Settings) => !!target && !!saved.css && resolve(target) === resolve(saved.css);
@@ -327,17 +330,22 @@ async function theme(sub: string | undefined, args: string[]) {
       const config = await loadConfig(file);
       const saved = settings();
       const target = flags.out ?? saved.css;
-      const split = splitThemes(target, saved);
+      const [split, switches] = [themeChoice('split', target, saved, false), themeChoice('switches', target, saved, true)];
       if (split && !target) throw new CliError('theme build --split writes several files. Name the first with -o <file>.');
       printNotes(file, config);
-      const outputs = themeOutputs(target ?? '', config, split, flags.out ? '-o <file>' : '"css" in prismora.json');
+      const outputs = themeOutputs(target ?? '', config, { split, switches }, flags.out ? '-o <file>' : '"css" in prismora.json');
       const [{ content: css } = { content: '' }] = outputs;
       if (target) writeFiles(outputs);
       else if (!flags.json) out(css);
       // What this project keeps, the next build and doctor go by.
-      if (isProjectCss(target, saved) && split !== !!saved.split && !flags['dry-run']) {
-        editFile('prismora.json', (text) => `${JSON.stringify({ ...savedSettings(process.cwd()), split }, null, indentOf(text))}\n`);
-        info(`✓ prismora.json keeps ${split ? 'a stylesheet for each named theme' : 'one stylesheet for all themes'}`);
+      const kept = [
+        ...(split !== (saved.split ?? false) ? [split ? 'a stylesheet for each named theme' : 'one stylesheet for all themes'] : []),
+        ...(switches !== (saved.switches ?? true) ? [switches ? 'the switches (data-surface and the like)' : 'a theme without switches'] : []),
+      ];
+      if (isProjectCss(target, saved) && kept.length && !flags['dry-run']) {
+        const settled = { ...savedSettings(process.cwd()), ...(split !== (saved.split ?? false) && { split }), ...(switches !== (saved.switches ?? true) && { switches }) };
+        editFile('prismora.json', (text) => `${JSON.stringify(settled, null, indentOf(text))}\n`);
+        info(`✓ prismora.json keeps ${kept.join(' and ')}`);
       }
       const left = target ? leftThemeFiles(target, outputs) : [];
       if (left.length) info(`! Not written any more: ${left.join(', ')}. Delete ${left.length > 1 ? 'them' : 'it'} when no page loads ${left.length > 1 ? 'them' : 'it'}.`);

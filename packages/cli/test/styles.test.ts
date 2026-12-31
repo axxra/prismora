@@ -56,6 +56,27 @@ describe('prismora add', () => {
 });
 
 describe('prismora doctor', () => {
+  test('the small bases: they are the styles of an app, and what they leave out is named', () => {
+    const code = 'export const App = () => <main className="pm-stack pm-lead"><a className="pm-card" href="/">a</a></main>;\n';
+    for (const base of ['base', 'base-classes']) {
+      const dir = project(`small-${base}`, { ...react, 'src/main.tsx': `import '@prismora/elements/css/${base}.css';\n`, 'src/app.tsx': code });
+      const say = () => doctor(dir).filter((c) => /set up|wired|loaded style sheet|no room/.test(c.message)).map((c) => c.message);
+      expect(say().filter((message) => message.includes('styles') && message.includes('set up'))).toEqual([]);
+      expect(say().filter((message) => message.startsWith('no loaded'))).toEqual([
+        "no loaded style sheet has .pm-stack (src/app.tsx) — import '@prismora/elements/css/layout.css'",
+        "no loaded style sheet has .pm-lead (src/app.tsx) — import '@prismora/elements/css/typography.css'",
+        `no loaded style sheet has .pm-card (src/app.tsx) — import '${sheet('card')}'`,
+      ]);
+      write(dir, 'src/main.tsx', ['base', 'layout', 'typography', 'components/card'].map((name) => `import '@prismora/elements/css/${name === 'base' ? base : name}.css';\n`).join(''));
+      expect(say().filter((message) => message.startsWith('no loaded'))).toEqual([]);
+      // Elements hold no room with the base for classes alone.
+      write(dir, 'src/other.tsx', 'export const Other = () => <pm-button>Go</pm-button>;\n');
+      expect(say().filter((message) => message.includes('no room'))).toEqual(base === 'base' ? [] : ["base-classes.css keeps no room for elements before their script has run (src/other.tsx) — load '@prismora/elements/css/base-elements.css' too"]);
+      write(dir, 'src/other.tsx', "import '@prismora/elements/css/base-elements.css';\nexport const Other = () => <pm-button>Go</pm-button>;\n");
+      expect(say().filter((message) => message.includes('no room'))).toEqual([]);
+    }
+  });
+
   test('a class without its sheet is named once for each import, with the files that use it', () => {
     const dir = project('missing', {
       ...react, 'src/main.tsx': FOUNDATION,

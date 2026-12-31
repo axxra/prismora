@@ -3,6 +3,12 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Added
+- `css/base-classes.css`: the base for a page whose markup is classes alone, 2.7 KB instead of the 9.2 of `base.css` (Brotli). It leaves out the room that elements take before their script has run. `css/base-elements.css` is that part by itself, for the pages that have elements. `base.css` is both, as before.
+- `prismora theme build --no-switches` and `buildThemeCss(config, { switches: false })`: a theme for a site that keeps one look, without the rules for `data-surface`, `data-radius`, `data-density`, `data-motion`, `data-font` and `data-current-mark`. 5.2 KB instead of 7.3. What people ask their system for (less motion, more contrast, less transparency) stays. `prismora.json` keeps the choice, and `prismora doctor` names markup that would need the rules.
+
 ## 0.24.0 (2026-12-31)
 
 ### Added

@@ -6,6 +6,7 @@
  *   dist/theme.css           — default theme only
  *   dist/typography.css      — prose (.pm-prose) and text utilities only
  *   dist/base.css — essentials for a complete custom theme; layout.css and typography.css are independent
+ *   dist/base-classes.css, dist/base-elements.css — the two halves of base.css: for pages of classes, and what it says of elements
  *   dist/foundation-core.css — the foundation without a theme, for use with a full generated theme
  *   dist/foundation.css      — tokens, default theme, base, surfaces, typography, utilities: everything except component CSS.
  *                              Pair with web components (they carry their own CSS) or with dist/components/*.css
@@ -23,6 +24,7 @@ import { toneRule } from '../packages/elements/src/theme/tone';
 import { minifyCss, stripComments } from './css-minify';
 import { writeCssOutput } from './css-output';
 import { OPT_IN } from './css-sheets';
+import { splitByElement } from './css-elements';
 import { joinedBlock, joiner } from './css-joined';
 import { followingMarks } from './css-marks';
 import { splitList, styleRules } from './css-rules';
@@ -255,7 +257,11 @@ writeCss(join(dist, 'prismora.css'), bundle(fullSet, true));
 writeCss(join(dist, 'foundation.css'), bundle(foundation, true));
 writeCss(join(dist, 'foundation-core.css'), bundle(foundation, false));
 // Custom themes can omit typography and layout helpers while retaining the accessibility rule.
-writeCss(join(dist, 'base.css'), [...start, tone, everywhere('root'), ...foundation, hidden].join('\n'));
+const base = [...start, tone, everywhere('root'), ...foundation, hidden].join('\n');
+writeCss(join(dist, 'base.css'), base);
+const halves = splitByElement(base);
+writeCss(join(dist, 'base-classes.css'), halves.classes);
+writeCss(join(dist, 'base-elements.css'), halves.elements);
 writeCss(join(dist, 'layout.css'), [layers, layout, read('layout.css')].join('\n'));
 // With the root's tone, which elements read from the document now that their shadow sheets no longer declare it.
 writeCss(join(dist, 'theme.css'), `${layers}\n${theme}\n${stripComments(`@layer pm.components { :where(:root, [data-theme]) { ${toneDeclarations('accent').join(' ')} } }`)}`);
@@ -393,6 +399,8 @@ output.set(join(stylesDir, 'answer.ts'), `${HEAD}export default unsafeCSS(${JSON
 // `prismora doctor`. From the sheets as they ship: one that imports another (MOVED) is not asked for its rules.
 const shipped = (file: string) => (output.get(join(dist, file)) ?? '').replace(/@import [^;]+;/g, '');
 const needed = neededSheets(shipped('foundation-core.css'), new Map(ORDER.filter(inBundle).map((n) => [n, shipped(`components/${n}.css`)])));
+// The same for the smallest base, which leaves the classes of layout and text to sheets of their own.
+const apart = neededSheets(shipped('base.css'), new Map(['layout', 'typography'].map((n) => [n, shipped(`${n}.css`)])));
 const sharedSheets = readFileSync(join(elements, 'transition-sheet.ts'), 'utf8');
 const adopted = readdirSync(join(elements, 'components')).sort().flatMap((f) => pageSheets(readFileSync(join(elements, 'components', f), 'utf8'), sharedSheets, inBundle));
 const table = (rows: Iterable<readonly [string, readonly string[]]>) => `{\n${[...rows].map(([key, names]) => `  ${/\W/.test(key) ? `'${key}'` : key}: '${names.join(' ')}',\n`).join('')}}`;
@@ -403,6 +411,8 @@ type Names = Readonly<Record<string, string>>;
  * Their names are without \`pm-\`, the sheets in the order of the cascade.
  */
 export const SHEET_CLASSES: Names = ${table([...needed].map(([sheet, classes]) => [sheet, classes.map((c) => c.slice(3))]))};
+/** The classes of the foundation that base.css leaves out, by their sheet in \`@prismora/elements/css/\`. */
+export const APART_CLASSES: Names = ${table([...apart].map(([sheet, classes]) => [sheet, classes.map((c) => c.slice(3))]))};
 /** The sheets a sheet imports. */
 export const SHEET_IMPORTS: Names = ${table(Object.entries(MOVED))};
 /** The sheets an element adds to the page when it registers, by its tag without \`pm-\`. */

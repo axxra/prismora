@@ -56,6 +56,8 @@ export interface Settings {
   css?: string;
   /** Each named theme has a stylesheet of its own beside `css` (`prismora theme build --split`). */
   split?: boolean;
+  /** `false`: the theme CSS has no rules for `data-surface` and the like (`prismora theme build --no-switches`). */
+  switches?: boolean;
   pages?: string;
   font?: FontPairingId;
   mode?: InitOptions['mode'];
@@ -129,7 +131,7 @@ export function settingsOf(json: unknown): Settings {
   }
   if (isKey(FONT_PAIRINGS, json['font'])) out.font = json['font'];
   if (typeof json['version'] === 'number') out.version = json['version'];
-  if (typeof json['split'] === 'boolean') out.split = json['split'];
+  for (const key of ['split', 'switches'] as const) if (typeof json[key] === 'boolean') out[key] = json[key];
   const mode = MODES.find((m) => m === json['mode']);
   if (mode) out.mode = mode;
   const mobile = (['native', 'web'] as const).find((m) => m === json['mobile']);

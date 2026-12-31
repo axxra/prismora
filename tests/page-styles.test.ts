@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
+import { PLAIN_HTML } from '../packages/elements/src/plain';
 import { PAGE_SHEETS, SHEET_CLASSES } from '../packages/elements/src/sheet-classes';
+import { buildThemeCss } from '../packages/elements/src/theme';
 import { DEMOS as TEXT_DEMOS, openLooks } from './looks';
 import { elementsDefined, launch, serve, settle, updated } from './serve';
 
@@ -359,4 +361,34 @@ test('in a text, a link with a look of its own (a button, a tag, a card) keeps i
   await page.context().close();
   expect(own).toBeGreaterThan(8);
   expect(changed).toEqual([]);
+});
+
+describe('the halves of base.css', () => {
+  const theme = (switches: boolean) => `<style>${buildThemeCss({ seed: '#0f766e', surface: 'glass' }, { switches })}</style>`;
+  const COMPONENTS = link('layout.css', 'typography.css', ...Object.keys(SHEET_CLASSES).map((sheet) => `components/${sheet}.css`));
+  /** The looks of `html` with these sheets, light and dark. */
+  const drawn = async (head: string, html: string) => {
+    const page = await open(head, false);
+    await page.evaluate((html) => { const main = document.querySelector('main'); if (main) main.innerHTML = html; }, html);
+    const light = await looks(page);
+    await page.evaluate(() => { document.documentElement.dataset.mode = 'dark'; });
+    const all = [...light, ...await looks(page)];
+    await page.close();
+    return all;
+  };
+
+  test('a page of classes looks the same with base-classes.css and a theme without switches', async () => {
+    const html = Object.values(PLAIN_HTML).map(({ html }) => `<section>${html}</section>`).join('');
+    const before = await drawn(link('base.css') + theme(true) + COMPONENTS, html);
+    expect(before.length).toBeGreaterThan(300);
+    expect(changes(before, await drawn(link('base-classes.css') + theme(false) + COMPONENTS, html))).toEqual([]);
+  });
+
+  test('elements that wait for their script look the same with both halves, and need the second', async () => {
+    const html = DEMOS.map(({ demo }) => `<section>${demo}</section>`).join('');
+    const before = await drawn(link('base.css') + theme(true), html);
+    expect(before.length).toBeGreaterThan(300);
+    expect(changes(before, await drawn(link('base-classes.css', 'base-elements.css') + theme(true), html))).toEqual([]);
+    expect(changes(before, await drawn(link('base-classes.css') + theme(true), html)).length).toBeGreaterThan(100);
+  });
 });

@@ -94,7 +94,8 @@ export default defineTheme({
 <p>For a smaller base with a complete custom theme, load <code>@prismora/elements/css/base.css</code> before
 your generated theme and import only the elements you use. It keeps the reset, focus and accessibility rules,
 motion, surface helpers and tones. For classes in your own markup, add <code>@prismora/elements/css/layout.css</code> (layout helpers)
-or <code>@prismora/elements/css/typography.css</code> (prose). Fonts are separate.</p>
+or <code>@prismora/elements/css/typography.css</code> (prose). Fonts are separate. A page with classes and no elements needs only
+<a href="/docs/theming#stylesheets"><code>base-classes.css</code></a>, a third of it.</p>
 <p>When you load this complete theme, switch the base import in step 2 to <code>@prismora/elements/css/foundation-core.css</code>, then import your <code>prismora.theme.css</code>. See <a href="/docs/theming#stylesheets">the stylesheet guide</a> for plain HTML and partial themes.</p>
 <OwnStyles />
 <p>Next, check <a href="/docs/mobile">phone layouts</a>, set <a href="/docs/localization">component languages</a> and run <a href="/docs/cli"><code>prismora doctor --imports</code></a> before changing registrations.</p>

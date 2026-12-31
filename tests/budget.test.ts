@@ -118,6 +118,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // some room before the row wraps, a pane's body scrolls, and a word wider than its box breaks (layout.css, base.css).
   // Measured: 16.36 KB before, 16.47 with them.
   ['packages/elements/css/dist/base.css', 10.3],
+  ['packages/elements/css/dist/base-classes.css', 3.1], // The part of base.css for a page without elements, new with 0.25.0.
   ['packages/elements/css/dist/layout.css', 3.8], // 3.75 to 3.76 KB: the action of a tree's row is no entrance on scroll.
   ['packages/elements/css/dist/foundation-core.css', 15], // 8.27 KiB with a theme supplied separately.
   // +0.1 (Unreleased): a layer of its own for a text, and its space between the parts. Measured: 24.1 KB with it.

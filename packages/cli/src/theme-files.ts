@@ -15,11 +15,19 @@ function fileOf(css: string, theme: string, taken: Set<string>): string {
   return `${stem}.${file}${end || '.css'}`;
 }
 
+/** How a project has its theme CSS written, kept in prismora.json. */
+export interface ThemeChoices {
+  /** A stylesheet of its own for each named theme. */
+  split?: boolean | undefined;
+  /** The rules for `data-surface` and the like (default true). */
+  switches?: boolean | undefined;
+}
+
 /** The files that a theme config becomes, the one for every page first. */
-export function themeOutputs(css: string, config: ThemeConfig, split = false, option?: string): Output[] {
+export function themeOutputs(css: string, config: ThemeConfig, { split = false, switches = true }: ThemeChoices, option?: string): Output[] {
   const output = (file: string, content: string): Output => ({ file, content, generated: true, option });
-  if (!split) return [output(css, buildThemeCss(config))];
-  const files = buildThemeFiles(config);
+  if (!split) return [output(css, buildThemeCss(config, { switches }))];
+  const files = buildThemeFiles(config, { switches });
   const taken = new Set<string>();
   return [output(css, files.css), ...files.themes.map((theme) => output(fileOf(css, theme.name, taken), theme.css))];
 }

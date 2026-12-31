@@ -13,7 +13,7 @@ import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, 
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
 import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations, currentWidthDeclarations } from './current';
 import { commentText, themeAttribute } from './names';
-import { SURFACES, type Surface, shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
+import { SURFACES, type Surface, shadowColorDeclarations, surfaceDeclarations, everySurfaceCss, surfacesCss } from './surfaces';
 import { entryOf, keysOf } from '../tables';
 import { isRecord } from '../utils/validate';
 import { colorOf, isNumber, parseThemeConfig } from './validate';
@@ -154,11 +154,19 @@ export const MOTION_SCALE = { none: 0, reduced: 0.5, full: 1 } as const satisfie
  */
 export const MOTION_LEVELS = keysOf(MOTION_SCALE);
 
+/** The attributes with which markup changes the look of a part of a page, as long as the theme has their rules (`switches`). */
+export const THEME_SWITCHES = ['data-surface', 'data-radius', 'data-density', 'data-motion', 'data-font', 'data-current-mark'] as const;
+
 export interface BuildOptions {
   /** Wrap output in `@layer pm.themes` (default true). */
   layer?: boolean | undefined;
   /** Include surface definitions and preset attribute selectors (default true). */
   includeSurfaces?: boolean | undefined;
+  /**
+   * The rules for `THEME_SWITCHES` (default true). `false` for a complete theme that stays as the config says. What people ask
+   * their system for (less motion, more contrast, less transparency) holds either way.
+   */
+  switches?: boolean | undefined;
   /** Root selector for the default theme (default `:root`). */
   selector?: string | undefined;
 }
@@ -172,7 +180,7 @@ interface ThemeParts { title: string; before: string[]; named: NamedPart[]; afte
 /** What a theme on `surface` works out from its own colours. */
 const formulas = (surface: Surface): string[] => [...shadowDeclarations(), `--pm-surface: ${surface};`, ...surfaceDeclarations(surface)];
 
-function themeParts(input: ThemeConfig, { includeSurfaces = true, selector = ':root' }: BuildOptions): ThemeParts {
+function themeParts(input: ThemeConfig, { includeSurfaces = true, switches = true, selector = ':root' }: BuildOptions): ThemeParts {
   input = parseThemeConfig(input);
   const config: ThemeConfig = { ...DEFAULT_THEME, ...input, typography: { ...DEFAULT_THEME.typography, ...input.typography } };
   const [root, ...others] = resolveThemes(config);
@@ -232,7 +240,8 @@ function themeParts(input: ThemeConfig, { includeSurfaces = true, selector = ':r
   if (selector === ':root') after.push(scriptsCss());
   if (includeSurfaces) {
     const fixed = named.filter((t) => t.hasSurface).map((t) => t.name);
-    after.push(surfacesCss(fixed, named.length > fixed.length), presetAttributesCss());
+    if (switches) after.push(`${surfacesCss(fixed, named.length > fixed.length)}\n${everySurfaceCss()}`, presetAttributesCss());
+    else after.push(everySurfaceCss(), REDUCED_MOTION);
   }
   after.push(forcedColorsCss(), printCss(selector));
   return { title: commentText(config.name ?? 'custom'), before, named, after };
@@ -289,7 +298,7 @@ export function buildThemeFiles(input: ThemeConfig, opts: Omit<BuildOptions, 'se
     css: sheet(title, [...before, ...after], opts.layer),
     themes: named.map((t) => ({
       name: t.name,
-      css: sheet(`${title}, ${commentText(t.name)}`, [...schemeBlocks(t), ...yieldingBlocks(t, opts.includeSurfaces !== false)], opts.layer),
+      css: sheet(`${title}, ${commentText(t.name)}`, [...schemeBlocks(t), ...yieldingBlocks(t, opts.includeSurfaces !== false && opts.switches !== false)], opts.layer),
     })),
   };
 }
@@ -303,8 +312,8 @@ const later = (on: string, declarations: readonly string[]): Later => ({ on, set
  * The rules of a named theme in a stylesheet of its own. Loaded last they would win over `data-surface="glass"` or
  * `data-radius="round"` on the same element. So each property leaves out the elements where such an attribute sets it.
  */
-function yieldingBlocks({ name, surface, hasSurface, own }: NamedPart, includeSurfaces: boolean): string[] {
-  const rules: Later[] = includeSurfaces ? [
+function yieldingBlocks({ name, surface, hasSurface, own }: NamedPart, switches: boolean): string[] {
+  const rules: Later[] = switches ? [
     later('[data-surface]', [...shadowColorDeclarations(), ...shadowDeclarations()]),
     // A theme without a surface of its own takes the one around it.
     ...SURFACES.map((s) => later(`[data-surface="${s}"]${hasSurface ? '' : `, [data-surface="${s}"] *`}`, [`--pm-surface: ${s};`, ...surfaceDeclarations(s)])),

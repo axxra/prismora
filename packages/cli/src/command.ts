@@ -33,6 +33,8 @@ export const OPTIONS = {
   write: { type: 'boolean' },
   split: { type: 'boolean' },
   'no-split': { type: 'boolean' },
+  switches: { type: 'boolean' },
+  'no-switches': { type: 'boolean' },
   force: { type: 'boolean' },
   offline: { type: 'boolean' },
   imports: { type: 'boolean' },
@@ -54,7 +56,7 @@ const EVERYWHERE: readonly string[] = ['json', 'cwd', 'help', 'version'] satisfi
 export const COMMANDS = {
   init: { options: [...THEME_FLAGS, ...WRITES, 'yes', 'framework', 'mode', 'mobile', 'css', 'dir', 'no-install', 'no-wire', 'agents', 'no-agents', 'mcp'], names: 0 },
   'theme generate': { options: [...THEME_FLAGS, ...WRITES, 'out', 'config'], names: 0 },
-  'theme build': { options: [...WRITES, 'out', 'config', 'split', 'no-split'], names: 1 },
+  'theme build': { options: [...WRITES, 'out', 'config', 'split', 'no-split', 'switches', 'no-switches'], names: 1 },
   'theme import': { options: [...WRITES, 'out', 'config'], names: 1 },
   'theme export': { options: [...WRITES, 'out', 'config', 'format'], names: 1 },
   add: { options: [...WRITES, 'framework', 'out', 'write'], names: 1 },

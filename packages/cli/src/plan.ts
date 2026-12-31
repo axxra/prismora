@@ -56,8 +56,8 @@ export function plan(p: Project, answers: InitOptions, { existing, given = [] }:
   } else {
     const kept = `Kept your ${p.themeFile}`;
     const notUsed = given.length ? ` ${given.map((name) => `--${name}`).join(', ')} ${given.length > 1 ? 'are' : 'is'} not used: change the theme in ${p.themeFile}.` : '';
-    // A project with a stylesheet for each named theme keeps them.
-    if (existing) for (const css of themeOutputs(o.css, existing, p.settings.split)) writeCss(css, `theme CSS built from ${p.themeFile}`);
+    // The project keeps how it has them written: a stylesheet for each named theme, without the switches.
+    if (existing) for (const css of themeOutputs(o.css, existing, p.settings)) writeCss(css, `theme CSS built from ${p.themeFile}`);
     manual(`${existing ? `${kept}: the theme CSS comes from it.` : `${kept}, but it could not be read here, so ${o.css} was left alone. Run prismora theme build to check it.`}${notUsed}`);
   }
   const before = p.settings.css;

@@ -13,7 +13,7 @@ import { auditImports, importChecks } from './import-audit';
 import { CLI_PACKAGE, KINDS, ancestors, cliCommand, detectProject, installCommand, isKind } from './init';
 import { MOVED, MOVED_PACKAGES } from './moved';
 import { wiringGaps } from './plan';
-import { styleNameChecks } from './style-names';
+import { styleNameChecks, switchChecks } from './style-names';
 import { leftThemeFiles, themeOutputs } from './theme-files';
 import { VERSION } from './version';
 import { usesDefaultTokens } from './wire';
@@ -128,8 +128,9 @@ export async function doctor(file?: string) {
   } else if (!tokensOnly) {
     checks.push({ level: 'warn', message: `no prismora.theme.ts (default theme in use) — run ${run} init to customise` });
   }
+  if (s.css && s.switches === false) checks.push(...switchChecks(run, config));
   if (s.css) {
-    const outputs = config && themeOutputs(s.css, config, s.split);
+    const outputs = config && themeOutputs(s.css, config, s);
     for (const { file: css, content } of outputs ?? [{ file: s.css, content: undefined }]) {
       if (!existsSync(css)) checks.push({ level: 'fail', message: `${css} missing — ${run} theme build` });
       else if (!isThemeCss(css)) checks.push({ level: 'warn', message: `${css} holds more than the generated theme, so theme build does not replace it — set "css" in prismora.json to a file of its own` });

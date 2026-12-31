@@ -63,6 +63,42 @@ describe('theme build --split', () => {
     expect(css(dir)).toEqual(['app.ocean.css']);
   });
 
+  test('--no-switches: a theme that stays as configured, kept for the next build and for doctor', () => {
+    const files = { 'package.json': pkg({ react: '19' }), 'index.html': '<!doctype html><html><head></head><body></body></html>', 'src/main.tsx': '\n', 'prismora.theme.ts': config({ ocean: THREE.ocean }) };
+    const dir = project('switches', files);
+    init(dir);
+    const shared = 'src/prismora.theme.css';
+    const all = read(dir, shared);
+    expect(ok(dir, 'theme', 'build', '--no-switches', '--split').err).toContain('prismora.json keeps a stylesheet for each named theme and a theme without switches');
+    expect(JSON.parse(read(dir, 'prismora.json'))).toMatchObject({ split: true, switches: false });
+    for (const file of [shared, 'src/prismora.theme.ocean.css']) expect(read(dir, file)).not.toMatch(/\[data-(?:surface|radius|density|motion|font|current-mark)="/);
+    expect(read(dir, shared).length).toBeLessThan(all.length / 2 + 2000);
+    const before = tree(dir);
+    ok(dir, 'theme', 'build');
+    expect(init(dir).changes.filter((c) => c.file?.endsWith('.css'))).toEqual([]);
+    expect(tree(dir)).toEqual(before);
+
+    const about = () => doctor(dir).filter((check) => /switches|up to date/.test(check.message)).map((check) => `${check.level}: ${check.message}`);
+    expect(about()).toEqual([`ok: ${shared} is up to date`, 'ok: src/prismora.theme.ocean.css is up to date']);
+    // Markup that switches something then says so; a selector in a stylesheet does not.
+    write(dir, 'src/app.tsx', 'export const App = () => <main data-surface="glass" data-mode="dark"><pm-card heading="a" radius="round" /><Own surface="x" /></main>;\n');
+    write(dir, 'src/cards.tsx', "import { Card, ThemeSettings } from '@prismora/elements/react';\nexport const Cards = () => <><Card heading=\"a\" surface={look} /><ThemeSettings /></>;\n");
+    write(dir, 'src/own.css', '[data-radius="round"] { color: red }\n');
+    write(dir, 'prismora.theme.ts', read(dir, 'prismora.theme.ts').replace('"seed":"#0f766e"', '"seed":"#0f766e","components":{"button":{"radius":"pill","variant":"soft"}}'));
+    ok(dir, 'theme', 'build');
+    const warned = about().filter((line) => line.startsWith('warn'));
+    expect(warned.map((line) => line.split(': the theme is built without switches — ')[0])).toEqual([
+      'warn: radius of button (components in the theme config) changes nothing', 'warn: data-surface (src/app.tsx) changes nothing', 'warn: radius (src/app.tsx) changes nothing',
+      'warn: surface (src/cards.tsx) changes nothing', 'warn: pm-theme-settings (src/cards.tsx) offers looks that change nothing',
+    ]);
+    expect(warned[0]).toEndWith(' theme build --switches');
+    write(dir, 'prismora.theme.ts', files['prismora.theme.ts']);
+    for (const file of ['src/app.tsx', 'src/cards.tsx']) rmSync(join(dir, file));
+    ok(dir, 'theme', 'build', '--switches', '--no-split');
+    expect(read(dir, shared)).toBe(all);
+    expect(about()).toEqual([`ok: ${shared} is up to date`]);
+  });
+
   test('needs a file to write to', () => {
     const dir = project('nowhere', { 'prismora.theme.ts': config({ ocean: THREE.ocean }) });
     expect(cli(dir, ['theme', 'build', '--split']).err).toContain('Name the first with -o <file>');

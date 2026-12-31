@@ -5,6 +5,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { THEME_SWITCHES, type ThemeConfig } from '@prismora/elements/theme';
 import { nearest } from '@prismora/elements/utils/nearest';
 import { isRecord } from '@prismora/elements/utils/validate';
 import { ancestors } from './init';
@@ -76,4 +77,29 @@ export function styleNameChecks(cwd: string) {
       return warn(`${name}: <${tag}> draws no such part (${[...files].join(', ')}) — ${instead}`);
     }),
   ];
+}
+
+/** The props of every element that are switches: `<pm-card surface="glass">` writes `data-surface` on itself. */
+const SWITCHING_PROPS = ['surface', 'radius', 'density', 'motion'] as const;
+
+/** What a project switches though its theme is built without the rules for it: nothing would happen. */
+export function switchChecks(run: string, config?: ThemeConfig) {
+  const used = new Map<string, Set<string>>();
+  const add = (name: string, where: string) => used.set(name, (used.get(name) ?? new Set()).add(where));
+  for (const [name, defaults] of Object.entries(config?.components ?? {})) {
+    for (const prop of SWITCHING_PROPS) if (isRecord(defaults) && defaults[prop] !== undefined) add(`${prop} of ${name}`, 'components in the theme config');
+  }
+  for (const file of sources()) {
+    const code = codeIn(file);
+    // `<html data-font="inter">`, `data-surface={x}`; not the selector `[data-surface="glass"]`.
+    for (const name of THEME_SWITCHES) if (new RegExp(`(?<![\\w[-])${name}\\s*=`).test(code)) add(name, file);
+    // The elements by their tag, or by the name of a wrapper.
+    const tag = code.includes('@prismora/elements/') ? '(?:pm-[a-z]|[A-Z])' : 'pm-[a-z]';
+    for (const prop of SWITCHING_PROPS) if (new RegExp(`<${tag}[\\w-]*(?=\\s)[^<>]{0,1000}?\\s:?${prop}\\s*=`).test(code)) add(prop, file);
+    if (/<(?:pm-theme-settings|ThemeSettings)\b/.test(code)) add('pm-theme-settings', file);
+  }
+  return [...used].map(([name, files]) => {
+    const what = name === 'pm-theme-settings' ? 'offers looks that change nothing' : 'changes nothing';
+    return { level: 'warn' as const, message: `${name} (${[...files].join(', ')}) ${what}: the theme is built without switches — ${run} theme build --switches` };
+  });
 }

@@ -87,6 +87,8 @@ const CASES: Cases = {
       force: { args: ['-o', 'mine.css', '--force'], files: { 'prismora.theme.ts': THEME, ...mine } }, 'dry-run': ['-o', 'theme.css', '--dry-run'], out: ['-o', 'theme.css'], config: ['--config', 'other.ts'],
       split: { args: ['-o', 'theme.css', '--split'], files: { 'prismora.theme.ts': THEME.replace('seed:', "themes: { ocean: { seed: '#0277bd' } }, seed:") } },
       'no-split': { args: ['--no-split'], files: { 'prismora.theme.ts': THEME, 'prismora.json': '{ "css": "theme.css", "split": true }\n' } },
+      'no-switches': ['-o', 'theme.css', '--no-switches'],
+      switches: { args: ['--switches'], files: { 'prismora.theme.ts': THEME, 'prismora.json': '{ "css": "theme.css", "switches": false }\n' } },
     },
   },
   'theme import': {

@@ -86,6 +86,11 @@ export const SHEET_CLASSES: Names = {
   toc: 'toc toc-list toc-toggle toc-toggle-current toc-toggle-label',
   site: 'announce art auth auth-aside auth-main cta display-corner docs docs-main docs-nav docs-toc facts feature feature-icon features hero hero-copy hero-media logo logos page-progress pager quote shell shell-command site-actions site-footer site-footer-bottom site-footer-cols site-header site-intro site-menu site-nav site-points site-section site-split site-split-copy site-split-visual site-steps skip-link stats window-bar window-body',
 };
+/** The classes of the foundation that base.css leaves out, by their sheet in `@prismora/elements/css/`. */
+export const APART_CLASSES: Names = {
+  layout: 'action-bar app app-content app-detail app-main app-side back-to-top badge bento brand bulk-bar card center centered-page cluster container contents divider fab features field-row full gap-0 gap-1 gap-10 gap-12 gap-2 gap-3 gap-4 gap-5 gap-6 gap-8 gradient-text grid grow items-baseline items-center items-end items-start items-stretch justify-between justify-center justify-end master-detail muted page page-actions page-header page-title pane scroll-x section section-header section-title shrink-0 site-steps site-wide spacer split stack step-count step-header step-next sticky-side switcher tag text-sm text-xs',
+  typography: 'balance caption display eyebrow font-body font-display font-mono font-sans font-serif heading italic lead leading-normal leading-relaxed leading-snug leading-tight line-clamp measure nowrap pretty prose slashed-zero tabular text-2xl text-2xs text-3xl text-4xl text-5xl text-accent text-center text-danger text-end text-fg text-lg text-md text-start text-success text-warning text-xl tracking-tight tracking-wide truncate uppercase weight-bold weight-medium weight-regular weight-semibold',
+};
 /** The sheets a sheet imports. */
 export const SHEET_IMPORTS: Names = {
   button: 'search-trigger',
