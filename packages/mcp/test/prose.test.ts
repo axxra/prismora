@@ -6,6 +6,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { COMPONENTS } from '../../elements/src/manifest';
+import { INPUTS } from '../../elements/src/theme/inputs';
 import { PARAMS } from '../../elements/src/theme/params';
 import SUPPORT from '../../../frameworks.json';
 import { ar } from '../../elements/src/utils/ar';
@@ -79,13 +80,13 @@ describe('defaults in the comments of the elements', () => {
     expect(said.filter(({ value, real }) => value !== real), 'Edit the comment of the attribute.').toEqual([]);
   });
 
-  test('a custom property says the value that the stylesheet falls back to', () => {
-    const said = files('packages/elements/src/components', /\.ts$/).flatMap((file) => [...read(file).matchAll(/@cssprop (--pm-[\w-]+) - [^\n]*\(default ([\d.]+(?:[a-z]+|%))\)/g)].map(([, name = '', value = '']) => ({ file, name, value })));
-    expect(said.length).toBeGreaterThan(5);
-    for (const { file, name, value } of said) {
-      const used = [...CSS.matchAll(new RegExp(`var\\(${name},\\s*([^()]+)\\)`, 'g'))].map(([, fallback = '']) => fallback.trim());
-      expect([...new Set(used)], `Edit ${file}: the default of ${name} in the CSS`).toEqual([value]);
-    }
+  test('the default of a custom property stands in one place, the list that the stylesheet is compared with', () => {
+    const said = [
+      ...files('packages/elements/src/components', /\.ts$/).flatMap((file) => [...read(file).matchAll(/@cssprop (--pm-[^\n]*)/g)].map(([, text = '']) => `${file}: ${text}`)),
+      ...INPUTS.map(({ token, about }) => `${token}: ${about}`),
+    ];
+    expect(said.length).toBeGreaterThan(INPUTS.length);
+    expect(said.filter((text) => /\bdefaults?:? [\d.]+(?:[a-z]+|%)/.test(text)), 'Write it as the default of INPUTS (packages/elements/src/theme/inputs.ts) alone.').toEqual([]);
   });
 
   test('`height` says the height that the stylesheet falls back to', () => {
