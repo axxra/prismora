@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isRecord } from '@prismora/elements/utils/validate';
-import { buildThemeCss, type ThemeConfig } from '@prismora/elements/theme';
+import type { ThemeConfig } from '@prismora/elements/theme';
 import { SITE_URL, compareVersions } from '@prismora/elements/version';
 import { auditSummary } from '@prismora/mcp/tools';
 import { classChecks } from './class-audit';
@@ -14,6 +14,7 @@ import { CLI_PACKAGE, KINDS, ancestors, cliCommand, detectProject, installComman
 import { MOVED, MOVED_PACKAGES } from './moved';
 import { wiringGaps } from './plan';
 import { styleNameChecks } from './style-names';
+import { leftThemeFiles, themeOutputs } from './theme-files';
 import { VERSION } from './version';
 import { usesDefaultTokens } from './wire';
 
@@ -128,11 +129,15 @@ export async function doctor(file?: string) {
     checks.push({ level: 'warn', message: `no prismora.theme.ts (default theme in use) — run ${run} init to customise` });
   }
   if (s.css) {
-    if (!existsSync(s.css)) checks.push({ level: 'fail', message: `${s.css} missing — ${run} theme build` });
-    else if (!isThemeCss(s.css)) checks.push({ level: 'warn', message: `${s.css} holds more than the generated theme, so theme build does not replace it — set "css" in prismora.json to a file of its own` });
-    else if (config && themeBody(readFileSync(s.css, 'utf8')) !== themeBody(buildThemeCss(config))) {
-      checks.push({ level: 'warn', message: `${s.css} is out of date with ${configFile} — ${run} theme build` });
-    } else checks.push({ level: 'ok', message: `${s.css} ${config ? 'is up to date' : 'exists'}` });
+    const outputs = config && themeOutputs(s.css, config, s.split);
+    for (const { file: css, content } of outputs ?? [{ file: s.css, content: undefined }]) {
+      if (!existsSync(css)) checks.push({ level: 'fail', message: `${css} missing — ${run} theme build` });
+      else if (!isThemeCss(css)) checks.push({ level: 'warn', message: `${css} holds more than the generated theme, so theme build does not replace it — set "css" in prismora.json to a file of its own` });
+      else if (content !== undefined && themeBody(readFileSync(css, 'utf8')) !== themeBody(content)) {
+        checks.push({ level: 'warn', message: `${css} is out of date with ${configFile} — ${run} theme build` });
+      } else checks.push({ level: 'ok', message: `${css} ${config ? 'is up to date' : 'exists'}` });
+    }
+    for (const css of outputs ? leftThemeFiles(s.css, outputs) : []) checks.push({ level: 'warn', message: `${css} is of a theme that ${configFile} does not write there any more — delete it when no page loads it` });
   }
   const current = [...versions][0] ?? VERSION;
   const latest = await latestVersion();

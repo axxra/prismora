@@ -13,6 +13,7 @@
     },
     "theme": { "description": "Theme config file (default-exports defineTheme({ seed, … })).", "type": "string" },
     "css": { "description": "Where `prismora theme build` writes the generated theme CSS.", "type": "string" },
+    "split": { "description": "`prismora theme build --split`: each named theme has a stylesheet of its own next to `css`.", "type": "boolean" },
     "pages": { "description": "Folder for pages added with `prismora add <template> --write`.", "type": "string" },
     "font": { "description": "Font pairing chosen at init (`system` for none).", "type": "string" },
     "mode": { "description": "Colour mode set on <html> at init.", "enum": ["system", "light", "dark"] },

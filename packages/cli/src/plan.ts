@@ -12,6 +12,7 @@ import { bringAnswers } from './answers';
 import { type Change, type Changes, changesIn } from './changes';
 import { type Output, backupName, indentOf, loses } from './files';
 import { CLI_PACKAGE, type InitOptions, KINDS, type Kind, type Project, SETTINGS_VERSION, type Settings, canReadTs, cliCommand, defaultOptions, themeConfig, themeCss, themeSource } from './init';
+import { themeOutputs } from './theme-files';
 import { MARK, SHEETS, fyrqoPaths, layersBeside, nextAppDir, nextPagesDir, nuxtBase, wire } from './wire';
 
 interface Theme {
@@ -45,8 +46,8 @@ export function plan(p: Project, answers: InitOptions, { existing, given = [] }:
   // A .ts config is only written when this runtime can read it back (theme build, doctor); older Node gets .mjs.
   const configFile = p.themeFile ?? (p.ts && canReadTs() ? 'prismora.theme.ts' : 'prismora.theme.mjs');
   const writeCss = (css: Output, summary: string) => {
-    if (there(o.css)) edit(o.css, css.content, summary, loses({ ...css, file: join(p.cwd, o.css) }) ? backupName(o.css, p.cwd) : undefined);
-    else create(o.css, css.content, summary);
+    if (there(css.file)) edit(css.file, css.content, summary, loses({ ...css, file: join(p.cwd, css.file) }) ? backupName(css.file, p.cwd) : undefined);
+    else create(css.file, css.content, summary);
   };
   if (!p.themeFile) {
     const config = themeConfig(o);
@@ -55,7 +56,8 @@ export function plan(p: Project, answers: InitOptions, { existing, given = [] }:
   } else {
     const kept = `Kept your ${p.themeFile}`;
     const notUsed = given.length ? ` ${given.map((name) => `--${name}`).join(', ')} ${given.length > 1 ? 'are' : 'is'} not used: change the theme in ${p.themeFile}.` : '';
-    if (existing) writeCss(themeCss(o.css, existing), `theme CSS built from ${p.themeFile}`);
+    // A project with a stylesheet for each named theme keeps them.
+    if (existing) for (const css of themeOutputs(o.css, existing, p.settings.split)) writeCss(css, `theme CSS built from ${p.themeFile}`);
     manual(`${existing ? `${kept}: the theme CSS comes from it.` : `${kept}, but it could not be read here, so ${o.css} was left alone. Run prismora theme build to check it.`}${notUsed}`);
   }
   const before = p.settings.css;

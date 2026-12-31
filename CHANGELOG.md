@@ -3,6 +3,15 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.24.0 (unreleased)
+
+### Added
+- `prismora theme build --split` writes a stylesheet for each named theme next to the one that every page loads, and `buildThemeFiles()` gives them in code. With five named themes a page loads 7.8 KB for every page and 2.8 KB for its theme (Brotli), where the one stylesheet has 13.8 KB. `prismora.json` keeps the choice, `init` and `doctor` follow it.
+- Getting started says where your own styles go without Tailwind CSS: rules for bare elements in `@layer pm.base`, everything else outside a layer.
+
+### Fixed
+- A theme with a shadow colour of its own writes `--pm-shadow-ink` once. The default stood before it.
+
 ## 0.23.1 (2026-12-31)
 
 ### Added

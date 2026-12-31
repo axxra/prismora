@@ -11,6 +11,7 @@ npx @prismora/cli init                    # interactive: framework, colour, surf
 npx @prismora/cli add dashboard --write   # a page template (or a component) in your framework
 npx @prismora/cli list                    # every component and template
 npx @prismora/cli theme build             # prismora.theme.ts → prismora.theme.css
+npx @prismora/cli theme build --split     # and a stylesheet of its own for each named theme
 npx @prismora/cli theme export --format figma -o figma   # the theme as Figma variables, a file per mode
 npx @prismora/cli doctor                  # versions, duplicate copies, wiring, style sheets, theme, contrast
 npx @prismora/cli doctor --imports --json # optional registration audit with package and TS aliases

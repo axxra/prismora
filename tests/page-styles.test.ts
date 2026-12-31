@@ -245,6 +245,20 @@ describe('a page with Tailwind, set up as the docs say', () => {
     await page.close();
   });
 
+  // Getting started, "Add your own styles".
+  for (const sheets of ['prismora.css', 'foundation.css'])
+    test(`a rule for a bare element in pm.base goes over the reset and under the components (${sheets})`, async () => {
+      const page = await open(`${link(sheets)}${sheets === 'prismora.css' ? '' : link('components/button.css')}<style>@layer pm.base { h2 { margin-block: 30px 10px; } a { color: rgb(1, 2, 3); } } .wide { inline-size: 321px; }</style>`);
+      expect(await page.evaluate(() => {
+        const main = document.querySelector('main');
+        if (!main) throw new Error('no main');
+        main.innerHTML = '<h2>Title</h2><a href="#x">Link</a><a class="pm-button" href="#x">Button</a><a class="pm-button wide" href="#x">Wide</a>';
+        const [title, plain, button, wide] = [...main.children].map((el) => getComputedStyle(el));
+        return [title?.marginTop, title?.marginBottom, plain?.color, button?.color === plain?.color, wide?.width];
+      })).toEqual(['30px', '10px', 'rgb(1, 2, 3)', false, '321px']);
+      await page.close();
+    });
+
   test('the stylesheet says of an element what the element says of itself', async () => {
     const box = /^(?:pm-\S+|button\S*) (?:margin|padding|border-\w+-width|opacity)|^pre padding-\w+: [1-9]/;
     const own = await drawn(link('theme.css'));
