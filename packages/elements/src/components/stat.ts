@@ -30,7 +30,11 @@ function trendOf(delta: string): 'up' | 'down' | 'neutral' {
  */
 export class PmStat extends PmElement {
   static override componentName = 'stat';
-  static override styles = [...PmElement.styles, statCss, css`:host { display: block; }`];
+  // In a card as high as its row the figures stand on one line and what is in the slot at the end, whichever note breaks.
+  static override styles = [...PmElement.styles, statCss, css`
+    :host { display: flex; flex-direction: column; }
+    .pm-stat { flex: 1; grid-template-rows: auto auto 1fr; }
+    .pm-stat-footer { align-content: space-between; }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true },
     label: {}, value: {}, delta: {}, description: {}, trend: { reflect: true }, inverse: { type: Boolean }, size: { reflect: true }, align: { reflect: true },
   };

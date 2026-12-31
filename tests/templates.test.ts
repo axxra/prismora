@@ -232,37 +232,44 @@ describe('every template', () => {
     expect(missing).toEqual([]);
   }, 120_000);
 
-  // Neumorphism puts its cards further apart, so the same words have less room. In the gallery, which brings its font: a
-  // generated project has the font of the machine, and that says how many words fit in a line.
-  if (!templateTarget) test('its figures in one row have one height, on every surface', async () => {
+  // Which note breaks into a second line is up to the surface, which has its own gaps, and to the font.
+  test('its figures in one row stand on one line, and so does the chart under each, whichever note breaks', async () => {
     const page = await open('dashboard', 1280);
     const uneven: string[] = [];
-    let rows = 0;
+    let rows = 0, broken = 0;
     for (const p of PATTERNS.filter((x) => x.html.includes('pm-stat') || x.id === 'dashboard')) {
-      for (const surface of ['flat', 'glass', 'neumorphic']) {
-        await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview?surface=${surface}`, { waitUntil: 'load' });
-        await waitForTemplate(page);
-        // The figures come with the template's data, and are as wide as the web font draws them.
-        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await page.goto(`http://localhost:${server.port}${link(p.id)}`, { waitUntil: 'load' });
+      await waitForTemplate(page);
+      for (const font of ['', 'monospace']) for (const surface of ['flat', 'neumorphic']) {
+        await page.evaluate(([font, surface]) => {
+          document.documentElement.dataset['surface'] = surface;
+          document.documentElement.style.setProperty('--pm-font-sans', font ?? '');
+          return document.fonts.ready.then(() => undefined);
+        }, [font, surface] as const);
         await updated(page);
         const found = await page.evaluate(() => {
-          const rows = new Map<number, { label: string | null; height: number }[]>();
+          const rows = new Map<number, { value: number; end: number; lines: number }[]>();
           for (const el of document.querySelectorAll('pm-stat')) {
             const box = el.getBoundingClientRect();
-            if (!box.height) continue;
+            const value = el.shadowRoot?.querySelector('.pm-stat-value')?.getBoundingClientRect();
+            if (!box.height || !value) continue;
             const row = rows.get(Math.round(box.top)) ?? [];
-            row.push({ label: el.getAttribute('label'), height: Math.round(box.height) });
+            row.push({ value: Math.round(value.top), end: Math.round((el.lastElementChild ?? el).getBoundingClientRect().bottom), lines: [...el.shadowRoot?.querySelectorAll('.pm-stat-footer > span') ?? []].reduce((n, s, i, all) => n + (i && s.getBoundingClientRect().top > (all[i - 1]?.getBoundingClientRect().bottom ?? 0) ? 1 : 0), 1) });
             rows.set(Math.round(box.top), row);
           }
-          return [...rows.values()].map((row) => ({ says: row.map((x) => `${x.label} ${x.height}`).join(', '), heights: new Set(row.map((x) => x.height)).size }));
+          const kinds = (all: number[]) => new Set(all).size;
+          return [...rows.values()].map((row) => ({ says: JSON.stringify(row), even: kinds(row.map((x) => x.value)) === 1 && kinds(row.map((x) => x.end)) === 1, broken: kinds(row.map((x) => x.lines)) > 1 }));
         });
         rows += found.length;
-        uneven.push(...found.filter((row) => row.heights > 1).map((row) => `${p.id}, ${surface}: ${row.says}`));
+        broken += found.filter((row) => row.broken).length;
+        uneven.push(...found.filter((row) => !row.even).map((row) => `${p.id}, ${surface}, ${font || 'its own font'}: ${row.says}`));
       }
     }
     await done(page);
     expect(uneven).toEqual([]);
     expect(rows).toBeGreaterThan(20);
+    // Some do have notes that break and notes that don't.
+    expect(broken).toBeGreaterThan(0);
   }, 120_000);
 
   for (const id of ['dashboard', 'sign-in']) {

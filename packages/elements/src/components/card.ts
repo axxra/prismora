@@ -32,6 +32,7 @@ export class PmCard extends PmElement {
   static override styles = [...PmElement.styles, surfaceCss, cardCss, sentence, css`
     :host { display: block; }
     .pm-card { block-size: 100%; max-block-size: inherit; }
+    ::slotted(pm-stat:only-child) { flex: 1 0 auto; }
     ::slotted(:is(img, video)[slot="media"]) { display: block; inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
   `];
   static override properties: PropertyDeclarations = {
