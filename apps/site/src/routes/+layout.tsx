@@ -10,7 +10,7 @@ import { SiteChrome } from '#lib/components/SiteChrome.tsx'
 import { NavLoading } from '#lib/components/NavLoading.tsx'
 import { VersionMenu } from '#lib/components/VersionMenu.tsx'
 import { SITE, absolute, fullTitle, ogImage, type PageMeta } from '#lib/seo-page.ts'
-import { metaFor } from '#lib/seo.ts'
+import { DOCS, metaFor } from '#lib/seo.ts'
 import { isArchiveBuild, versionList } from '#lib/versions.ts'
 import { VERSION } from '@prismora/elements/version'
 import '#lib/server/icon-copies.ts'
@@ -39,7 +39,7 @@ export const head = ({ data }: { data: ReturnType<typeof loader> }) => {
   return {
     title: fullTitle(meta),
     description: meta.description,
-    links: [{ rel: 'canonical', href: url }],
+    links: [{ rel: 'canonical', href: url }, ...(meta.path in DOCS ? [{ rel: 'alternate', type: 'text/markdown', href: absolute(`${meta.path}.md`) }] : [])],
     meta: [
       { name: 'robots', content: meta.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1' },
       { property: 'og:site_name', content: SITE.name },

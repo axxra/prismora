@@ -5,7 +5,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MARKDOWN_PAGES, markdownBlocks } from '../src/lib/server/markdown';
+import { MARKDOWN_PAGES, markdownBlocks, Prose } from '../src/lib/server/markdown';
 
 for (const [path, file] of Object.entries(MARKDOWN_PAGES)) {
   test(`${path} is ${file}, with nothing of its Markdown left as text`, () => {
@@ -29,4 +29,10 @@ for (const [path, file] of Object.entries(MARKDOWN_PAGES)) {
 test('the contributing page says what CI runs before a push', () => {
   const code = markdownBlocks(readFileSync(join(import.meta.dir, '../../../CONTRIBUTING.md'), 'utf8')).flatMap((b) => (b.kind === 'code' ? [b.code] : []));
   expect(code.join('\n')).toContain('bun run preflight');
+});
+
+test('a paragraph goes on over the lines of the file, and a list ends it', () => {
+  const prose = new Prose();
+  for (const line of ['One sentence', '(over two lines).', '', 'Next.', '- an item', '  that goes on', '- another', 'After the list', 'it goes on.']) prose.line(line);
+  expect(prose.take()).toBe('<p>One sentence (over two lines).</p>\n<p>Next.</p>\n<ul>\n<li>an item that goes on</li>\n<li>another</li>\n</ul>\n<p>After the list it goes on.</p>');
 });

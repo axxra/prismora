@@ -1,5 +1,6 @@
 import { constants, copyFileSync, linkSync, lstatSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { writeGuides } from './guides';
 
 // An uploader may package only build/ without following a link outside it. Hard links keep both
 // trees usable on their own while sharing file data with the static preview.
@@ -29,6 +30,8 @@ export function stageSite(site: string) {
 }
 
 if (import.meta.main) {
-  stageSite(join(import.meta.dir, '..'));
+  const site = join(import.meta.dir, '..');
+  console.log(`site: ${writeGuides(join(site, 'dist/static'))} guides as Markdown`);
+  stageSite(site);
   console.log('site: apps/site/build');
 }

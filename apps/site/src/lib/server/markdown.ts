@@ -57,7 +57,8 @@ export class Prose {
     } else if (this.#item && /^\s+/.test(line)) {
       this.#item.push(line.trim());
     } else {
-      this.#end();
+      // The next line of a paragraph goes on with it; after a list a new one begins.
+      if (this.#inList) this.#end();
       this.#paragraph.push(line.trim());
     }
   }

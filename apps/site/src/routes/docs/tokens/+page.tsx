@@ -14,7 +14,7 @@ export default function TokensPage() {
 <tr><td>3 · UI</td><td><code>--pm-sf-bg</code>{' '}<code>--pm-sf-shadow</code>{' '}<code>--pm-control-height-md</code>{' '}<code>--pm-tone-solid</code></td></tr>
 <tr><td>4 · Component</td><td><code>--pm-dialog-width</code>{' '}<code>--pm-default-button-variant</code></td></tr></tbody></table>
 <h2 class="s-tokens-page" id="semantic-colours">Semantic colours</h2>
-<div class="pm-grid colours s-tokens-page">{each(['bg-canvas', 'bg-surface', 'bg-muted', 'bg-hover', 'fg', 'fg-muted', 'border', 'border-strong', 'ring', 'accent-solid', 'accent-soft', 'accent-text', 'secondary-solid', 'success-solid', 'warning-solid', 'danger-solid', 'info-solid'], (t) => (<><div class="pm-cluster colour"><span class="pm-color-swatch" style={{ "--_c": `var(--pm-color-${t})` }}></span><span class="pm-text-xs"><code>--pm-color-{t}</code></span></div></>))}</div>
+<div class="pm-grid colours s-tokens-page" data-demo>{each(['bg-canvas', 'bg-surface', 'bg-muted', 'bg-hover', 'fg', 'fg-muted', 'border', 'border-strong', 'ring', 'accent-solid', 'accent-soft', 'accent-text', 'secondary-solid', 'success-solid', 'warning-solid', 'danger-solid', 'info-solid'], (t) => (<><div class="pm-cluster colour"><span class="pm-color-swatch" style={{ "--_c": `var(--pm-color-${t})` }}></span><span class="pm-text-xs"><code>--pm-color-{t}</code></span></div></>))}</div>
 <h2 class="s-tokens-page" id="space">Space</h2>
 <table class="pm-table s-tokens-page"><tbody>{each(Object.entries(space), ([k, v]) => (<><tr><td><code>--pm-space-{k}</code></td><td>{v}</td><td><span class="space-bar" style={{ "inline-size": `var(--pm-space-${k})` }}></span></td></tr></>))}</tbody></table>
 <h2 class="s-tokens-page" id="radius">Radius</h2>
@@ -26,7 +26,7 @@ export default function TokensPage() {
 <table class="pm-table s-tokens-page"><tbody>{each(Object.entries(controlHeight), ([k, v]) => (<><tr><td><code>--pm-control-height-{k}</code></td><td>{v}rem</td></tr></>))}</tbody></table>
 <div class="pm-cluster s-tokens-page" role="group" aria-label="Controls of one size"><button type="button" class="pm-search-trigger" data-size="sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="pm-search-trigger-text">Search docs</span><kbd class="pm-kbd">⌘K</kbd></button><button type="button" class="pm-button" data-size="sm">Save</button><input class="pm-input" data-size="sm" aria-label="Name" placeholder="Name" style={{ "inline-size": "10rem" }} /><div class="pm-segmented" data-size="sm" role="radiogroup" aria-label="View"><button type="button" class="pm-segment" role="radio" aria-checked="true">List</button><button type="button" class="pm-segment" role="radio" aria-checked="false">Grid</button></div></div>
 <h2 class="s-tokens-page" id="type-scale-fluid">Type scale (fluid)</h2>
-<div class="pm-stack type-scale s-tokens-page">{each(Object.entries(type), ([k, v]) => (<><div style={{ "font-size": `var(--pm-font-size-${k})` }}>{k}{' '}— The quick brown fox{' '}<code class="pm-muted">{v}</code></div></>))}</div>
+<div class="pm-stack type-scale s-tokens-page" data-demo>{each(Object.entries(type), ([k, v]) => (<><div style={{ "font-size": `var(--pm-font-size-${k})` }}>{k}{' '}— The quick brown fox{' '}<code class="pm-muted">{v}</code></div></>))}</div>
 <h2 class="s-tokens-page" id="layout">Layout and screen size</h2>
 <p class="s-tokens-page">One column for a whole site or app: <code>--pm-width-page</code>{' '}lines up the header, sections, page content and footer. Set it once (or a theme's own value) and every edge follows. <code>--pm-container</code>{' '}on an element narrows or widens just that block.</p>
 <table class="pm-table s-tokens-page"><tbody>{each(Object.entries(width), ([k, v]) => (<><tr><td><code>--pm-width-{k}</code></td><td>{v}</td></tr></>))}{each(Object.entries(fluidSpace), ([k, v]) => (<><tr><td><code>--pm-{k}</code></td><td><span class="pm-text-xs"><code>{v}</code></span></td></tr></>))}</tbody></table>
@@ -34,6 +34,6 @@ export default function TokensPage() {
 <h2 class="s-tokens-page" id="figma">Figma variables</h2>
 <p>Import the light and dark <code>.tokens.json</code> files from the <a href={`${REPO_URL}/releases/latest`}>release</a> together into one Figma variables collection. For your own theme, choose Export → Figma Variables in the <a href="/generator">theme generator</a>, or run <code>prismora theme export --format figma -o figma</code> in your app: you get a file for each mode. The <a href={`${REPO_URL}/blob/main/docs/figma.md`}>export guide</a> explains how aliases, units and responsive values are represented.</p>
 <h2 class="s-tokens-page" id="elevation">Elevation</h2>
-<div class="pm-cluster elevations s-tokens-page">{each(Object.keys(elevation), (k) => (<><div class="pm-card" data-size="sm" data-elevation={k}>{k}</div></>))}</div></>
+<div class="pm-cluster elevations s-tokens-page" data-demo>{each(Object.keys(elevation), (k) => (<><div class="pm-card" data-size="sm" data-elevation={k}>{k}</div></>))}</div></>
   )
 }

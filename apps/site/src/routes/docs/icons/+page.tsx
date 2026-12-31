@@ -183,7 +183,7 @@ registerIcons([github, stripe, visa]);
 
 
 {/* Both layouts are in the page and CSS shows one by the width (site.css), so the first paint fits the screen. */}
-<div class="controls s-icons-page site-from-52">{searchField(true)}{' '}
+<div class="controls s-icons-page site-from-52" data-demo>{searchField(true)}{' '}
 {sliders()}</div>
 <div class="pm-toggle-group cats s-icons-page site-from-52" role="group" aria-label="Category">{each(CATS, (c) => (<><button class="pm-toggle" type="button" aria-pressed={group.value === c.id} onClick={() => (group.value = c.id)}>{c.label}{(c.n) ? (<><span class="n">{c.n}</span></>) : null}</button></>))}</div>
 {/* A phone: the search, and a button for the category, size and stroke (a sheet). */}
@@ -193,7 +193,7 @@ registerIcons([github, stripe, visa]);
 <span class="pm-tag chosen" data-size="sm">{c?.label}{' '}<span class="n">{c?.n}</span>{' '}
 <button class="pm-tag-remove" type="button" aria-label="Show every category" onClick={() => (group.value = '')} innerHTML={icon(x)} /></span></>) })() : null}</search>
 <PanelSheet id="icon-filters" title="Icons" sheet>{sliders()}
-<div class="pm-nav cat-list" role="group" aria-label="Category">{each(CATS, (c) => (<><button class="pm-nav-link" type="button" aria-pressed={group.value === c.id} aria-current={group.value === c.id ? 'true' : undefined} onClick={(e) => { group.value = c.id; closeSheet('icon-filters'); }}><span class="pm-nav-label">{c.label}</span>{(c.n) ? (<><span class="pm-nav-end n">{c.n}</span></>) : null}{(group.value === c.id) ? (<><span class="tick" aria-hidden="true" innerHTML={icon(check)} /></>) : null}</button></>))}</div></PanelSheet>
+<div class="pm-nav cat-list" data-demo role="group" aria-label="Category">{each(CATS, (c) => (<><button class="pm-nav-link" type="button" aria-pressed={group.value === c.id} aria-current={group.value === c.id ? 'true' : undefined} onClick={(e) => { group.value = c.id; closeSheet('icon-filters'); }}><span class="pm-nav-label">{c.label}</span>{(c.n) ? (<><span class="pm-nav-end n">{c.n}</span></>) : null}{(group.value === c.id) ? (<><span class="tick" aria-hidden="true" innerHTML={icon(check)} /></>) : null}</button></>))}</div></PanelSheet>
 <p class="pm-muted pm-text-sm s-icons-page" role="status">{(q.value) ? (<>{found.value.length.toLocaleString('en')}{' '}found for “{query.value.trim()}”{(group.value) ? (<>in this category</>) : null}{(found.value.length > shownCount.value) ? (<>,{' '}{shownCount.value}{' '}shown</>) : null}.</>) : (<>{shownCount.value}{' '}shown.</>)}{(searchFailed.value) ? (<> Brand marks and search keywords could not be loaded. Search by stroke icon name.</>) : null}{' '}Choose an icon for its sizes and code to copy.</p>
 <div class="s-icons-page" style={`--pm-icon-stroke: ${stroke.value}`}>{each(sections.value, (sec) => (<><section class="group" aria-label={sec.label || 'Search results'}>{(sec.label && !group.value) ? (<><div class="pm-section-header group-head"><h3 class="pm-section-title">{sec.label}</h3>
 {(sec.total > sec.icons.length) ? (<><button class="pm-button" type="button" data-variant="ghost" data-size="sm" onClick={() => { group.value = sec.id; document.getElementById('browse')?.scrollIntoView(); }}>Show all{' '}{sec.total}</button></>) : null}</div></>) : null}

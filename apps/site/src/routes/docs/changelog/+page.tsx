@@ -134,7 +134,7 @@ export default function ChangelogPage(props: { data: PageData }) {
 A change that needs something from you is marked{' '}<strong>Migration</strong>; the{' '}<a href="/docs/upgrading">upgrade guide</a>{' '}
 collects those. How versions work is in the{' '}<a href="/docs/versioning">versioning policy</a>.
 </p>
-<div class="pm-field pick s-changelog-page" data-live={on() ? '' : undefined}><label class="pm-label" for="release-pick">Release</label>
+<div class="pm-field pick s-changelog-page" data-demo data-live={on() ? '' : undefined}><label class="pm-label" for="release-pick">Release</label>
 <select class="pm-select" id="release-pick" value={shown.value.id} onChange={(e) => pick(e.currentTarget.value)}>{each(props.data.releases, (r) => (<><option value={r.id}>{r.title}</option></>))}</select></div>
 {/* Hidden-until-found sections still occupy grid tracks. Keep them in one prose row. */}
 <div class="releases s-changelog-page">{each(props.data.releases, (release) => (<><section class="release s-changelog-page" aria-labelledby={release.id} hidden={release.id === shown.value.id ? undefined : 'until-found'} onBeforeMatch={() => found(release.id)}><h2 id={release.id}>{release.title}</h2>

@@ -6,7 +6,7 @@ import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS } from '@prismora/elements/t
 import { FONT_PAIRINGS } from '@prismora/elements/tokens';
 import { COMPONENTS, TOP_LEVEL, WRAPPER_NAMES, listOf, pascalName, type ApiComponent } from './api';
 import { DOC_NAV } from './docs';
-import { SITE as SITE_INFO } from './seo';
+import { DOCS, SITE as SITE_INFO } from './seo';
 import { REPO_URL } from '@prismora/elements/version'
 
 const SITE = SITE_INFO.url;
@@ -67,7 +67,7 @@ export const RULES = `## Rules for agents
 - App shell: <pm-app> with aside.pm-app-side (pm-brand, pm-nav, .pm-app-side-footer), div.pm-app-main (<pm-app-bar>, main.pm-app-content) and optional aside.pm-app-detail. It picks sidebar, icon rail, labelled rail, drawer, tab bar or top row from the screen size and the mobile mode (layout, collapsible, persist, tablet-nav, mobile-nav, max-tabs; showDetail(), toggleNav()).`;
 
 export function llmsIndex(): string {
-  const docs = DOC_NAV.flatMap((g) => g.items.map((i) => `- [${i.label}](${SITE}${i.href})`)).join('\n');
+  const docs = DOC_NAV.flatMap((g) => g.items.map((i) => `- [${i.label}](${SITE}${i.href}.md): ${DOCS[i.href]?.description ?? ''}`)).join('\n');
   const comps = TOP_LEVEL.map((e) => {
     const c = COMPONENTS.find((x) => x.tag === e.tag);
     if (!c) throw new Error(`The catalog has ${e.tag}, the manifest does not`);
@@ -92,7 +92,7 @@ ${comps}
 ${PATTERNS.map((p) => `- [${p.title}](${SITE}/examples/${p.id}) (\`${p.id}\`, ${p.category}): ${p.description}`).join('\n')}
 
 ## Optional
-- [Full API for every component](${SITE}/llms-full.txt)
+- [Everything in one file: the full API of every component, then all guides](${SITE}/llms-full.txt)
 - [Reference app per framework](${REPO_URL}/tree/main/examples)
 - Theme tools generate_theme and import_theme_url return a short summary and write command. Set includeCss=true only when inline stylesheet text is needed.
 - MCP server: \`npx -y @prismora/mcp\` (tools: list_components, get_component, search_tokens, generate_theme, import_theme_url, validate_markup, scaffold_page, scaffold_app_shell, ai_ui_kit, validate_ai_ui)

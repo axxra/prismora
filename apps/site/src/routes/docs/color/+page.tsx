@@ -22,7 +22,7 @@ export default function ColorPage() {
 <tbody>{each(steps, ([s, d]) => (<><tr><td>{s}</td><td>{d}</td></tr></>))}</tbody></table>
 <h2 class="s-color-page" id="generated-from-7c5cff">Generated from{' '}<code>#7c5cff</code></h2>
 {each([['Light', light], ['Dark', dark]] as const, ([label, p]) => (<><h3 class="s-color-page">{label}</h3>
-<div class="scales s-color-page" data-mode={label === 'Dark' ? 'dark' : 'light'}>{each(ROLES, (role) => (<><span class="pm-text-xs pm-muted role">{role}</span>
+<div class="scales s-color-page" data-demo data-mode={label === 'Dark' ? 'dark' : 'light'}>{each(ROLES, (role) => (<><span class="pm-text-xs pm-muted role">{role}</span>
 {each(p.scales[role], (c, i) => (<><span class="site-swatch" title={`${role}-${i + 1} ${toHex(c)}`} style={`background:${toHex(c)}`}></span></>))}</>))}</div></>))}
 <h2 class="s-color-page" id="api">API</h2>
 <Code code={`import { generatePalette, auditPalette, toHex, extractColors } from '@prismora/elements/color';

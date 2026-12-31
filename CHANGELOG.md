@@ -11,6 +11,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `.pm-segment` as a `<label>` around a radio: a segmented control without a script, with the keys, the focus ring and the form value of the browser.
 - Getting started says where your own styles go without Tailwind CSS: rules for bare elements in `@layer pm.base`, everything else outside a layer.
 - `prismora doctor` names what a browser leaves out without a word: a `--pm-…` property a letter off (`--pm-dialog-widht`: did you mean `--pm-dialog-width`?) and a `::part()` that its element does not draw. A property that a project both sets and reads is its own.
+- Every guide as Markdown at its address with `.md` (`/docs/theming.md`), named in the page's head and in `/llms.txt`. `/llms-full.txt` ends with all guides.
 
 ### Fixed
 - `.pm-slider` without `--pm-value` was drawn half full at every value. It has no filled part now, or the browser's own in Firefox.
@@ -20,6 +21,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - The page of each element shows its parts and the CSS custom properties it reads, with the kind of value and the default. So do the manifests (`cssProperties` in `components.json`) and the text for AI tools.
 - The settings list says what these do: `--pm-marquee-size` is the height of a vertical marquee, `--pm-kanban-height` the height of a column's list, `--pm-drawer-size` the width of a drawer from the side.
 - `prismora doctor` follows a relative import into another package of the workspace. It reported such a file as missing.
+- The page "Contributing": a sentence that goes over two lines of its file is one paragraph. It was cut at the end of each line.
 - `.pm-code-btn` outside a code block: the focus ring of a pressed one is seen in forced colours (Windows high contrast). It was white on the white page.
 
 ## 0.23.0 (2026-12-31)
