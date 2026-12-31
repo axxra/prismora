@@ -16,6 +16,8 @@ for (const [tag, { html, adds }] of Object.entries(PLAIN_HTML))
     expect(classes.length).toBeGreaterThan(0);
     expect(classes.filter((name) => !known.has(name))).toEqual([]);
     expect(snippetSheets(html).length).toBeGreaterThan(0);
+    // A link leads somewhere: a place on the page has to be in the example itself.
+    for (const [, id = ''] of html.matchAll(/\shref="#([^"]*)"/g)) expect(html).toContain(`id="${id}"`);
     // A field has its label, and what a label or a description points at is there.
     for (const [, id = ''] of html.matchAll(/\s(?:for|aria-describedby)="([^"]+)"/g)) expect(html).toContain(`id="${id}"`);
     expect(adds).toMatch(/^[a-z].*[^.]$/);

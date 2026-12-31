@@ -2584,7 +2584,7 @@
         "<pm-breadcrumb><pm-breadcrumb-item href=\"/\">Home</pm-breadcrumb-item><pm-breadcrumb-item href=\"/projects\">Projects</pm-breadcrumb-item><pm-breadcrumb-item>Prismora</pm-breadcrumb-item></pm-breadcrumb>"
       ],
       "plainHtml": {
-        "html": "<nav aria-label=\"Breadcrumb\">\n  <ol class=\"pm-breadcrumb\">\n    <li><a class=\"pm-breadcrumb-link\" href=\"#home\">Home</a></li>\n    <li><a class=\"pm-breadcrumb-link\" href=\"#projects\">Projects</a></li>\n    <li><span class=\"pm-breadcrumb-link\" aria-current=\"page\">Website</span></li>\n  </ol>\n</nav>",
+        "html": "<nav aria-label=\"Breadcrumb\">\n  <ol class=\"pm-breadcrumb\">\n    <li><a class=\"pm-breadcrumb-link\" href=\"/\">Home</a></li>\n    <li><a class=\"pm-breadcrumb-link\" href=\"/docs\">Docs</a></li>\n    <li><span class=\"pm-breadcrumb-link\" aria-current=\"page\">Installation</span></li>\n  </ol>\n</nav>",
         "adds": "a menu for the middle of a long path"
       },
       "themed": {
@@ -3158,7 +3158,7 @@
         "<pm-button variant=\"soft\" tone=\"danger\">Delete</pm-button>"
       ],
       "plainHtml": {
-        "html": "<button class=\"pm-button\">Save</button>\n<button class=\"pm-button\" data-variant=\"soft\" data-tone=\"danger\">Delete</button>\n<a class=\"pm-button\" data-variant=\"outline\" href=\"#docs\">Read the docs</a>",
+        "html": "<button class=\"pm-button\">Save</button>\n<button class=\"pm-button\" data-variant=\"soft\" data-tone=\"danger\">Delete</button>\n<a class=\"pm-button\" data-variant=\"outline\" href=\"/docs\">Read the docs</a>",
         "adds": "icons by name and the loading state"
       },
       "themed": {
@@ -15896,7 +15896,7 @@
         "<pm-pagination page=\"4\" pages=\"12\"></pm-pagination>"
       ],
       "plainHtml": {
-        "html": "<nav class=\"pm-pagination\" aria-label=\"Pages\"><a class=\"pm-page-btn\" href=\"#1\">1</a><a class=\"pm-page-btn\" href=\"#2\" aria-current=\"page\">2</a><a class=\"pm-page-btn\" href=\"#3\">3</a></nav>",
+        "html": "<nav class=\"pm-pagination\" aria-label=\"Pages\"><a class=\"pm-page-btn\" href=\"?page=1\">1</a><a class=\"pm-page-btn\" href=\"?page=2\" aria-current=\"page\">2</a><a class=\"pm-page-btn\" href=\"?page=3\">3</a></nav>",
         "adds": "the pages worked out from a count, and events"
       },
       "themed": {

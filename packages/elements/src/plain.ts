@@ -28,9 +28,9 @@ export const PLAIN_HTML: Readonly<Record<string, PlainHtml>> = {
   'pm-breadcrumb': {
     html: `<nav aria-label="Breadcrumb">
   <ol class="pm-breadcrumb">
-    <li><a class="pm-breadcrumb-link" href="#home">Home</a></li>
-    <li><a class="pm-breadcrumb-link" href="#projects">Projects</a></li>
-    <li><span class="pm-breadcrumb-link" aria-current="page">Website</span></li>
+    <li><a class="pm-breadcrumb-link" href="/">Home</a></li>
+    <li><a class="pm-breadcrumb-link" href="/docs">Docs</a></li>
+    <li><span class="pm-breadcrumb-link" aria-current="page">Installation</span></li>
   </ol>
 </nav>`,
     adds: 'a menu for the middle of a long path',
@@ -38,7 +38,7 @@ export const PLAIN_HTML: Readonly<Record<string, PlainHtml>> = {
   'pm-button': {
     html: `<button class="pm-button">Save</button>
 <button class="pm-button" data-variant="soft" data-tone="danger">Delete</button>
-<a class="pm-button" data-variant="outline" href="#docs">Read the docs</a>`,
+<a class="pm-button" data-variant="outline" href="/docs">Read the docs</a>`,
     adds: 'icons by name and the loading state',
   },
   'pm-card': {
@@ -65,7 +65,7 @@ export const PLAIN_HTML: Readonly<Record<string, PlainHtml>> = {
   },
   'pm-kbd': { html: `<kbd><kbd class="pm-kbd">Ctrl</kbd> <kbd class="pm-kbd">K</kbd></kbd>`, adds: 'the keys of the visitor\'s own system' },
   'pm-pagination': {
-    html: `<nav class="pm-pagination" aria-label="Pages"><a class="pm-page-btn" href="#1">1</a><a class="pm-page-btn" href="#2" aria-current="page">2</a><a class="pm-page-btn" href="#3">3</a></nav>`,
+    html: `<nav class="pm-pagination" aria-label="Pages"><a class="pm-page-btn" href="?page=1">1</a><a class="pm-page-btn" href="?page=2" aria-current="page">2</a><a class="pm-page-btn" href="?page=3">3</a></nav>`,
     adds: 'the pages worked out from a count, and events',
   },
   'pm-progress': { html: `<progress class="pm-progress" value="64" max="100" aria-label="Upload"></progress>`, adds: 'a label with the value beside it, and the circle' },
