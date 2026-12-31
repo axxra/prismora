@@ -1761,6 +1761,25 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('the button of On this page lies over no menu, at every width that has one', async () => {
+    const page = await browser.newPage();
+    await page.goto(base + '/docs/theming');
+    await hydrated(page);
+    for (const width of [390, 840, 960, 1100, 1270]) {
+      await page.setViewportSize({ width, height: 760 });
+      await rendering(page);
+      const over = await page.evaluate(() => {
+        const box = document.querySelector('.doc-toc-btn')?.getBoundingClientRect();
+        if (!box?.width) return ['no button'];
+        return [...document.querySelectorAll('.site-doc-nav, .doc-menu-btn')]
+          .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left < box.right && r.right > box.left; })
+          .map((e) => e.className);
+      });
+      expect({ width, over }).toEqual({ width, over: [] });
+    }
+    await page.close();
+  }, 30_000);
+
   test('phone: search beside a filter sheet; playground props and appearance in sheets that leave the preview in sight; On this page', async () => {
     const { page, errors, close } = await open('/components', true);
     try {

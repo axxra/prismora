@@ -127,6 +127,8 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .site-doc-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--pm-space-10); padding-block: var(--pm-space-10); }
 .site-doc-main { min-inline-size: 0; }
 .site-doc-toc { display: none; }
+/* The button that opens it, where the menu stands beside the page: at the other side, or it lies over the menu's links. */
+@media (width >= 52rem) { .doc-toc-btn { inset-inline: auto max(var(--pm-fab-offset, var(--pm-space-6)), var(--pm-safe-x, 0px)); } }
 /* In its sheet (under 80rem): the list, with room for a finger. */
 .site-panel-sheet .site-doc-toc { display: grid; }
 .site-panel-sheet .site-doc-toc .pm-nav-link { min-block-size: var(--pm-touch-min, 2.75rem); }
