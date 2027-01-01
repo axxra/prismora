@@ -641,3 +641,17 @@ describe('pm-tree-select: a search, then Enter', () => {
     expect(await control().locator('input[type="search"]').inputValue()).toBe('parXi');
   });
 });
+
+test('a toggle that is on is seen to be on while it is off limits or busy too', async () => {
+  const states = ['', 'disabled', 'aria-disabled="true"', 'aria-disabled="true" data-loading'];
+  const looks = ['solid', 'soft', 'outline', 'ghost'];
+  const markup = looks.flatMap((look) => states.map((state) => `<p>${[true, false].map((on) => `<button class="pm-button" data-variant="${look}" aria-pressed="${on}" ${state}>Bold</button>`).join(' ')}</p>`)).join('');
+  const same = await page.evaluate((markup) => {
+    document.body.innerHTML = markup;
+    return [...document.querySelectorAll('p')].filter((p) => {
+      const [on, off] = [...p.children].map((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.backgroundImage, s.boxShadow].join(); });
+      return on === off;
+    }).map((p) => p.innerHTML);
+  }, markup);
+  expect(same).toEqual([]);
+});

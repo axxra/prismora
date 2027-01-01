@@ -808,11 +808,11 @@
     .pm-transfer-pane
   ):is([readonly], [aria-readonly="true"], [data-readonly]) { background-color: var(--pm-sf-neutral); }
   :where(.pm-be, .pm-composer, .pm-dt-input, .pm-editor-box, .pm-input, .pm-select, .pm-signature) {
-    &:is(:focus-visible, :has(:focus-visible), [aria-expanded="true"], :open) { border-color: var(--pm-color-ring); }
+    &:is(:focus-visible, :has(:focus-visible), [aria-expanded="true"], :open) { border-color: var(--pm-sf-ring, var(--pm-color-ring)); }
   }
   /* Opened by a button beside its text: the whole box. */
   :where(.pm-input-group):has(> [aria-expanded="true"]) > :where(.pm-input),
-  :where(.pm-phone):has(> [aria-expanded="true"]) > :where(.pm-input, .pm-phone-country) { border-color: var(--pm-color-ring); }
+  :where(.pm-phone):has(> [aria-expanded="true"]) > :where(.pm-input, .pm-phone-country) { border-color: var(--pm-sf-ring, var(--pm-color-ring)); }
   :where(
     .pm-be, .pm-checkbox, .pm-composer, .pm-dropzone, .pm-dt-input, .pm-editor-box, .pm-input, .pm-radio, .pm-select,
     .pm-signature, .pm-switch

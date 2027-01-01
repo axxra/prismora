@@ -181,8 +181,6 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     const editable = !this.off && !this.readonly;
     const showClear = this.clearable && editable && this.value.length > 0;
     const showToggle = this.passwordToggle && this.type === 'password' && !this.off;
-    // The groups of a masked number keep their order on a page from right to left, and stand where its lines start. (Chrome has the name with its prefix.)
-    const order = this.mask ? 'unicode-bidi:plaintext;text-align:-webkit-match-parent;text-align:match-parent' : nothing;
     // While a button in the field is pressed the focus stays in the text. (Safari gives a button none: the field would count as left.)
     const keep = (e: Event) => e.preventDefault();
     return this.field(html`<div class="pm-input-group">
@@ -195,7 +193,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
         type=${this.type === 'password' && this._revealed ? 'text' : this.type}
         value=${isServer && this.type !== 'password' ? this.value : nothing}
         name=${ifDefined(this.name)}
-        style=${order}
+        ?data-mask=${!!this.mask}
         placeholder=${ifDefined(this.placeholder)}
         autocomplete=${ifDefined(this.autocomplete)}
         inputmode=${ifDefined(this.inputmode)}

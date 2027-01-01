@@ -38,6 +38,10 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 
+    /* On (a toggle): it stays pressed, as while it is held, in its highlight fill, and goes on from there under the mouse
+       and a press. It says so while it cannot be pressed too. Off (aria-pressed="false") and a plain button are drawn as
+       before; the current one of a set is the theme's current mark (theme/current.ts). */
+    &[aria-pressed="true"] { --_shadow: var(--_shadow-active); --_shade: var(--_press); --_bg: var(--_bg-hover); }
     /* Its fills go by its variant, so they are its own: the hover's and the pressed one's (a box in a tone says both,
        recipes.css). */
     &:not(:disabled, [aria-disabled="true"]) {
@@ -45,17 +49,12 @@
       @media (hover: hover) { &:hover { --_bg: var(--_bg-hover); text-decoration-thickness: 0.14em; } }
       /* It stays pressed while the menu, list or dialog that it opens is open. */
       &:is(:active, [aria-haspopup][aria-expanded="true"]) { --_bg: var(--_bg-active); --_shadow: var(--_shadow-active); --_shade: var(--_press); text-decoration-thickness: 0.2em; }
-      /* On (a toggle): it stays pressed, as while it is held, in its highlight fill, and goes on from there under the
-         mouse and a press. Off (aria-pressed="false") and a
-         plain button are drawn as before; the current one of a set is the theme's current mark (theme/current.ts). */
       &[aria-pressed="true"] {
-        --_shadow: var(--_shadow-active); --_shade: var(--_press);
-        --_bg: var(--_bg-hover);
         @media (hover: hover) { &:hover { --_bg: var(--_bg-active); } }
         &:active { --_bg: color-mix(in oklab, var(--_bg-active), var(--_deep, currentColor) 5%); }
       }
     }
-    &:is(:disabled, [aria-disabled="true"]:not([data-loading])) { box-shadow: none; }
+    &:is(:disabled, [aria-disabled="true"]:not([data-loading])):not([aria-pressed="true"]) { box-shadow: none; }
     /* Icons on the icon scale: small in xs to md buttons, medium in lg and xl ones (a pm-icon slotted in reads the same). */
     --pm-icon-size: var(--_icon, var(--pm-icon-sm));
     & > svg { inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); flex: none; }
