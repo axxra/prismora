@@ -1,0 +1,1 @@
+{"rows":[{"tag":"pm-sortable","attr":"label","type":"string","effect":"host","propOk":true,"same":true,"restored":true,"dead":[],"errors":[],"note":""},{"tag":"pm-sortable","attr":"disabled","type":"boolean","effect":"none","propOk":true,"same":true,"restored":true,"dead":["true"],"errors":[],"note":""}],"probed":["pm-sortable"],"opened":[]}
