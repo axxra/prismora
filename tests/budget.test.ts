@@ -247,7 +247,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // that stands above a tab bar and the keyboard. Measured: 64.54 KB before, 64.79 with them.
   // +0.3 (Unreleased): a layer of its own for a text, so that a button or a card in it keeps its look. Its rules are no
   // longer beside those they are like, which costs most of it. Measured: 70.42 KB before, 70.65 with it.
-  ['packages/elements/css/dist/prismora.css', 71.3],
+  // +0.1 (0.24.2): space between the parts of a list item, a quote and a definition in a text. Measured: 71.4 KB.
+  ['packages/elements/css/dist/prismora.css', 71.4],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -303,7 +304,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // them.
   // +0.3 (Unreleased): the same as prismora.css above. Measured: 55.93 KB before, 56.19 with them.
   // +0.1 (Unreleased): the same as prismora.css above. Measured: 61.41 KB before, 61.5 with it.
-  ['packages/elements/css/dist/core.css', 62.1],
+  // +0.1 (0.24.2): the same as prismora.css above.
+  ['packages/elements/css/dist/core.css', 62.2],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.3],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -428,13 +430,15 @@ const BUDGETS: [file: string, kb: number][] = [
   // +1 (Unreleased): both text editors leave out pasted text that its page hides, and read bold and italic, and where
   // they end, from the style of every element. Measured: 311.91 KB before, 312.87 with it.
   // 319.3 to 319.4 (0.22.1): the head of a row in a table looks as the cells beside it do, also in a card.
-  ['packages/elements/dist/prismora.standalone.js', 320.9],
+  // +0.4 (0.24.2): a press during a view transition ends it and reaches what is under it, where it did nothing.
+  ['packages/elements/dist/prismora.standalone.js', 321.3],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.
   // +0.1 (Unreleased): the preferences a page was written with (<html data-motion>, …) are kept, and come back on a
   // reset. Measured: 3.91 KB.
-  ['packages/elements/dist/theme/browser.js', 4.5],
+  // +0.3 (0.24.2): the same as the standalone file above, for a change of colours that is animated.
+  ['packages/elements/dist/theme/browser.js', 4.8],
 ];
 
 describe('size budgets (gzip KB)', () => {
