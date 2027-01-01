@@ -3,6 +3,11 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.24.5 (2027-01-01)
+
+### Fixed
+- `pm-time-picker`: the hour or minute under the mouse is filled, as a day of `pm-date-picker` is. Nothing showed where a press would go.
+
 ## 0.24.4 (2027-01-01)
 
 ### Fixed

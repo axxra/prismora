@@ -886,3 +886,31 @@ describe('a message that goes', () => {
     quiet();
   });
 });
+
+describe('a list of choices under the mouse', () => {
+  const options = '[{"value":"a","label":"One"},{"value":"b","label":"Two"},{"value":"c","label":"Three"}]';
+  for (const [what, html, opener] of [
+    ['a combobox', '<pm-combobox label="L"><option value="a">One</option><option value="b">Two</option><option value="c">Three</option></pm-combobox>', 'input[role="combobox"]'],
+    ['a cascader', `<pm-cascader label="L" options='${options}'></pm-cascader>`, 'button'],
+    ['a tree select', `<pm-tree-select label="L" options='${options}'></pm-tree-select>`, 'button'],
+    ['a transfer', `<pm-transfer options='${options}'></pm-transfer>`, ''],
+    ['the hours of a time picker', '<pm-time-picker label="L" value="03:30"></pm-time-picker>', 'button'],
+  ] as const) test(`${what}: the row under the mouse is seen to be, and no other`, async () => {
+    const touch = page;
+    // A page with touch says that nothing hovers.
+    page = await (await browser.newContext({ viewport: { width: 1000, height: 800 }, reducedMotion: 'reduce' })).newPage();
+    try {
+      await page.goto(url);
+      await page.waitForFunction(() => !!customElements.get('pm-time-picker') && !!customElements.get('pm-combobox'));
+      await mount(html);
+      if (opener) await page.locator(`#stage ${opener}`).first().click();
+      const rows = page.locator('#stage .pm-option[aria-selected="false"]').filter({ visible: true });
+      await rows.nth(1).hover({ timeout: 5_000 });
+      const filled = () => rows.evaluateAll((all) => all.flatMap((e, i) => /^(transparent|rgba\(0, 0, 0, 0\))$/.test(getComputedStyle(e).backgroundColor) ? [] : [i]));
+      await eventually(async () => expect(await filled()).toEqual([1]));
+    } finally {
+      await page.context().close();
+      page = touch;
+    }
+  });
+});
