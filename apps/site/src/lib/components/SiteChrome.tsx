@@ -192,13 +192,13 @@ export function SiteChrome(props: { archive: boolean; bare: boolean; children?: 
     const activeNav = computed(() => { const path = shownPath(); return nav.map((n) => n.href).filter((h) => path === h || path.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0]; });
   /**
    * The main nav, drawn one way: `top` is the row in the bar, `bar` the bottom tab bar of the native phone layout
-   * (an icon over a short label), `list` the list in the menu drawer. Which one shows depends on the width and on a
+   * (an icon over a label), `list` the list in the menu drawer, which alone has room for the long names. Which one shows depends on the width and on a
    * saved choice, and neither is known where the page is rendered: the page holds all three and site.css shows one
    * (the others are `display: none`, so assistive technology meets one main nav too). Nothing here is picked by a
    * script: markup that was, was drawn once as served and again when the page started.
    */
   const mainNav = (as: 'top' | 'bar' | 'list') => (<><nav class="pm-nav" aria-label="Main" data-top={as === 'top' ? '' : undefined} data-bar={as === 'bar' ? '' : undefined}><div class="pm-nav-list" role="list">{each(nav, (item) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={item.href} aria-current={item.href === activeNav.value ? 'page' : undefined} data-top={as === 'top' ? '' : undefined} data-bar={as === 'bar' ? '' : undefined}>{/* The row is words alone. */}{as === 'top' ? null : (<><span class="pm-nav-icon" aria-hidden="true" innerHTML={item.icon} />{' '}</>)}
-<span class="pm-nav-label">{as === 'bar' ? item.short : item.label}</span></a></div></>))}</div></nav></>)
+<span class="pm-nav-label">{as === 'list' ? item.label : item.short}</span></a></div></>))}</div></nav></>)
   // The fallback and the live switch both follow the page mode, even before the controller connects.
   const modeSwitch = () => (<pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) el.controller = c; })} innerHTML={themeSwitchFallback()} />)
   if (props.bare) return null
