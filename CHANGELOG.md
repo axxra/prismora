@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.24.2 (2027-01-01)
 
 ### Fixed
 - A press counts while a page change or a change of colours is animated: `viewTransition()`, `withViewTransition()`, `followNavigation()` and the theme controls. The browser shows pictures of the page then and gives a press to the page as a whole, so a link, a card or a second press on the light and dark switch did nothing. The press ends the animation now, and the click goes to what is under it ([page changes](https://www.prismora.design/docs/transitions#pages)). On www.prismora.design the same holds for its own page changes.
