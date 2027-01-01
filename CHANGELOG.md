@@ -3,6 +3,13 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.24.3 (2027-01-01)
+
+### Fixed
+- `pm-date-picker`: a quick pick far out of every calendar, such as `+99999999y`, gives the last day that can be written, as `+9000y` does. It threw, and the popup stayed empty.
+  <!-- docs: none, nobody writes such a pick on purpose -->
+- On www.prismora.design "For AI" stands in the top bar, and [its page](https://www.prismora.design/docs/ai) begins with what an assistant reads: the rules with an index, one guide as Markdown, everything in one file, and the MCP server.
+
 ## 0.24.2 (2027-01-01)
 
 ### Fixed

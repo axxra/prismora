@@ -669,7 +669,7 @@ describe('site', () => {
           // Open and slid in (Prismora's app sidebar as a drawer).
           await settledIn('site-menu');
           expect(await open_('site-menu')).toBe(true);
-          expect(await page.locator('pm-drawer#site-menu .pm-nav-link:not(.nav-version)').count()).toBe(4);
+          expect(await page.locator('pm-drawer#site-menu .pm-nav-link:not(.nav-version)').count()).toBe(5);
           expect((await drawerBox('site-menu')).x).toBe(0);
         } else {
           // Native: no menu button; the main nav is a bottom tab bar with icons, current tab highlighted.
@@ -680,9 +680,9 @@ describe('site', () => {
           // Prismora's tab bar (class="pm-nav" data-bar): short labels, an icon on every tab.
           expect(await page.locator('#site-nav .pm-nav[data-bar]').count()).toBe(1);
           expect(await page.locator('#site-nav .pm-nav[data-bar] a[aria-current="page"] .pm-nav-label').textContent()).toBe('Components');
-          expect(await page.locator('#site-nav a .pm-nav-icon svg').count()).toBe(4);
+          expect(await page.locator('#site-nav a .pm-nav-icon svg').count()).toBe(5);
           // Only the four tabs: the web panel's link to other versions stays out of the bar.
-          expect(await page.locator('#site-nav a:visible').count()).toBe(4);
+          expect(await page.locator('#site-nav a:visible').count()).toBe(5);
           // Page content is not hidden behind the bar.
           expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBlockEnd))).toBeGreaterThanOrEqual(bar.height - 1);
         }

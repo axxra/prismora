@@ -3106,6 +3106,9 @@ describe('components', () => {
     expect(await resolve('month-end')).toBe('2026-03-31');
     expect(await resolve('-1m')).toBe('2026-02-10');
     expect(await resolve('year-start')).toBe('2026-01-01');
+    // Out of every calendar: the last or the first day, as for a step out of the years of four digits.
+    for (const far of ['+9000y', '+99999999y', '+99999999999999999999w']) expect(await resolve(far)).toBe('9999-12-31');
+    for (const far of ['-3000y', '-999999999m', '-9999999999d']) expect(await resolve(far)).toBe('0001-01-01');
     await page.locator('#dpr [part="trigger"]').click();
     await eventually(async () => expect(await page.locator('#dpr pm-calendar .pm-calendar-grid').count()).toBe(2));
     await page.locator('#dpr .presets button', { hasText: 'This month' }).click();

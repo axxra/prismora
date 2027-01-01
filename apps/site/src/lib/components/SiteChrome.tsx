@@ -10,7 +10,7 @@ import { LATEST_SITE, isVersionList, mergeLatest, versionList, type VersionList 
 import { ThemeController, type ThemeState, themeSwitchFallback } from '@prismora/elements/theme'
 import { applyColour, colour, loadColour } from '#lib/tuning.ts'
 import { icon } from '@prismora/icons'
-import { fileText, github, globe, grid, layout, menu, palette, settings, smartphone } from '#lib/site-icons.ts'
+import { fileText, github, globe, grid, layout, menu, palette, settings, smartphone, sparkles } from '#lib/site-icons.ts'
 import { REPO_URL, VERSION, versionLine } from '@prismora/elements/version'
 import { chrome, drawnNative, shownPath } from '#lib/chrome.ts'
 import { samePrefs } from '#lib/prefs.ts'
@@ -175,6 +175,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean; children?: 
       { href: '/components', label: 'Components', short: 'Components', icon: icon(grid) },
       { href: '/generator', label: 'Theme generator', short: 'Generator', icon: icon(palette) },
       { href: '/examples', label: 'Templates', short: 'Templates', icon: icon(layout) },
+      { href: '/docs/ai', label: 'For AI', short: 'For AI', icon: icon(sparkles) },
     ];
     // The widths the sidebars and menus of the pages lay themselves out by (the header's own layout is site.css's).
     watch(() => {
