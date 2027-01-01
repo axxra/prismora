@@ -4,16 +4,24 @@ import { ROLES } from '@prismora/elements/color'
 import { FRAMEWORKS } from '@prismora/elements/catalog'
 import { SURFACES } from '@prismora/elements/theme'
 
+/** What an assistant reads, from the shortest to the longest. */
+const READ = [
+  { title: 'Rules and index', body: 'How to write Prismora markup, then a list of all guides and components.', href: '/llms.txt', name: '/llms.txt' },
+  { title: 'One guide as Markdown', body: 'Every page under /docs has one: add .md to its address.', href: '/docs/theming.md', name: '/docs/theming.md' },
+  { title: 'Everything in one file', body: 'Every component with its attributes, properties, events, slots, parts and examples, then all guides.', href: '/llms-full.txt', name: '/llms-full.txt' },
+  { title: 'MCP server', body: 'Tools that look up an element, write a page or a theme, and check the markup.', href: '#mcp-server', name: 'npx -y @prismora/mcp' },
+] as const;
+
 export default function AiPage() {
   return (
     <><h1>AI, MCP &amp; CLI</h1>
 <p class="pm-lead">Prismora is designed so coding agents can build correct UI on the first try: one predictable API, machine-readable manifests, and tools that validate their output.</p>
-<h2 id="machine-readable-sources">Machine-readable sources</h2>
-<table class="pm-table"><thead><tr><th>Resource</th><th>Contents</th></tr></thead>
-<tbody><tr><td><a href="/llms.txt"><code>/llms.txt</code></a></td><td>A short index of the docs and the core rules for agents.</td></tr>
-<tr><td><a href="/docs/theming.md"><code>/docs/theming.md</code></a></td><td>A guide as Markdown: every page under <code>/docs</code> has one at its address with <code>.md</code>.</td></tr>
-<tr><td><a href="/llms-full.txt"><code>/llms-full.txt</code></a></td><td>Every component with its attributes, properties, enums, events, slots, parts and examples, then all guides.</td></tr>
-<tr><td><code>@prismora/elements/components.json</code></td><td>The same API as JSON: the source for wrappers, docs and the MCP server.</td></tr>
+<h2 id="machine-readable-sources">What an assistant reads</h2>
+<ul class="pm-grid" data-fit data-min="lg" role="list">{READ.map((r) => (
+<li class="pm-card" data-interactive><h3 class="pm-text-lg"><a class="pm-card-link" href={r.href}>{r.title}</a></h3><p>{r.body}</p><p><code>{r.name}</code></p></li>))}</ul>
+<p>The package holds the same API as data, for the installed version:</p>
+<table class="pm-table"><thead><tr><th>File</th><th>Contents</th></tr></thead>
+<tbody><tr><td><code>@prismora/elements/components.json</code></td><td>Every element as JSON: the source for wrappers, docs and the MCP server.</td></tr>
 <tr><td><code>@prismora/elements/custom-elements.json</code></td><td>The standard Custom Elements Manifest, for editors, Storybook and frameworks: attributes with their values, and events with the type of their detail.</td></tr></tbody></table>
 <h2 id="mcp-server">MCP server</h2>
 <p>Give Claude Code, Cursor or any MCP client direct access to the design system:</p>

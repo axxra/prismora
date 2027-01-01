@@ -107,10 +107,12 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     const r = t.match(/^([+-]\d+)([dwmy])$/);
     if (!r) return undefined;
     const n = Number(r[1]);
-    if (r[2] === 'd' || r[2] === 'w') return toISODate(new Date(d.getTime() + n * (r[2] === 'w' ? 7 : 1) * 864e5));
+    // A step out of every calendar ends at the first or the last day, as one out of the years of four digits does.
+    const stepped = (day: Date) => toISODate(Number.isNaN(day.getTime()) ? utcDay(n < 0 ? 0 : 10_000, 0, 1) : day);
+    if (r[2] === 'd' || r[2] === 'w') return stepped(new Date(d.getTime() + n * (r[2] === 'w' ? 7 : 1) * 864e5));
     const months = r[2] === 'y' ? n * 12 : n;
     const last = utcDay(y, m + months + 1, 0).getUTCDate();
-    return toISODate(utcDay(y, m + months, Math.min(d.getUTCDate(), last)));
+    return stepped(utcDay(y, m + months, Math.min(d.getUTCDate(), last)));
   }
   #resolve(v: string) {
     const parts = v.split('/').map((p) => PmDatePicker.resolveDate(p) ?? '');
