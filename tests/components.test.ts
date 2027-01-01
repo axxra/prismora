@@ -4252,6 +4252,29 @@ describe('components', () => {
     expect(seen).toEqual({ stay: [true, true], comments: 1, comment: true, text: true });
   });
 
+  test('the parts of a list item, a quote and a definition have space between them, and those of a card in a text keep their own', async () => {
+    const gaps = await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.className = 'pm-prose';
+      const code = '<pm-code-block label="a.ts">run(a);</pm-code-block>';
+      box.innerHTML = `<ul><li><p>One</p>${code}<p>Two</p><p>Three</p></li><li>Plain</li></ul><blockquote><p>One</p><p>Two</p></blockquote>
+        <dl><dt>Term</dt><dd>One<pre>run(a);</pre><p>Two</p></dd></dl><div class="pm-stack" style="gap: 3px"><p>One</p><p>Two</p></div>`;
+      document.body.append(box);
+      await customElements.whenDefined('pm-code-block');
+      await new Promise((r) => setTimeout(r, 100));
+      const below = (selector: string) => [...box.querySelectorAll(selector)].map((el) => {
+        const before = el.previousElementSibling;
+        return before ? Math.round(el.getBoundingClientRect().top - before.getBoundingClientRect().bottom) : 0;
+      });
+      const seen = { item: below('li > * + *'), quote: below('blockquote > * + *'), definition: below('dd > * + *'), own: below('.pm-stack > * + *') };
+      box.remove();
+      return seen;
+    });
+    for (const parts of [gaps.item, gaps.quote, gaps.definition]) for (const gap of parts) expect(gap).toBeWithin(8, 20);
+    expect(gaps.item).toHaveLength(3);
+    expect(gaps.own).toEqual([3]);
+  });
+
   test('code is read from left to right on a page that is read from right to left, and what stands around it is not', async () => {
     await page.evaluate(() => {
       document.body.insertAdjacentHTML('beforeend', `<div id="code-rtl" dir="rtl">
