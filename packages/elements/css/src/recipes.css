@@ -856,13 +856,14 @@
   /* ---------- Where the keyboard is, and what is open ----------
      In a menu the row with the focus has the fill that the mouse gives; a part keeps it while what it opens is open. In a
      list of choices it is the active row's, which the mouse moves too, so that one row at a time is marked (in a select it
-     is the option with the focus: pm-select gives it to the one under the mouse). */
+     is the option with the focus: pm-select gives it to the one under the mouse). Options with a stop of their own, such as
+     the hours of a time picker, light up under the mouse as a day does. */
   :where(
     .pm-be-handle, .pm-dt-colmenu, .pm-menu [role^="menuitem"], .pm-menu-item, .pm-menubar > button, .pm-phone-country
   )[aria-expanded="true"],
   :where(.pm-dt-menuitem, .pm-mega-group a, .pm-menu [role^="menuitem"], .pm-menu-item, .pm-menubar > button):focus-visible,
   :where(.pm-option)[data-active], :where(.pm-select option):focus { background-color: var(--_hover, var(--pm-sf-hover)); box-shadow: var(--_rise, var(--pm-sf-hover-shadow)); }
-  :where(.pm-option:not([data-active])), :where(:host) :where(.pm-select option:not(:focus)) { --_hover: transparent; --_rise: none; }
+  :where(.pm-option:not([data-active], [tabindex])), :where(:host) :where(.pm-select option:not(:focus)) { --_hover: transparent; --_rise: none; }
 
   /* ---------- Quiet: no ground of its own, or a light one ----------
      Under the mouse a grey fill, and its text comes forward; pressed, the next grey. On neumorphic it rises and is
