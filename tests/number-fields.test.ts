@@ -23,6 +23,16 @@ const set = async (at: string, values: Record<string, unknown>): Promise<void> =
   await updated(page);
 };
 
+test('the line of a field that has the focus has the colour of its ring, on every surface', async () => {
+  await mount('<input class="pm-input" id="x" aria-label="Field">');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#x').focus();
+  for (const surface of ['flat', 'outline', 'gradient', 'glass', 'neumorphic']) {
+    await page.evaluate((surface) => { document.documentElement.dataset.surface = surface; }, surface);
+    await eventually(async () => { const [line, ring] = await page.locator('#x').evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopColor, s.outlineColor]; }); expect([surface, line]).toEqual([surface, ring]); });
+  }
+});
+
 describe('digits are read from left to right on every page', () => {
   for (const [dir, part] of [['ltr', false], ['rtl', false], ['rtl', true]] as const) {
     const at = part ? `${dir}, a part of the page` : dir;
@@ -49,6 +59,33 @@ describe('digits are read from left to right on every page', () => {
       await page.keyboard.press('ArrowLeft');
       await page.keyboard.press('ArrowLeft');
       expect(await focused()).toBe(1);
+    });
+
+    // The sign at the end of what is typed so far went to the front on a page from right to left, and a number lay on its icon.
+    for (const [type, value] of [['email', 'i...@@@@'], ['url', 'i...@@@@'], ['tel', '....8888']] as const) test(`${at}: what is typed into a field of type ${type}, and its hint`, async () => {
+      for (const field of [`<pm-input id="x" type="${type}" label="Field"><span slot="start">ICON</span></pm-input>`, `<div class="pm-input-group"><span data-slot="start">ICON</span><input class="pm-input" id="x" type="${type}" aria-label="Field"></div>`]) {
+        await wide(field);
+        const control = page.locator('input#x, #x input');
+        const room = await control.evaluate((el, rtl) => Number.parseFloat(getComputedStyle(el)[rtl ? 'paddingRight' : 'paddingLeft']), dir === 'rtl');
+        // The icon's place is at the side where a line starts.
+        expect(room).toBeGreaterThan(30);
+        const text = async () => {
+          const box = await control.boundingBox();
+          if (!box) throw new Error('The field is not drawn.');
+          const cut = { x: box.x + (dir === 'rtl' ? 4 : room - 2), y: box.y + 4, width: box.width - room - 2, height: box.height - 8 };
+          const { x, width, dots, scale } = await drawn(page, cut);
+          const middle = (x - cut.x + width / 2) * scale;
+          return { first: dots.filter(([left]) => left < middle).length, last: dots.filter(([left]) => left >= middle).length, start: dir === 'rtl' ? cut.x + cut.width - x - width : x - cut.x, width };
+        };
+        await control.evaluate((el: HTMLInputElement) => { el.placeholder = 'you@example.com'; });
+        // Firefox hides the hint of a field that has an order of its own.
+        expect((await text()).width).toBeGreaterThan(40);
+        await control.evaluate((el: HTMLInputElement, value) => { el.placeholder = ''; el.value = value; }, value);
+        const { first, last, start } = await text();
+        expect(first).toBeLessThan(last);
+        // It starts right beside the icon.
+        expect(start).toBeLessThan(8);
+      }
     });
 
     test(`${at}: a card number in its groups`, async () => {

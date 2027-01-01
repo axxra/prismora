@@ -26,7 +26,7 @@
     & :where(.pm-phone-country:has(.pm-phone-select:focus-visible)) { z-index: 1; }
     /* A browser lays a telephone number out from left to right on every page, the box around it too: here the box follows
        the page, so its square side is at the button, and only the digits stay as they are. */
-    & > :where(.pm-input) { flex: 1; min-inline-size: 0; direction: inherit; unicode-bidi: plaintext; border-start-start-radius: 0; border-end-start-radius: 0; }
+    & > :where(.pm-input) { flex: 1; min-inline-size: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
     & > :where(.pm-input:focus-visible) { position: relative; z-index: 1; } /* its ring over the button beside it */
   }
 }

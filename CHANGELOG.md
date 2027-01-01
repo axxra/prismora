@@ -3,6 +3,15 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.24.4 (2027-01-01)
+
+### Fixed
+- On a page from right to left a mail address, a web address and a phone number keep their order while they are typed: `ada@` was shown as `@ada`. It goes for `pm-input`, for `.pm-input`, and for a field with a `mask`. In Chrome a phone number lay on the icon of its field there. A field with `dir` keeps what you write.
+- In Firefox a phone field and a field with a `mask` show their placeholder on a page from right to left.
+- A toggle button that is on (`aria-pressed="true"`) is seen to be on while it is disabled or busy.
+- A field that has the focus has a line in the colour of its ring on the glass and the neumorphic surface too.
+- `pm-menu` without `aria-label` or `aria-labelledby` has the name of the button that opens it, for a screen reader.
+
 ## 0.24.3 (2027-01-01)
 
 ### Fixed

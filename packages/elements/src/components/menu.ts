@@ -86,6 +86,8 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
   #onToggle = (e: ToggleEvent) => {
     const inv = this.#invoker;
     inv?.setAttribute('aria-expanded', String(e.newState === 'open'));
+    // A menu without a name of its own is called as what opens it: a reader says "Actions, menu", not only "menu".
+    if (inv && e.newState === 'open' && !this.getAttribute('aria-label') && !this.getAttribute('aria-labelledby')) this.ariaLabelledByElements = [inv];
     if (e.newState === 'open') {
       if (!this.hasAttribute('data-sheet') && inv && !isPlaced(this)) fallbackPosition(this, inv, this.hasAttribute('data-submenu') ? 'end' : 'bottom');
       // Every item leaves the Tab order, the disabled ones too: a disabled link would otherwise be a stop for Tab.

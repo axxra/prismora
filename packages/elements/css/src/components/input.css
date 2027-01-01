@@ -19,6 +19,13 @@
 
     &::placeholder { color: var(--pm-color-fg-muted); opacity: 1; }
   }
+  /* An address and a number are read from left to right on a page of any direction (`ada@`, not `@ada`), and stand at the
+     side where the page's texts begin. The box keeps the page's direction (a browser turns that of a phone field), so its
+     icons stay beside the text. Only once there is a text: Firefox hides the placeholder of a field that has this order. */
+  :where(.pm-input:is([type="email"], [type="tel"], [type="url"], [data-mask]):not([dir])) {
+    direction: inherit; text-align: -webkit-match-parent; text-align: match-parent;
+    &:not(:placeholder-shown), &::placeholder { unicode-bidi: plaintext; }
+  }
   :where(textarea.pm-input) {
     --_py: calc(var(--pm-space-2) * var(--pm-density, 1));
     padding-block: var(--_py);

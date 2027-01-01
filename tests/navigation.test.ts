@@ -627,3 +627,15 @@ describe('the app shell', () => {
     quiet();
   });
 });
+
+test('a menu is called as what opens it, unless it has a name of its own', async () => {
+  await mount(`<button id="a" popovertarget="m" aria-haspopup="menu">Actions</button> <button id="b" popovertarget="m" aria-haspopup="menu">More</button>
+    <pm-menu id="m"><button role="menuitem">Rename</button></pm-menu>
+    <button id="c" popovertarget="n" aria-haspopup="menu">File</button><pm-menu id="n" aria-label="Of this file"><button role="menuitem">Open</button></pm-menu>`);
+  for (const [button, name] of [['a', 'Actions'], ['b', 'More'], ['c', 'Of this file']] as const) {
+    await page.locator(`#${button}`).click();
+    await eventually(async () => expect(await page.getByRole('menu', { name, exact: true }).count()).toBe(1));
+    await press('Escape');
+  }
+  quiet();
+});
